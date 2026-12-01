@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.5](#0285-2026-12-01) 2026-12-01: Pistol hits, crouch, C4, sparks
 - [0.28.4](#0284-2026-12-01) 2026-12-01: File name copies on click
 - [0.28.3](#0283-2026-11-28) 2026-11-28: Scope, POV gun sounds, scores
 - [0.28.2](#0282-2026-11-28) 2026-11-28: Sharp HUD text, spectator count
@@ -99,6 +100,30 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.5 (2026-12-01)
+
+Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, "Sujan's answers"; `DECISIONS.md`), on `wip/hits-crouch-c4`, stacked on `wip/copy-file-name` (#77, 0.28.4). The screenshots wait for his OK, the eleven release checks for his go.
+
+### Fixed
+- Pistol, SMG and shotgun hits had no shooter in demos that keep their fire events, so kill details, **Damage numbers** and "Earlier:" left them out (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, Inferno, ESWC 2010, R2 0:38, read "source unknown"). A hit left with no shooter now goes to the enemy who fired such a gun in the 0.2 s before, by the same aim rule, in the open; this runs after every wallbang decision, so none changes.
+- The eye during a crouch: the game lowers it over 0.4 s before the player shows as ducked (ReGameDLL's `PM_Duck`); up to 0.28.4 the viewer kept it at standing height to that snapshot. **Player's eyes**, the wallbang finder and the hit finder now follow the game's curve (mal on tK, Lunatic-Hai vs wNv, Inferno, 2006, R12 0:55: his eye 190 at the kill, not 213; the −10 before it now through the crate).
+- In **Player's eyes** the gun could still be in its draw animation when it fired or hit, which the game doesn't allow (Sunde's −86 on Go, tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52). The draw now starts early enough to end at his first shot, hit or kill with that gun.
+
+### Added
+- The dropped C4 in 3D: the backpack the game drops (`w_backpack.mdl`) lies where it fell, from the drop or the carrier's death until it's picked up, along its flight while thrown. Up to 0.28.4 only the 2D radar showed it.
+- Helmet sparks in 3D: a headshot on a helmet now shows the yellow sparks the server sends (`TE_STREAK_SPLASH`), drawn as Xash3D draws them, where there was nothing (Go's −86).
+
+### Changed
+- Kill details: "N HP lost before this fight" reads "N HP lost before ceh9's first hit", with the killer's name (Sujan, 1 Dec 2026).
+
+### How it was tested
+- In Chromium on the Mac: the C4 on Na`Vi vs FX, Dust2, SEC 2011 final (a drop at R1 freeze 0:06, a death at R4 1:06), the sparks and the draw on tyloo vs mTw (R5 0:52), kill details on Burning vs FairFrag (R2) and SK vs Na`Vi, Train, DreamHack Winter 2011, mal's eye on Lunatic-Hai vs wNv; screenshots on `screenshots/0.28.5`.
+- Measured on the 92 test demos (the reader alone): the crouches on the ground, and how often a draw runs past the first shot. Full log: `tests/logs/0.28.5.md`.
+
+### Discussed, not changed
+- A hit or kill with no fire event still plays no shot animation in **Player's eyes**; the draw only ends by it.
+- Helmet sparks fly along one line, as Xash3D's code has it (one random number added to all three axes of each spark's speed); not checked against the game.
 
 ## 0.28.4 (2026-12-01)
 

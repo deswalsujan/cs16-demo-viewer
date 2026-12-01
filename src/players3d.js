@@ -364,15 +364,15 @@ function vmAnim(mdl, e, t) {
   const pick = (...names) => { for (const n of names) { let k = unsil ? vmSeq(mdl, n + '_unsil') : -1; if (k < 0) k = vmSeq(mdl, n); if (k >= 0) return k; } return -1; };
   const idle = pick('idle', 'idle1');
   const cands = [];
-  const drawT = A.ws[i];
+  let drawT = A.ws[i];
   const draw = pick('draw', 'deploy');
-  if (draw >= 0) cands.push({ t: drawT, seq: draw });
+  if (draw >= 0) { drawT = drawStart(e, A, i, (mdl.seqs[draw].numframes - 1) / mdl.seqs[draw].fps, w); cands.push({ t: drawT, seq: draw }); }
   // the last shot since the weapon came out
   let lastK = -1;
   for (let k = A.shotK.length - 1; k >= 0; k--) { const j = A.shotK[k]; if (fxShots()[j * 4] <= t) { lastK = k; break; } }
   if (lastK >= 0) {
     const j = A.shotK[lastK], st = fxShots()[j * 4];
-    if (st >= drawT - 0.05) {
+    if (st >= A.ws[i] - 0.05) { // a shot of this gun, not of the one before it (drawT may start earlier, drawStart)
       const ev = eventName(fxShots()[j * 4 + 2]);
       let seq = -1, from = st;
       const bs = A.burst ? A.burst[lastK] : NaN;
@@ -402,6 +402,29 @@ function vmAnim(mdl, e, t) {
     return { seq: cur.seq, frame: q.numframes - 1 };
   }
   return idle >= 0 ? { seq: idle, frame: t * mdl.seqs[idle].fps } : { seq: 0, frame: 0 };
+}
+// When the draw starts (0.28.5; Sujan, 1 Dec 2026): a gun fires no sooner than 0.75 s after it comes out (ReGameDLL's
+// DefaultDeploy sets m_flNextAttack to 0.75), and its draw animation lasts about 1 s (v_m4a1's 41 frames at 40 a second), but
+// the demo shows the new gun only from the snapshot after the switch, and a hit or a kill can come with no fire event. So at
+// Sunde's −86 on Go (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52) his M4A1 was still being drawn. When his first shot,
+// hit or kill with this gun comes before the draw would end, the draw starts that much earlier and ends there. On the 92
+// test demos: of 42,421 draws followed by a fire event or a kill with the same gun, 6,772 had it before the draw would end
+// (1,763 under 0.75 s), 108 of those a kill with no fire event before it. e: the player, A: ANIM[e], i: the snapshot, len:
+// the draw's length, w: the gun (p_ model's name)
+function drawStart(e, A, i, len, w) {
+  const drawT = A.ws[i];
+  if (A.dfixHits !== M.hits) { A.dfix = new Map(); A.dfixHits = M.hits; }
+  if (A.dfix.has(drawT)) return A.dfix.get(drawT);
+  let k = i + 1; while (k < A.ws.length && A.ws[k] === drawT) k++;
+  const next = k < A.ws.length ? A.ws[k] : Infinity, from = drawT - 0.05;
+  const gun = (g) => String(g || '').replace(/^mp5navy$/, 'mp5') === w;
+  let act = Infinity;
+  for (const x of A.shots) if (x >= from && x < next) { act = x; break; }
+  for (const h of M.hits || []) if (h.s === e && h.t >= from && h.t < Math.min(next, act) && gun(h.gun)) act = h.t;
+  for (const q of D.kills) { const t = q.tPos != null ? q.tPos : q.t; if (q.killer === e && q.victim !== e && t >= from && t < Math.min(next, act) && gun(q.weapon)) act = t; }
+  const out = act < drawT + len ? act - len : drawT;
+  A.dfix.set(drawT, out);
+  return out;
 }
 // POV mode: the recorder's gun model at t (his own state's viewmodel), as a file name
 function povViewModel(t) {

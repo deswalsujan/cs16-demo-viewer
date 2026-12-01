@@ -227,7 +227,8 @@ with sync_playwright() as p:
         kd = JS(r"""(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           const k = window.__kd = D.kills.find((x) => Math.abs(x.t - D.start - 2790.34) < 0.05);
           selected = k.killer; setCam('eyes', true); playing = false; T = k.t + 0.03; pickedKill = k; tab = 'kills'; renderPane(); await w(300);
-          // since the UI review (item 11): "Earlier:" folded into "N HP lost before this fight", its list read with the line shut
+          // since the UI review (item 11): "Earlier:" folded into "N HP lost before this fight", its list read with the line shut;
+          // "before ceh9 32-33y's first hit" since 0.28.5 (Sujan, 1 Dec 2026)
           const read = () => { const b = document.querySelector('.kdet'); if (!b) return null; const p = b.querySelector('.kpre');
             return [b.querySelector('.ksum').innerText.trim(), p ? `${p.querySelector('summary').innerText.trim()} [${p.open ? 'open' : 'shut'}] ${p.querySelector('.kpl').textContent.trim()}` : ''].concat([...b.querySelectorAll('.kb')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()))
               .concat([[...b.querySelectorAll('.est')].map((e) => e.title).join(), b.querySelector('.knote').innerText.trim()]); };
@@ -235,7 +236,7 @@ with sync_playwright() as p:
           document.querySelectorAll('.kdet .kb')[1].click(); await w(300);
           const jump = { t: +(T - D.start).toFixed(2), paused: !playing, eyes: cam3.mode === 'eyes' && selected === k.killer };
           return { kills, wb, jump }; })()""")
-        want = ['5 hits · 4 through a wall · 93 HP in 0.30 s', '7 HP lost before this fight [shut] Earlier: −7 from a grenade at 0:45.', '1 −30 chest or arm* · in the open 0.30 s before',
+        want = ['5 hits · 4 through a wall · 93 HP in 0.30 s', '7 HP lost before ceh9 32-33y\'s first hit [shut] Earlier: −7 from a grenade at 0:45.', '1 −30 chest or arm* · in the open 0.30 s before',
                 '2 −17 body · through a wall 0.30 s before', '3 −17 body · through a wall 0.21 s before', '4 −17 body · through a wall 0.11 s before', '5 −12HS head · through a wall kill',
                 'Estimated from the damage: the demo says only head or body', '−12 HS: the health the victim had left.']
         check('kill details: the picked kill in the Kills list opens to one line per bullet, the "Earlier:" line and the order of the demo', kd['kills'] == want, ' | '.join(kd['kills'] or ['no box']))

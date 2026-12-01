@@ -850,7 +850,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.4. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.5. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -963,7 +963,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.4 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.5 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -1334,6 +1334,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   const corpses = [];   // { t, start, model, pos, yaw, seq, team, e }
   const booms = [];     // time, x, y, z (grenade and C4 explosions)
   const hitPoints = []; // time, x, y, z, size: where a bullet hit a player, as the server marked it (0.26.26)
+  const streaks = [];   // time, x, y, z, normal x, y, z, colour, count, speed, random speed: the sparks on a helmet headshot (TE_STREAK_SPLASH, 0.28.5)
   const brass = [];     // time, x, y, z, vx, vy, vz, yaw, model, sound type, life, entity: shells the server ejects (0.26.27)
   const puffs = [];     // smoke grenade events (createsmoke): time, kind (1 = it pops, 4 = a puff every second after), cloud centre x, y, z
   let pendingEv = [];
@@ -1357,6 +1358,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   // changes, so a bomb lying still is kept from its last update until the object is removed (0.18.0).
   const bombEnts = {}; // ent index -> {t0, x, y, z}
   const c4drops = []; // time dropped, time gone, x, y, z
+  const c4path = []; // time dropped (the row in c4drops), time, x, y, z, yaw: every update of a dropped C4, for its flight and where it lies (0.28.5)
   // The planted bomb (models/w_c4.mdl), as the game draws it (the 3D batch, item 2; tests/logs/c4-blink-2026-11-20.md):
   // a row each time it changes, time, x, y, z, pitch, yaw, roll, on (1 drawn; 0 gone, as a defuse removes it, or hidden,
   // as the explosion sets EF_NODRAW). It falls and lands about 0.2 s after the plant, 17 to 22 units below BombDrop's spot.
@@ -1469,6 +1471,8 @@ export function parseDemo(buffer, onProgress, opts = {}) {
       const b = bombEnts[num];
       if (!b) bombEnts[num] = { t0: time, x: st['origin[0]'], y: st['origin[1]'], z: st['origin[2]'] };
       else { b.x = st['origin[0]']; b.y = st['origin[1]']; b.z = st['origin[2]']; }
+      const bb = bombEnts[num], row = [st['origin[0]'] || 0, st['origin[1]'] || 0, st['origin[2]'] || 0, st['angles[1]'] || 0];
+      if (inPlayback && (!bb.row || row.some((v, k) => v !== bb.row[k]))) { bb.row = row; c4path.push(bb.t0, time, ...row); }
     } else if (bombEnts[num]) finishBomb(num);
     if (m.includes('w_c4')) c4Row(num, [time, st['origin[0]'] || 0, st['origin[1]'] || 0, st['origin[2]'] || 0, st['angles[0]'] || 0, st['angles[1]'] || 0, st['angles[2]'] || 0, (st.effects || 0) & 128 ? 0 : 1]);
     else if (c4Now[num]) c4Gone(num);
@@ -1865,7 +1869,12 @@ export function parseDemo(buffer, onProgress, opts = {}) {
           else if (t === 115 || t === 25) {
             const x = r.s() / 8, y = r.s() / 8, z = r.s() / 8;
             if (t === 115) { r.skip(5); const size = r.ub(); if (inPlayback) hitPoints.push(time, x, y, z, size); }
-            else { r.skip(13); if (inPlayback) hitPoints.push(time, x, y, z, -1); }
+            else {
+              // the sparks' own numbers too (0.28.5): the surface's normal, the colour, the count, the speed and the random
+              // speed (ReGameDLL's TraceAttack sends 5, 22, 25 and 65), for the 3D view to draw them as the engine does
+              const dx = r.s() / 8, dy = r.s() / 8, dz = r.s() / 8, col = r.ub(), cnt = r.s(), spd = r.s(), rnd = r.s();
+              if (inPlayback) { hitPoints.push(time, x, y, z, -1); streaks.push(time, x, y, z, dx, dy, dz, col, cnt, spd, rnd); }
+            }
           }
           // the planted bomb's blink (the 3D batch, item 2): TE_GLOWSPRITE, ReGameDLL ggrenade.cpp C4Think; drawn as Xash3D's
           // cl_tent.c reads it (R_TempSprite, kRenderGlow, kRenderFxNoDissipation, FTENT_FADEOUT)
@@ -2139,8 +2148,8 @@ export function parseDemo(buffer, onProgress, opts = {}) {
     occupants, brushEvents: new Float32Array(brushEvents), brushPose: new Float32Array(brushPose), viewers: hltvStatus, notes,
     times: new Float32Array(samples.t), slots,
     finalScore: { ...scores }, teamScores, models: resources.models, stride: STRIDE,
-    pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
-    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
+    pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), streaks: new Float32Array(streaks), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
+    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
     ...(povData ? { povData } : {}),
   };
 }
@@ -3175,7 +3184,7 @@ function joinDemos(parts) {
     for (const k in src) { const nm = src[k]; if (byName[nm] == null) { byName[nm] = next; dst[next++] = nm; } map[k] = byName[nm]; }
     return (i) => (map[i] != null ? map[i] : i);
   };
-  const timesL = [], slotsL = {}, hpL = [], packL = [], brushEvL = [], brushPoseL = [], sndsL = [], shotsL = [], shotPunchL = [], boomsL = [], hitPointsL = [], brassL = [], puffsL = [], c4L = [], c4eL = [], glowsL = [], pingsL = [];
+  const timesL = [], slotsL = {}, hpL = [], packL = [], brushEvL = [], brushPoseL = [], sndsL = [], shotsL = [], shotPunchL = [], boomsL = [], hitPointsL = [], streaksL = [], brassL = [], puffsL = [], c4L = [], c4pL = [], c4eL = [], glowsL = [], pingsL = [];
   // POV mode (0.25.0): the parts' POV data on the joined timeline, when every part is a POV demo. recs: for each part,
   // its first sample, its number of samples and the recording player's entity there
   const povL = parts.every((P) => P.povData) ? { view: [], ownPos: [], hpInfo: [], shotOrg: [], fovs: [], ownAmmo: [], wanims: [], vmodels: [], obs: [], dmg: [], bars: [], tabs: [], fades: [], fadeStops: [], radarPos: [], radarBomb: [], attribs: [], hud: { hp: [], ap: [], helmet: [], money: [], ammox: [] }, gunAmmo: {}, recs: [] } : null;
@@ -3225,9 +3234,11 @@ function joinDemos(parts) {
     flat(P.shotPunch || new Float32Array(P.shots.length / 2), 2, () => {}, shotPunchL);
     flat(P.booms, 4, (a, i) => { a[i] = sh(a[i]); }, boomsL);
     flat(P.hitPoints || [], 5, (a, i) => { a[i] = sh(a[i]); }, hitPointsL);
+    flat(P.streaks || [], 11, (a, i) => { a[i] = sh(a[i]); }, streaksL);
     flat(P.brass || [], 12, (a, i) => { a[i] = sh(a[i]); a[i + 8] = mM(a[i + 8]); }, brassL);
     flat(P.puffs, 5, (a, i) => { a[i] = sh(a[i]); }, puffsL);
     flat(P.c4drops || [], 5, (a, i) => { a[i] = sh(a[i]); a[i + 1] = sh(a[i + 1]); }, c4L);
+    flat(P.c4path || [], 6, (a, i) => { a[i] = sh(a[i]); a[i + 1] = sh(a[i + 1]); }, c4pL);
     flat(P.c4ents || [], 8, (a, i) => { a[i] = sh(a[i]); }, c4eL);
     flat(P.glows || [], 8, (a, i) => { a[i] = sh(a[i]); a[i + 4] = mM(a[i + 4]); }, glowsL);
     flat(P.pings || [], 3, (a, i) => { a[i] = sh(a[i]); }, pingsL);
@@ -3272,7 +3283,7 @@ function joinDemos(parts) {
     fades: cat(povL.fades), fadeStops: cat(povL.fadeStops), radarPos: cat(povL.radarPos), radarBomb: cat(povL.radarBomb), attribs: cat(povL.attribs),
     hud: Object.assign(Object.fromEntries(Object.keys(povL.hud).map((k) => [k, cat(povL.hud[k])])), { gunAmmo: povL.gunAmmo }),
   } : null;
-  out.pack = cat(packL); out.hp = cat(hpL); out.brushEvents = cat(brushEvL); out.brushPose = cat(brushPoseL); out.snds = cat(sndsL); out.shots = cat(shotsL); out.shotPunch = cat(shotPunchL); out.booms = cat(boomsL); out.hitPoints = cat(hitPointsL); out.brass = cat(brassL); out.puffs = cat(puffsL); out.c4drops = cat(c4L); out.c4ents = cat(c4eL); out.glows = cat(glowsL); out.pings = cat(pingsL);
+  out.pack = cat(packL); out.hp = cat(hpL); out.brushEvents = cat(brushEvL); out.brushPose = cat(brushPoseL); out.snds = cat(sndsL); out.shots = cat(shotsL); out.shotPunch = cat(shotPunchL); out.booms = cat(boomsL); out.hitPoints = cat(hitPointsL); out.streaks = cat(streaksL); out.brass = cat(brassL); out.puffs = cat(puffsL); out.c4drops = cat(c4L); out.c4path = cat(c4pL); out.c4ents = cat(c4eL); out.glows = cat(glowsL); out.pings = cat(pingsL);
   out.bomb.sort((a, b) => a.t - b.t);
   out.start = parts[0].start;
   out.fileName = parts[0].fileName;
@@ -4136,7 +4147,7 @@ function killPunch(k) {
 // the killer's crosshair line at the shot, from his eye to the victim's distance: [eye, end]; withPunch: the bullet's line,
 // the killing shot's punch added (killPunch), when his fire event has it
 function aimLine(k, withPunch) {
-  const eye = [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+  const eye = killEye(k); // the crouch's eye too (0.28.5, eyeOfs in lookups.js)
   let raw = k.kang ? k.kang[0] : 0; if (raw > 180) raw -= 360;
   const pu = withPunch ? killPunch(k) : null;
   const pitch = (-raw * 3 + (pu ? pu[0] : 0)) * Math.PI / 180, yaw = ((k.kang ? k.kang[1] : 0) + (pu ? pu[1] : 0)) * Math.PI / 180;
@@ -4156,7 +4167,7 @@ function listedWbs() { return D.kills.filter((k) => k.wb && !teamKill(k) && M.li
 function aimInCoverBefore(k, tP) {
   const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - 1, a = D.slots[k.killer], v = D.slots[k.victim];
   if (j < 0 || !a || !v || isNaN(a[j * S]) || isNaN(v[j * S]) || tP - times[j] > 0.16) return false;
-  const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + (a[j * S + 7] ? 12 : 17)];
+  const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
   let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
   const pitch = -raw * 3 * Math.PI / 180, yaw = a[j * S + 3] * Math.PI / 180;
   const vp = [v[j * S], v[j * S + 1], v[j * S + 2]], dist = Math.hypot(vp[0] - eye[0], vp[1] - eye[1], vp[2] - eye[2]);
@@ -4180,7 +4191,6 @@ function computeWallbangs() {
     for (const z of zs) for (const sd of [-12, 0, 12]) if (solidAlong(bsp, eye, [v[0] + px * sd, v[1] + py * sd, v[2] + z], 2, skip, poses).solid === 0) return true;
     return false;
   };
-  const eyeOf = (p) => [p[0], p[1], p[2] + (p[3] ? 12 : 17)];
   // Not cover: what bullets break (Nuke's vents and upper windows; a kill through them isn't a wallbang, Sujan,
   // 23 Oct 2026). Glass that doesn't break (Nuke's sliding doors at the lower site) and fences, grates and ladders
   // stay cover (Sujan, 23 Oct 2026); the picture check (checkSeen) draws their holes open, so a victim seen through
@@ -4189,11 +4199,11 @@ function computeWallbangs() {
   for (const k of D.kills) {
     k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null;
     if (!k.kpos || !k.vpos || k.killer === k.victim || NO_WB.has(k.weapon) || ONE_SURFACE.has(k.weapon)) continue;
-    const kNow = [...k.kpos, k.kduck], vNow = [...k.vpos, k.vduck];
+    const vNow = [...k.vpos, k.vduck];
     const tP = k.tPos != null ? k.tPos : k.t;
     skip = brokenSet(tP - 0.05); for (const m of notCover) skip.add(m);
     poses = posesAt(tP - 0.05);
-    const seen = bodyVisible(eyeOf(kNow), vNow);
+    const seen = bodyVisible(killEye(k), vNow);
     if (!seen && tooMuchDamage(k)) continue;
     let [eye, end] = aimLine(k);
     // the crosshair line goes through what a bullet hits (the 15 points above are sight lines)
@@ -4305,7 +4315,7 @@ function computeHits() {
   }
   const hpBefore = (e, t) => { let h = 100; const rn = roundOf(t); for (const [tt, v] of hpLog[e] || []) { if (tt > t + 1e-4) break; if (v > 0 && roundOf(tt) === rn) h = v; } return h; };
   const aimAt = (a, i, vp, head, vduck) => {
-    const eye = [a[i * S], a[i * S + 1], a[i * S + 2] + (a[i * S + 7] ? 12 : 17)];
+    const eye = [a[i * S], a[i * S + 1], a[i * S + 2] + eyeOfs(a, times, i, times[i])];
     let raw = a[i * S + 4]; if (raw > 180) raw -= 360;
     const pitch = -raw * 3 * Math.PI / 180, yaw = a[i * S + 3] * Math.PI / 180;
     const dir = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)];
@@ -4315,7 +4325,7 @@ function computeHits() {
     const off = Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along);
     return { eye, dir, along, off, tgt };
   };
-  const cover = [], proven = [], all = [];
+  const cover = [], proven = [];
   // Each health drop is paired with its hit sound (26 Oct 2026). The sound comes at the moment of the hit; in some demos
   // the health follows it by a tenth of a second or more, several readings at once (tyloo vs mTw, Nuke, e-Stars Seoul
   // 2009, R15: zonic's 58 to 48, 38 and 0 arrive 0.1 to 0.33 s after their hit sounds; NoA vs Pentagram, Train 2006,
@@ -4371,7 +4381,7 @@ function computeHits() {
       if (firesKept) continue;
       const c = aimAt(a, i, vp, head, vduck); if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false }));
     }
-    if (!cands.length) { note(d, 'no shooter'); continue; }
+    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt }; continue; }
     cands.sort((x, y) => x.off - y.off);
     const c = cands[0];
     // the only enemy near his line may aim a little wider when the demo has his shot (aim is recorded about ten times a second)
@@ -4379,7 +4389,7 @@ function computeHits() {
     // pinned on one shooter: kept for kill details and Damage numbers (0.26.16), in the order of the demo's health
     // readings; wall turns true below when the hit goes into cover, so the wallbang results don't change
     const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
-    d.from = c.e; all.push(hr);
+    d.from = c.e;
     if (ONE_SURFACE.has(c.gun)) { note(d, `open, one-surface gun ${c.gun} by ${c.e}`); continue; } // can't have gone through a wall (F3b)
     // less damage than his gun does in the open at that distance, for that hit sound: only a surface explains it
     // (level 2 by damage, Sujan 28 Oct 2026). Not when a teammate of the victim fired and aimed near him (team damage
@@ -4485,9 +4495,34 @@ function computeHits() {
   }
   M.bursts.sort((x, y) => x.start - y.start);
   for (const b of M.bursts) (M.hitByV[b.v] || (M.hitByV[b.v] = [])).push(b);
+  // Pistols, SMGs and shotguns, for kill details and Damage numbers only (0.28.5; Sujan, 1 Dec 2026, item 1b of
+  // tests/logs/feedback-2026-12-01.md). Where the demo keeps its fire events, the pass above never pins a hit from a gun in
+  // ONE_SURFACE (their fire events don't compete, and enemies merely aiming count only where fire events are lost), so
+  // Diodel's −15 and −60 on NTEP (Burning vs FairFrag, Inferno, ESWC 2010, R2 0:38), with his USP firing in the same frames,
+  // read "source unknown". Here a drop no shooter was found for goes to the enemy who fired such a gun in the 0.2 s before,
+  // by the same aim rule (64 units, 96 when he's the only one, 16 clear of the next), in the open, since such a bullet stops
+  // at the first surface. It runs after every wallbang decision above, so none of them changes.
+  for (const d of drops) {
+    const z = d.alone; if (!z || d.hit) continue;
+    const cands = [];
+    for (const e in shots) {
+      const se = +e; if (se === d.e) continue;
+      let li = -1; shots[se].forEach((t, j) => { if (t >= z.th - 0.2 && t <= z.th + 0.001) li = j; }); if (li < 0) continue;
+      const gun = gunAt[se][li]; if (!ONE_SURFACE.has(gun)) continue;
+      const a = D.slots[se]; if (!a || isNaN(a[z.i * S]) || team(se, z.i) === z.vt) continue;
+      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(c, { e: se, gun }));
+    }
+    if (!cands.length) continue;
+    cands.sort((x, y) => x.off - y.off);
+    const c = cands[0];
+    if (c.off > (cands.length === 1 ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { note(d, `one-surface pass: unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
+    d.hit = { t: z.th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head: z.head, gun: c.gun, snd: d.snd.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
+    d.from = c.e; note(d, `one-surface pass: open, ${c.gun} by ${c.e} off ${Math.round(c.off)}`);
+  }
   // kill details and Damage numbers (0.26.16): every hit pinned on one shooter, the live rounds' health drops with
-  // where each came from (a shooter, a grenade, a fall, or not known), and the health a player had before a moment
-  M.hits = all; M.drops = drops.filter((d) => !d.dead && live(d.t)); M.hpBefore = hpBefore;
+  // where each came from (a shooter, a grenade, a fall, or not known), and the health a player had before a moment;
+  // in the order of the health readings (the pass above adds its hits in place)
+  M.hits = drops.filter((d) => d.hit).map((d) => d.hit); M.drops = drops.filter((d) => !d.dead && live(d.t)); M.hpBefore = hpBefore;
   renderPane(); drawTimeline();
 }
 // the other shooters in a burst go on a line of their own under the damage, so a long name isn't cut off (Sujan,
@@ -5609,6 +5644,56 @@ function zoomLevel(e, t) {
   return r < 0 ? 0 : p[r * 2 + 1];
 }
 
+// ---------------- the eye's height ----------------
+// How high a player's eye is over his origin (the game's view_ofs), which HLTV doesn't record (0.28.5; Sujan, 1 Dec 2026,
+// item 2 of tests/logs/feedback-2026-12-01.md): 17 standing and 12 ducked (ReGameDLL pm_shared.h, PM_VEC_VIEW and
+// PM_VEC_DUCK_VIEW). A crouch on the ground takes TIME_TO_DUCK, 0.4 s: meanwhile the player keeps the standing hull and
+// origin and his eye sinks along a spline, view_ofs = (12 - 18) f + 17 (1 - f), f = 3x² - 2x³ for x the time since he pressed
+// duck over 0.4 s (PM_Duck and PM_SplineFraction, pm_shared.cpp); then the ducked hull (usehull 1, which HLTV does record) and
+// the origin 18 lower. So the 0.4 s before a snapshot that first shows him ducked, with his origin about 18 lower than the one
+// before, had the eye sinking; the crouch is taken to end at that snapshot, the latest it can, so the eye is never put lower
+// than it was. A crouch in the air (PM_Duck: onground -1) ends at once, with no drop, and one let go of before it ended
+// leaves no trace. mal on tK (Lunatic-Hai vs wNv, Inferno, 1 Jul 2006, R12 0:55): his eye 190 at the kill, not 213. On the
+// 92 test demos, of 205,125 snapshots that first show a player ducked, 37,275 have his origin 18 lower (to the unit) and 37,255 no
+// height change in the stretch before (on the ground); the drops of 3 to 16 units are crouch-jumps, falling. So a crouch on
+// the ground is one whose origin dropped 14 to 22 units with at most 3 units of height change in the stretch before.
+const DUCK_TIME = 0.4, DUCK_DROP = [14, 22], DUCK_STILL = 3;
+// a: the player's samples, tt: their times, i: the snapshot at or before t
+function eyeOfs(a, tt, i, t) {
+  const S = D.stride, o = i * S;
+  if (!a || isNaN(a[o])) return 17;
+  if (a[o + 7]) return 12;
+  for (let k = i + 1; k < tt.length && tt[k] - t < DUCK_TIME; k++) {
+    const q = k * S;
+    if (isNaN(a[q]) || a[q + 5] !== a[o + 5]) break;
+    if (!a[q + 7]) continue;
+    const drop = a[q - S + 2] - a[q + 2], before = k >= 2 && !isNaN(a[q - 2 * S]) ? a[q - 2 * S + 2] - a[q - S + 2] : 0;
+    if (drop < DUCK_DROP[0] || drop > DUCK_DROP[1] || Math.abs(before) > DUCK_STILL) break;
+    const x = Math.min(1, Math.max(0, (t - tt[k] + DUCK_TIME) / DUCK_TIME));
+    return 17 - 23 * x * x * (3 - 2 * x);
+  }
+  return 17;
+}
+// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill)
+function killEye(k) {
+  const tP = k.tPos != null ? k.tPos : k.t, tt = D.times;
+  let lo = 0, hi = tt.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tt[m] <= tP + 1e-4) lo = m; else hi = m - 1; }
+  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, tt[lo]);
+  return [k.kpos[0], k.kpos[1], k.kpos[2] + ofs];
+}
+// the eye's height for the 3D view, at time t between snapshots: s is playerState(e, t). In the stretch that ends at the
+// snapshot showing him ducked, his origin (s.z) already sinks the 18 units between the two, so the eye goes from its height
+// at the snapshot before to the ducked eye there.
+function eyeZAt(e, t, s) {
+  const a = D.slots[e]; if (!a || s.duck) return s.z + (s.duck ? 12 : 17);
+  const tt = evenTimes(), i = evenIdx(tt, t), j = i + 1, S = D.stride;
+  if (j < tt.length && a[j * S + 7] && !a[i * S + 7] && tt[j] > tt[i]) {
+    const o0 = eyeOfs(a, tt, i, tt[i]), f = Math.min(1, Math.max(0, (t - tt[i]) / (tt[j] - tt[i])));
+    return s.z + o0 + (12 - o0) * f;
+  }
+  return s.z + eyeOfs(a, tt, i, t);
+}
+
 // Player health over time (HLTV sends it to spectators whenever it changes)
 let hpIdx = null;
 function buildHp() {
@@ -6219,11 +6304,12 @@ function killDetailsHtml(k) {
   const gun = !!MAX_DMG[k.weapon] || ONE_SURFACE.has(k.weapon);
   let h = `<div class="ksum"><b>${n} hit${n > 1 ? 's' : ''}</b>${walls && gun ? ` · ${walls} through a wall` : ''} · ${total} HP${n > 1 ? ` in ${(k.t - list[0].t).toFixed(2)} s` : ''}</div>`;
   // UI review, item 11 (17 Nov 2026): the summary line leads, then one row per hit; "Earlier:" is one line, "75 HP lost
-  // before this fight", that opens the list on a click (open up to then, 0.26.16; kept open through the pane's rebuilds)
+  // before ceh9's first hit" ("before this fight" up to 0.28.4; Sujan, 1 Dec 2026), that opens the list on a click (open up
+  // to then, 0.26.16; kept open through the pane's rebuilds)
   const earlier = earlierDamage(k, list);
   if (earlier) {
     const lost = earlier.reduce((a, x) => a + x.dmg, 0), ki = D.kills.indexOf(k);
-    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${lost} HP lost before this fight</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
+    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${lost} HP lost before ${esc(labelAt(k.killer, k.t))}'s first hit</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
   }
   list.forEach((x, i) => {
     let where = bodyPart(x);
@@ -6241,7 +6327,7 @@ function killDetailsHtml(k) {
 // The kill last clicked in the Kills or Wallbangs list: it keeps its highlight until another kill is
 // clicked or another demo is opened. A kill that playback is passing gets a lighter one.
 let pickedKill = null;
-let KD_EARLY = null; // the kill whose "HP lost before this fight" list is open (item 11)
+let KD_EARLY = null; // the kill whose "HP lost before <killer>'s first hit" list is open (item 11)
 // The Wallbangs list's rows as last shown, for Copy list (item 3's fixup), and the text it copies: the demo's file name,
 // then one line per row in the list's order
 let WB_SHOWN = [];
@@ -7653,6 +7739,7 @@ function resetForNewDemo() {
     clearOverlays();
     clearRigs();
     if (R3.c4) { disposeRig(R3.c4.rig); R3.c4 = null; }
+    if (R3.bp) { disposeRig(R3.bp.rig); R3.bp = null; }
   }
   ANIM = {}; stopSounds();
   $('pov').hidden = true; hudBarsClass(false, 0); HUDF.rows = []; HUDCH.lines = [];
@@ -7681,6 +7768,38 @@ function c4Rig() {
     c = R3.c4 = { dyn: R3.dyn, M: M2, rig };
   }
   return c.rig;
+}
+// The dropped C4 (0.28.5; Sujan, 1 Dec 2026, item 8 of tests/logs/feedback-2026-12-01.md): models/w_backpack.mdl, the
+// weaponbox the game makes when the carrier drops the bomb or dies (ReGameDLL's DropPlayerItem and PackDeadPlayerItems, through
+// CreateWeaponBox: at his origin, turned his way, never tilted), from the drop until it's picked up or the round resets
+// (D.c4drops), along its flight through every update the demo has of it (D.c4path), lit by the light where it is. Up to 0.28.4
+// only the 2D radar showed it.
+function bpRig() {
+  const M2 = getModel('models/w_backpack.mdl'); if (!M2 || !M2.mdl) return null;
+  let c = R3.bp;
+  if (!c || c.dyn !== R3.dyn || c.M !== M2) {
+    if (c) disposeRig(c.rig);
+    const rig = makeRig(M2, R3.dyn);
+    mdlPose(M2.mdl, 0, 0, 0.5, 0.5, rig.p, rig.q); mdlBoneMats(M2.mdl, rig.p, rig.q, rig.mats); skinRig(rig);
+    c = R3.bp = { dyn: R3.dyn, M: M2, rig };
+  }
+  return c.rig;
+}
+function droppedC4() {
+  const C = D.c4drops, P = D.c4path;
+  if (!C || !C.length || !P || !P.length) return;
+  for (let i = 0; i < C.length; i += 5) {
+    if (T < C[i] || T >= C[i + 1]) continue;
+    // its last update at T or before, and the next, to move it between them while it flies
+    let a = -1, b = -1;
+    for (let j = 0; j < P.length; j += 6) { if (P[j] !== C[i]) continue; if (P[j + 1] <= T) a = j; else { b = j; break; } }
+    if (a < 0) continue;
+    const rig = bpRig(); if (!rig) return;
+    let x = P[a + 2], y = P[a + 3], z = P[a + 4];
+    if (b >= 0 && P[b + 1] - P[a + 1] < 0.5) { const f = (T - P[a + 1]) / (P[b + 1] - P[a + 1]); x += (P[b + 2] - x) * f; y += (P[b + 3] - y) * f; z += (P[b + 4] - z) * f; }
+    placeRig(rig, x, y, z, P[a + 5], 0);
+    return;
+  }
 }
 // BombDrop's spot (the planter's origin) moved down to the floor, as ReGameDLL's REGAMEDLL_FIXES places the bomb in
 // CGrenade::ShootSatchelCharge (ggrenade.cpp): a trace 8192 units straight down that players don't stop, its end, or the
@@ -8697,15 +8816,15 @@ function vmAnim(mdl, e, t) {
   const pick = (...names) => { for (const n of names) { let k = unsil ? vmSeq(mdl, n + '_unsil') : -1; if (k < 0) k = vmSeq(mdl, n); if (k >= 0) return k; } return -1; };
   const idle = pick('idle', 'idle1');
   const cands = [];
-  const drawT = A.ws[i];
+  let drawT = A.ws[i];
   const draw = pick('draw', 'deploy');
-  if (draw >= 0) cands.push({ t: drawT, seq: draw });
+  if (draw >= 0) { drawT = drawStart(e, A, i, (mdl.seqs[draw].numframes - 1) / mdl.seqs[draw].fps, w); cands.push({ t: drawT, seq: draw }); }
   // the last shot since the weapon came out
   let lastK = -1;
   for (let k = A.shotK.length - 1; k >= 0; k--) { const j = A.shotK[k]; if (fxShots()[j * 4] <= t) { lastK = k; break; } }
   if (lastK >= 0) {
     const j = A.shotK[lastK], st = fxShots()[j * 4];
-    if (st >= drawT - 0.05) {
+    if (st >= A.ws[i] - 0.05) { // a shot of this gun, not of the one before it (drawT may start earlier, drawStart)
       const ev = eventName(fxShots()[j * 4 + 2]);
       let seq = -1, from = st;
       const bs = A.burst ? A.burst[lastK] : NaN;
@@ -8735,6 +8854,29 @@ function vmAnim(mdl, e, t) {
     return { seq: cur.seq, frame: q.numframes - 1 };
   }
   return idle >= 0 ? { seq: idle, frame: t * mdl.seqs[idle].fps } : { seq: 0, frame: 0 };
+}
+// When the draw starts (0.28.5; Sujan, 1 Dec 2026): a gun fires no sooner than 0.75 s after it comes out (ReGameDLL's
+// DefaultDeploy sets m_flNextAttack to 0.75), and its draw animation lasts about 1 s (v_m4a1's 41 frames at 40 a second), but
+// the demo shows the new gun only from the snapshot after the switch, and a hit or a kill can come with no fire event. So at
+// Sunde's −86 on Go (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52) his M4A1 was still being drawn. When his first shot,
+// hit or kill with this gun comes before the draw would end, the draw starts that much earlier and ends there. On the 92
+// test demos: of 42,421 draws followed by a fire event or a kill with the same gun, 6,772 had it before the draw would end
+// (1,763 under 0.75 s), 108 of those a kill with no fire event before it. e: the player, A: ANIM[e], i: the snapshot, len:
+// the draw's length, w: the gun (p_ model's name)
+function drawStart(e, A, i, len, w) {
+  const drawT = A.ws[i];
+  if (A.dfixHits !== M.hits) { A.dfix = new Map(); A.dfixHits = M.hits; }
+  if (A.dfix.has(drawT)) return A.dfix.get(drawT);
+  let k = i + 1; while (k < A.ws.length && A.ws[k] === drawT) k++;
+  const next = k < A.ws.length ? A.ws[k] : Infinity, from = drawT - 0.05;
+  const gun = (g) => String(g || '').replace(/^mp5navy$/, 'mp5') === w;
+  let act = Infinity;
+  for (const x of A.shots) if (x >= from && x < next) { act = x; break; }
+  for (const h of M.hits || []) if (h.s === e && h.t >= from && h.t < Math.min(next, act) && gun(h.gun)) act = h.t;
+  for (const q of D.kills) { const t = q.tPos != null ? q.tPos : q.t; if (q.killer === e && q.victim !== e && t >= from && t < Math.min(next, act) && gun(q.weapon)) act = t; }
+  const out = act < drawT + len ? act - len : drawT;
+  A.dfix.set(drawT, out);
+  return out;
 }
 // POV mode: the recorder's gun model at t (his own state's viewmodel), as a file name
 function povViewModel(t) {
@@ -9444,7 +9586,7 @@ function fxBlood() {
   const H = D.hitPoints; if (!H || !H.length || !FX.spr.bloodspray) return;
   const spray = FX.spr.bloodspray, drop = FX.spr.blood;
   for (let i = Math.max(0, firstAfter(H, 5, T - DROP_MAX)); i * 5 < H.length && H[i * 5] <= T; i++) {
-    const o = i * 5, tp = H[o], size = H[o + 4]; if (size < 0) continue; // helmet sparks: not drawn
+    const o = i * 5, tp = H[o], size = H[o + 4]; if (size < 0) continue; // helmet sparks: fxSparks draws them
     const age = T - tp, r = fxRand(tp * 1000 + i), ci = 247 + fxL(r, 1, 3);
     const zo = fxR(r, 2, 4), sc = fxR(r, size / 25, size / 35), roll = fxL(r, 0, 360);
     if (age < PUFF_LIFE) {
@@ -9464,6 +9606,54 @@ function fxBlood() {
       s.userData.fx = { kind: 'drop', t: tp, i };
     }
   }
+}
+// Helmet sparks (0.28.5; Sujan, 1 Dec 2026): a headshot on a player wearing a helmet makes no blood; the server sends sparks
+// at the hit point instead (ReGameDLL's CBasePlayer::TraceAttack: TE_STREAK_SPLASH with the surface's normal, colour 5, 22
+// sparks, speed 25, random speed 65; D.streaks keeps what the demo says), which the engine draws with R_StreakSplash (Xash3D
+// cl_efx.c): each spark a tracer moving at the normal times the speed with one random number from -65 to 65 added to all
+// three of its axes, living 0.1 to 0.5 s, pulled down by gravity (800, the game's sv_gravity) with its sideways speed losing
+// 0.9 a second (gl_rpart.c, CL_DrawTracers, pt_grav); drawn there as a band 1 unit wide from where it is along its velocity
+// times the time it has left, at most 0.1 s, in gTracerColors[5], yellow-orange (255, 167, 17), added onto the picture at
+// twice the time it has left (full until its last half second). Go's −86 helmet headshot from Sunde (tyloo vs mTw, Nuke,
+// e-Stars Seoul 2009, R5 0:52) showed nothing up to 0.28.4.
+// index 4 is the tracer cvars' colour, which helmet sparks never use
+const SPARK_COLS = [[255, 255, 255], [255, 0, 0], [0, 255, 0], [0, 0, 255], null, [255, 167, 17], [255, 130, 90], [55, 60, 144], [255, 130, 90], [255, 140, 90], [200, 130, 90], [255, 120, 70]];
+const SPARK_MAX = 512, SPARK_G = 800;
+function fxSparks() {
+  const H = D.streaks; if (!H || !H.length) return;
+  let m = (FX.pools.spark || [])[0];
+  if (!m) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARK_MAX * 18), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPARK_MAX * 18), 3));
+    m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.frustumCulled = false; m.renderOrder = 21; R3.dyn.add(m); FX.pools.spark = [m];
+  }
+  const pos = m.geometry.attributes.position.array, col = m.geometry.attributes.color.array, cam = R3.camera.position;
+  let q = 0;
+  for (let i = Math.max(0, firstAfter(H, 11, T - 0.5)); i * 11 < H.length && H[i * 11] <= T && q < SPARK_MAX; i++) {
+    const o = i * 11, age = T - H[o], c = SPARK_COLS[H[o + 7]] || SPARK_COLS[5], r = fxRand(H[o] * 1000 + i * 7 + 3);
+    for (let k = 0; k < H[o + 8] && q < SPARK_MAX; k++) {
+      const life = fxR(r, 0.1, 0.5), add = fxR(r, -H[o + 10], H[o + 10]);
+      if (age >= life) continue;
+      const v0 = [H[o + 4] * H[o + 9] + add, H[o + 5] * H[o + 9] + add, H[o + 6] * H[o + 9] + add];
+      const damp = Math.exp(-0.9 * age), reach = (1 - damp) / 0.9, left = life - age, len = Math.min(left, 0.1);
+      const p = [H[o + 1] + v0[0] * reach, H[o + 2] + v0[1] * reach, H[o + 3] + v0[2] * age - SPARK_G / 2 * age * age];
+      const v = [v0[0] * damp, v0[1] * damp, v0[2] - SPARK_G * age];
+      const a = g3(p[0], p[1], p[2]), b = g3(p[0] + v[0] * len, p[1] + v[1] * len, p[2] + v[2] * len);
+      const d = b.clone().sub(a); if (d.lengthSq() < 1e-6) continue;
+      const side = d.clone().cross(cam.clone().sub(a)); if (side.lengthSq() < 1e-9) continue;
+      side.normalize().multiplyScalar(0.5);
+      const vs = [a.clone().sub(side), a.clone().add(side), b.clone().add(side), a.clone().sub(side), b.clone().add(side), b.clone().sub(side)];
+      const br = Math.min(1, left * 2);
+      for (let j = 0; j < 6; j++) { const w = (q * 6 + j) * 3; pos[w] = vs[j].x; pos[w + 1] = vs[j].y; pos[w + 2] = vs[j].z; col[w] = c[0] / 255 * br; col[w + 1] = c[1] / 255 * br; col[w + 2] = c[2] / 255 * br; }
+      q++;
+    }
+  }
+  m.geometry.setDrawRange(0, q * 6);
+  m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.color.needsUpdate = true;
+  m.visible = q > 0;
+  m.userData.fx = { kind: 'sparks', n: q };
 }
 // the world's share of a 3D frame: the gun flash on everyone in third person, the shells, the blood
 // The planted bomb's blink (the 3D batch, item 2; Sujan, 20 Nov 2026; tests/logs/c4-blink-2026-11-20.md): every glow
@@ -9499,6 +9689,7 @@ function fxWorld() {
   fxThirdPerson();
   fxShells();
   fxBlood();
+  fxSparks();
 }
 
 // ---------------- The HUD layer in the game's look (0.28.0) ----------------
@@ -10161,13 +10352,15 @@ function update3Now() {
     ov('x2:' + ki, () => lineMesh(g3(k.vpos[0] + 10, k.vpos[1] - 10, z), g3(k.vpos[0] - 10, k.vpos[1] + 10, z), c));
     const life = k.wb ? 6 : 2.5;
     if (opts.lines && k.kpos && k.kpos.every(Number.isFinite) && k.killer !== k.victim && age < life) {
-      const eye = k.wb ? k.wb.eye : [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+      const eye = k.wb ? k.wb.eye : killEye(k);
       const l = ov('kl:' + ki + (k.wb ? (k.wb.loose ? 'l' : 's') : ''), () => lineMesh(g3(eye[0], eye[1], eye[2]), g3(k.vpos[0], k.vpos[1], k.vpos[2] + (k.vduck ? 4 : 10)), k.wb ? (k.wb.loose ? 0xc9a3e8 : 0xff4fd8) : 0xff9a3c, !!k.wb));
       l.material.opacity = 1 - age / life;
     }
   }
   if (R3.c4) R3.c4.rig.g.visible = false;
   if (r) plantedC4(r, ov);
+  if (R3.bp) R3.bp.rig.g.visible = false;
+  droppedC4();
   if (opts.nades) for (let gi = 0; gi < M.nades.length; gi++) {
     const g = M.nades[gi];
     if (T < g.t0 || T > g.t1 + 1) continue;
@@ -10241,7 +10434,7 @@ function update3Now() {
         const zl = zoomLevel(selected, T), zw = SNIPERS[weaponShort(s.weapon)];
         if (zl && zw) camera.fov = eyeFov(zw.fov[zl], camera.aspect);
         const yaw = s.yaw, pitch = s.pitch;
-        placeCam([s.x, s.y, s.z + (s.duck ? 12 : 17)], yaw, pitch);
+        placeCam([s.x, s.y, eyeZAt(selected, T, s)], yaw, pitch); // the crouch's eye too (0.28.5)
       } else {
         camera.fov = 70;
         const b = fwd(s.yaw, 0);
@@ -10659,7 +10852,7 @@ async function checkSeen() {
     for (const c of R3.scene.children) if (c !== R3.world && c !== R3.dyn && c.visible && !c.isLight) { c.visible = false; hidden.push(c); }
     for (const c of R3.dyn.children) if (c !== r.g && c.visible) { c.visible = false; hidden.push(c); }
     const mats = r.parts.map((pt) => pt.mesh.material); for (const pt of r.parts) pt.mesh.material = MAG;
-    const eye = [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+    const eye = killEye(k);
     const dist = Math.hypot(vs.x - eye[0], vs.y - eye[1], vs.z - eye[2]);
     cam.fov = Math.max(4, Math.min(60, 2 * Math.atan(110 / Math.max(dist, 1)) * 180 / Math.PI)); cam.updateProjectionMatrix();
     cam.position.copy(g3(eye[0], eye[1], eye[2])); cam.lookAt(g3(vs.x, vs.y, vs.z));
@@ -11905,7 +12098,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.4`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.5`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

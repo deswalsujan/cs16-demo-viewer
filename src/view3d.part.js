@@ -313,6 +313,7 @@ function resetForNewDemo() {
     clearOverlays();
     clearRigs();
     if (R3.c4) { disposeRig(R3.c4.rig); R3.c4 = null; }
+    if (R3.bp) { disposeRig(R3.bp.rig); R3.bp = null; }
   }
   ANIM = {}; stopSounds();
   $('pov').hidden = true; hudBarsClass(false, 0); HUDF.rows = []; HUDCH.lines = [];
@@ -341,6 +342,38 @@ function c4Rig() {
     c = R3.c4 = { dyn: R3.dyn, M: M2, rig };
   }
   return c.rig;
+}
+// The dropped C4 (0.28.5; Sujan, 1 Dec 2026, item 8 of tests/logs/feedback-2026-12-01.md): models/w_backpack.mdl, the
+// weaponbox the game makes when the carrier drops the bomb or dies (ReGameDLL's DropPlayerItem and PackDeadPlayerItems, through
+// CreateWeaponBox: at his origin, turned his way, never tilted), from the drop until it's picked up or the round resets
+// (D.c4drops), along its flight through every update the demo has of it (D.c4path), lit by the light where it is. Up to 0.28.4
+// only the 2D radar showed it.
+function bpRig() {
+  const M2 = getModel('models/w_backpack.mdl'); if (!M2 || !M2.mdl) return null;
+  let c = R3.bp;
+  if (!c || c.dyn !== R3.dyn || c.M !== M2) {
+    if (c) disposeRig(c.rig);
+    const rig = makeRig(M2, R3.dyn);
+    mdlPose(M2.mdl, 0, 0, 0.5, 0.5, rig.p, rig.q); mdlBoneMats(M2.mdl, rig.p, rig.q, rig.mats); skinRig(rig);
+    c = R3.bp = { dyn: R3.dyn, M: M2, rig };
+  }
+  return c.rig;
+}
+function droppedC4() {
+  const C = D.c4drops, P = D.c4path;
+  if (!C || !C.length || !P || !P.length) return;
+  for (let i = 0; i < C.length; i += 5) {
+    if (T < C[i] || T >= C[i + 1]) continue;
+    // its last update at T or before, and the next, to move it between them while it flies
+    let a = -1, b = -1;
+    for (let j = 0; j < P.length; j += 6) { if (P[j] !== C[i]) continue; if (P[j + 1] <= T) a = j; else { b = j; break; } }
+    if (a < 0) continue;
+    const rig = bpRig(); if (!rig) return;
+    let x = P[a + 2], y = P[a + 3], z = P[a + 4];
+    if (b >= 0 && P[b + 1] - P[a + 1] < 0.5) { const f = (T - P[a + 1]) / (P[b + 1] - P[a + 1]); x += (P[b + 2] - x) * f; y += (P[b + 3] - y) * f; z += (P[b + 4] - z) * f; }
+    placeRig(rig, x, y, z, P[a + 5], 0);
+    return;
+  }
 }
 // BombDrop's spot (the planter's origin) moved down to the floor, as ReGameDLL's REGAMEDLL_FIXES places the bomb in
 // CGrenade::ShootSatchelCharge (ggrenade.cpp): a trace 8192 units straight down that players don't stop, its end, or the
@@ -616,13 +649,15 @@ function update3Now() {
     ov('x2:' + ki, () => lineMesh(g3(k.vpos[0] + 10, k.vpos[1] - 10, z), g3(k.vpos[0] - 10, k.vpos[1] + 10, z), c));
     const life = k.wb ? 6 : 2.5;
     if (opts.lines && k.kpos && k.kpos.every(Number.isFinite) && k.killer !== k.victim && age < life) {
-      const eye = k.wb ? k.wb.eye : [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+      const eye = k.wb ? k.wb.eye : killEye(k);
       const l = ov('kl:' + ki + (k.wb ? (k.wb.loose ? 'l' : 's') : ''), () => lineMesh(g3(eye[0], eye[1], eye[2]), g3(k.vpos[0], k.vpos[1], k.vpos[2] + (k.vduck ? 4 : 10)), k.wb ? (k.wb.loose ? 0xc9a3e8 : 0xff4fd8) : 0xff9a3c, !!k.wb));
       l.material.opacity = 1 - age / life;
     }
   }
   if (R3.c4) R3.c4.rig.g.visible = false;
   if (r) plantedC4(r, ov);
+  if (R3.bp) R3.bp.rig.g.visible = false;
+  droppedC4();
   if (opts.nades) for (let gi = 0; gi < M.nades.length; gi++) {
     const g = M.nades[gi];
     if (T < g.t0 || T > g.t1 + 1) continue;
@@ -696,7 +731,7 @@ function update3Now() {
         const zl = zoomLevel(selected, T), zw = SNIPERS[weaponShort(s.weapon)];
         if (zl && zw) camera.fov = eyeFov(zw.fov[zl], camera.aspect);
         const yaw = s.yaw, pitch = s.pitch;
-        placeCam([s.x, s.y, s.z + (s.duck ? 12 : 17)], yaw, pitch);
+        placeCam([s.x, s.y, eyeZAt(selected, T, s)], yaw, pitch); // the crouch's eye too (0.28.5)
       } else {
         camera.fov = 70;
         const b = fwd(s.yaw, 0);
@@ -1114,7 +1149,7 @@ async function checkSeen() {
     for (const c of R3.scene.children) if (c !== R3.world && c !== R3.dyn && c.visible && !c.isLight) { c.visible = false; hidden.push(c); }
     for (const c of R3.dyn.children) if (c !== r.g && c.visible) { c.visible = false; hidden.push(c); }
     const mats = r.parts.map((pt) => pt.mesh.material); for (const pt of r.parts) pt.mesh.material = MAG;
-    const eye = [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+    const eye = killEye(k);
     const dist = Math.hypot(vs.x - eye[0], vs.y - eye[1], vs.z - eye[2]);
     cam.fov = Math.max(4, Math.min(60, 2 * Math.atan(110 / Math.max(dist, 1)) * 180 / Math.PI)); cam.updateProjectionMatrix();
     cam.position.copy(g3(eye[0], eye[1], eye[2])); cam.lookAt(g3(vs.x, vs.y, vs.z));

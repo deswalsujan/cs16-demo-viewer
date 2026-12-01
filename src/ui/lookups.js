@@ -105,6 +105,56 @@ function zoomLevel(e, t) {
   return r < 0 ? 0 : p[r * 2 + 1];
 }
 
+// ---------------- the eye's height ----------------
+// How high a player's eye is over his origin (the game's view_ofs), which HLTV doesn't record (0.28.5; Sujan, 1 Dec 2026,
+// item 2 of tests/logs/feedback-2026-12-01.md): 17 standing and 12 ducked (ReGameDLL pm_shared.h, PM_VEC_VIEW and
+// PM_VEC_DUCK_VIEW). A crouch on the ground takes TIME_TO_DUCK, 0.4 s: meanwhile the player keeps the standing hull and
+// origin and his eye sinks along a spline, view_ofs = (12 - 18) f + 17 (1 - f), f = 3x² - 2x³ for x the time since he pressed
+// duck over 0.4 s (PM_Duck and PM_SplineFraction, pm_shared.cpp); then the ducked hull (usehull 1, which HLTV does record) and
+// the origin 18 lower. So the 0.4 s before a snapshot that first shows him ducked, with his origin about 18 lower than the one
+// before, had the eye sinking; the crouch is taken to end at that snapshot, the latest it can, so the eye is never put lower
+// than it was. A crouch in the air (PM_Duck: onground -1) ends at once, with no drop, and one let go of before it ended
+// leaves no trace. mal on tK (Lunatic-Hai vs wNv, Inferno, 1 Jul 2006, R12 0:55): his eye 190 at the kill, not 213. On the
+// 92 test demos, of 205,125 snapshots that first show a player ducked, 37,275 have his origin 18 lower (to the unit) and 37,255 no
+// height change in the stretch before (on the ground); the drops of 3 to 16 units are crouch-jumps, falling. So a crouch on
+// the ground is one whose origin dropped 14 to 22 units with at most 3 units of height change in the stretch before.
+const DUCK_TIME = 0.4, DUCK_DROP = [14, 22], DUCK_STILL = 3;
+// a: the player's samples, tt: their times, i: the snapshot at or before t
+function eyeOfs(a, tt, i, t) {
+  const S = D.stride, o = i * S;
+  if (!a || isNaN(a[o])) return 17;
+  if (a[o + 7]) return 12;
+  for (let k = i + 1; k < tt.length && tt[k] - t < DUCK_TIME; k++) {
+    const q = k * S;
+    if (isNaN(a[q]) || a[q + 5] !== a[o + 5]) break;
+    if (!a[q + 7]) continue;
+    const drop = a[q - S + 2] - a[q + 2], before = k >= 2 && !isNaN(a[q - 2 * S]) ? a[q - 2 * S + 2] - a[q - S + 2] : 0;
+    if (drop < DUCK_DROP[0] || drop > DUCK_DROP[1] || Math.abs(before) > DUCK_STILL) break;
+    const x = Math.min(1, Math.max(0, (t - tt[k] + DUCK_TIME) / DUCK_TIME));
+    return 17 - 23 * x * x * (3 - 2 * x);
+  }
+  return 17;
+}
+// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill)
+function killEye(k) {
+  const tP = k.tPos != null ? k.tPos : k.t, tt = D.times;
+  let lo = 0, hi = tt.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tt[m] <= tP + 1e-4) lo = m; else hi = m - 1; }
+  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, tt[lo]);
+  return [k.kpos[0], k.kpos[1], k.kpos[2] + ofs];
+}
+// the eye's height for the 3D view, at time t between snapshots: s is playerState(e, t). In the stretch that ends at the
+// snapshot showing him ducked, his origin (s.z) already sinks the 18 units between the two, so the eye goes from its height
+// at the snapshot before to the ducked eye there.
+function eyeZAt(e, t, s) {
+  const a = D.slots[e]; if (!a || s.duck) return s.z + (s.duck ? 12 : 17);
+  const tt = evenTimes(), i = evenIdx(tt, t), j = i + 1, S = D.stride;
+  if (j < tt.length && a[j * S + 7] && !a[i * S + 7] && tt[j] > tt[i]) {
+    const o0 = eyeOfs(a, tt, i, tt[i]), f = Math.min(1, Math.max(0, (t - tt[i]) / (tt[j] - tt[i])));
+    return s.z + o0 + (12 - o0) * f;
+  }
+  return s.z + eyeOfs(a, tt, i, t);
+}
+
 // Player health over time (HLTV sends it to spectators whenever it changes)
 let hpIdx = null;
 function buildHp() {

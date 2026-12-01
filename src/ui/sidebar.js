@@ -77,11 +77,12 @@ function killDetailsHtml(k) {
   const gun = !!MAX_DMG[k.weapon] || ONE_SURFACE.has(k.weapon);
   let h = `<div class="ksum"><b>${n} hit${n > 1 ? 's' : ''}</b>${walls && gun ? ` · ${walls} through a wall` : ''} · ${total} HP${n > 1 ? ` in ${(k.t - list[0].t).toFixed(2)} s` : ''}</div>`;
   // UI review, item 11 (17 Nov 2026): the summary line leads, then one row per hit; "Earlier:" is one line, "75 HP lost
-  // before this fight", that opens the list on a click (open up to then, 0.26.16; kept open through the pane's rebuilds)
+  // before ceh9's first hit" ("before this fight" up to 0.28.4; Sujan, 1 Dec 2026), that opens the list on a click (open up
+  // to then, 0.26.16; kept open through the pane's rebuilds)
   const earlier = earlierDamage(k, list);
   if (earlier) {
     const lost = earlier.reduce((a, x) => a + x.dmg, 0), ki = D.kills.indexOf(k);
-    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${lost} HP lost before this fight</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
+    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${lost} HP lost before ${esc(labelAt(k.killer, k.t))}'s first hit</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
   }
   list.forEach((x, i) => {
     let where = bodyPart(x);
@@ -99,7 +100,7 @@ function killDetailsHtml(k) {
 // The kill last clicked in the Kills or Wallbangs list: it keeps its highlight until another kill is
 // clicked or another demo is opened. A kill that playback is passing gets a lighter one.
 let pickedKill = null;
-let KD_EARLY = null; // the kill whose "HP lost before this fight" list is open (item 11)
+let KD_EARLY = null; // the kill whose "HP lost before <killer>'s first hit" list is open (item 11)
 // The Wallbangs list's rows as last shown, for Copy list (item 3's fixup), and the text it copies: the demo's file name,
 // then one line per row in the list's order
 let WB_SHOWN = [];
