@@ -29,6 +29,22 @@ function openLow(gun, dist, sounds) {
   if (!GUN_DMG[gun] || !sounds.length) return 0;
   return sounds.reduce((sum, cls) => { const [m, arm] = HIT_LOW[cls] || HIT_LOW.flesh; return sum + Math.min(...GUN_DMG[gun].map(([dm, r]) => Math.floor(Math.floor(dm * Math.pow(r, (dist + 30) / 500)) * m * (arm ? GUN_ARMOR[gun] : 1) + 1e-6))); }, 0);
 }
+// The most one bullet through one surface can do (0.28.7; Sujan, 1 Dec 2026, item 7 of tests/logs/feedback-2026-12-01.md): the
+// gun's damage (the M4A1 by its silencer when his fire event says, the FAMAS always as burst, since its fire event never says:
+// wpn_famas.cpp:180-181), x 0.6 (wood, the surface that lets the most through), x the range modifier to the power of the
+// distance less the 30 units allowed for the recorded aim over 500, x 4 for a head sound or 1.25 (the stomach) for a body
+// sound, x the gun's armour ratio for a helmet or kevlar sound; summed over his hit sounds, never rounded down. The armour
+// ratio by Sujan's decision of 1 Dec 2026: a helmet sound proves armour was left after the hit (TakeDamage sets ARMOR_NONE
+// before Pain picks the sound, player.cpp:1262-1296, 543-575); a kevlar sound could hide a hit that used his last armour
+// points, which would take 3 points or fewer (tests/logs/pr-c-before-building-2026-12-01.md, 4). sadliGENO's 75 on NEO's
+// helmet (FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48) is exactly a silenced M4A1 in the open at 1,660 units; the
+// rule before (gun x 0.6 x 4 = 79.2) left out armour and range, so it read as Wall damage. On the test demos 215 hits through
+// cover go over it, 209 of them armoured body hits doing an open hit's damage.
+const CAP_PART = { helmet: [4, true], headshot: [4, false], kevlar: [1.25, true], flesh: [1.25, false] };
+function wallCap(gun, dist, sounds, sil) {
+  const v = gun === 'm4a1' && sil != null ? [GUN_DMG.m4a1[sil ? 1 : 0]] : GUN_DMG[gun];
+  return sounds.reduce((sum, cls) => { const [m, arm] = CAP_PART[cls] || CAP_PART.flesh; return sum + Math.max(...v.map(([dm, r]) => dm * 0.6 * Math.pow(r, Math.max(0, dist - 30) / 500) * m * (arm ? GUN_ARMOR[gun] : 1))); }, 0);
+}
 const ONE_SURFACE = new Set(['usp', 'glock18', 'p228', 'fiveseven', 'elite', 'mac10', 'tmp', 'mp5navy', 'ump45', 'p90', 'm3', 'xm1014']);
 // The victim's health just before the killing hit, and the killer's shots that could have done the damage.
 // HLTV sends a player's health whenever it changes, so an earlier hit would show as a lower reading; only
@@ -336,12 +352,12 @@ function computeWallbangs() {
 // Sujan's level 3 (24 Oct 2026), rules decided 25 Oct 2026, fixed from his check of 24 bursts (26 Oct 2026; the
 // prototype is tests/page/wb_hits.js). HLTV sends each player's health whenever it changes, and the game plays a hit
 // sound on the player hit. Every health drop he survives with a hit sound in the same snapshot is tied to the enemy
-// who fired in the 0.15 s before it and whose crosshair passes closest to him (in demos that lose fire events, an
-// enemy aiming within 32 units of him); it is through cover when the crosshair line and the line to the part hit
-// (head for a headshot sound) both pass through what a bullet hits. Left out: hits near a grenade blast, a drop on
-// landing after a fall of 100 units or more (the game plays the same hit sound for fall damage), more damage than
-// the gun can do through a wall (0.6 x headshot 4 or stomach 1.25, per hit sound), guns whose bullets stop at the
-// first surface. Hits on one victim within 2 s of the last make a burst; hits in the open neither break it nor count.
+// who fired in the 0.2 s before it and whose crosshair passes closest to him (in demos that lose fire events, an
+// enemy aiming within 32 units of him), measured to the server's mark of the bullet where there is one (0.28.7); it is
+// through cover when the crosshair line and the line to the part hit (head for a headshot sound) both pass through what
+// a bullet hits. Left out: hits near a grenade blast, a drop on landing after a fall of 100 units or more (the game
+// plays the same hit sound for fall damage), more damage than one surface lets through at that distance for the part and
+// armour the hit sound shows (wallCap, 0.28.7), guns whose bullets stop at the first surface. Hits on one victim within 2 s of the last make a burst; hits in the open neither break it nor count.
 // A burst ending in a wallbang kill (strict or loose) joins it, the kill taking what he had left. Listed from 35 HP, or
 // whatever its total when it ends in a wallbang kill (1 Nov 2026).
 const HITS_MIN = 35;
@@ -358,8 +374,10 @@ function computeHits() {
   const hits = {}; const sn = D.snds || [];
   for (let i = 0; i < sn.length; i += 10) { const n = sname(sn[i + 1]); if (/player\/(bhit|headshot)/.test(n)) (hits[sn[i + 2]] || (hits[sn[i + 2]] = [])).push([sn[i], /headshot|helmet/.test(n), /helmet/.test(n) ? 'helmet' : /headshot/.test(n) ? 'headshot' : /kevlar/.test(n) ? 'kevlar' : 'flesh']); }
   const evGun = (i) => String((D.events && D.events[i]) || '').toLowerCase().replace(/^.*\//, '').replace(/\.sc$/, '').replace(/^mp5n$/, 'mp5navy').replace(/^elite_(left|right)$/, 'elite');
-  const shots = {}, gunAt = {}; const sh = D.shots || [];
-  for (let i = 0; i < sh.length; i += 4) { (shots[sh[i + 1]] || (shots[sh[i + 1]] = [])).push(sh[i]); (gunAt[sh[i + 1]] || (gunAt[sh[i + 1]] = [])).push(evGun(sh[i + 2])); }
+  const shots = {}, gunAt = {}, bpAt = {}; const sh = D.shots || [];
+  for (let i = 0; i < sh.length; i += 4) { (shots[sh[i + 1]] || (shots[sh[i + 1]] = [])).push(sh[i]); (gunAt[sh[i + 1]] || (gunAt[sh[i + 1]] = [])).push(evGun(sh[i + 2])); (bpAt[sh[i + 1]] || (bpAt[sh[i + 1]] = [])).push(sh[i + 3]); }
+  // his M4A1's silencer at a moment: the flag of his last M4A1 fire event in the 2 s before (bparam1, wpn_m4a1.cpp:200-201), or null
+  const silAt = (se, t) => { const ts = shots[se] || []; for (let j = ts.length - 1; j >= 0; j--) { if (ts[j] > t + 0.001) continue; if (ts[j] < t - 2) break; if (gunAt[se][j] === 'm4a1') return !!bpAt[se][j]; } return null; };
   // Does this demo keep its fire events? Measured on 27 Oct 2026 by whether each gun kill's killer has a fire event at
   // the kill: 94 to 100% in the 2010 and 2011 Nuke demos (k1ck vs eq, DreamHack Winter 2011: 193 of 193), 47 to 71% in
   // the 2008 and 2009 ones (tyloo vs mTw, e-Stars Seoul 2009: 114 of 235; the rest missing or 0.1 to 0.3 s late). Where
@@ -402,6 +420,60 @@ function computeHits() {
     const off = Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along);
     return { eye, dir, along, off, tgt };
   };
+  // The aim to the server's mark (0.28.7; Sujan, 1 Dec 2026, item 6 B of tests/logs/feedback-2026-12-01.md): where the
+  // server marked the bullet on him (blood, or a helmet's sparks: D.hitPoints, lag compensation already in it; none on an
+  // armoured body hit, TraceAttack in ReGameDLL player.cpp), each shooter's offset is measured to that mark instead of the
+  // estimate of his head or middle, from his eye and crosshair at the hit's snapshot and at the one before (when the
+  // bullet left), the nearer of the two. Zeus on DsN (fnatic vs Na`Vi, Dust2, Global Challenge Shanghai 2010, R19 0:42):
+  // Zeus's crosshair passes 0.8 units from the helmet's sparks, ceh9's 31.9, and the Wall damage row was ceh9's
+  // (Sujan confirmed Zeus in his game; tests/logs/pr-c-before-building-2026-12-01.md)
+  const HP = D.hitPoints || [], markAt = {};
+  for (let k = 0; k < HP.length; k += 5) (markAt[Math.round(HP[k] * 1000)] || (markAt[Math.round(HP[k] * 1000)] = [])).push(k);
+  // a mark of the kind his hit sound shows: sparks (size -1) for a helmet, blood for a bare head or flesh, none for an
+  // armoured body (kevlar), so a drop doesn't take the mark of another bullet in the same snapshot
+  const marksOn = (e, hs, vp) => {
+    const out = [];
+    for (const [t, , cls] of hs) for (let r = -1; r <= 1; r++) for (const k of markAt[Math.round(t * 1000) + r] || []) {
+      if (Math.abs(HP[k] - t) > 0.001 || cls === 'kevlar' || (cls === 'helmet') !== (HP[k + 4] === -1)) continue;
+      const m = [HP[k + 1], HP[k + 2], HP[k + 3]];
+      if (Math.hypot(m[0] - vp[0], m[1] - vp[1]) <= 40 && Math.abs(m[2] - vp[2]) <= 48 && !out.some((x) => x[0] === m[0] && x[1] === m[1] && x[2] === m[2])) out.push(m);
+    }
+    return out;
+  };
+  const markOff = (a, i, marks) => {
+    let best = Infinity;
+    for (const j of [i, i - 1]) {
+      if (j < 0 || isNaN(a[j * S])) continue;
+      const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
+      let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
+      const pitch = -raw * 3 * Math.PI / 180, yaw = a[j * S + 3] * Math.PI / 180;
+      const dir = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)];
+      for (const m of marks) {
+        const rel = [m[0] - eye[0], m[1] - eye[1], m[2] - eye[2]], along = rel[0] * dir[0] + rel[1] * dir[1] + rel[2] * dir[2];
+        if (along > 0) best = Math.min(best, Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along));
+      }
+    }
+    return best;
+  };
+  // the candidate's offset for the pick: to the mark when there is one, else to the estimate as before
+  const pickOff = (c, a, i, marks) => { c.offEst = c.off; if (marks.length) { const m = markOff(a, i, marks); if (m < Infinity) { c.off = m; c.byMark = true; } } return c; };
+  // When no shooter is clear and the hit's source is unknown. Measured to the estimate, as before 0.28.7: the nearest more
+  // than 64 units off (96 when he's the only one and fired), or the next within 16 units of him. Measured to the mark
+  // (Sujan, 1 Dec 2026, from the margin run in tests/logs/pr-c-before-building-2026-12-01.md, 6): the nearest more than 64
+  // units off even alone (cyx's 92 on allen, mousesports vs SK, Nuke, Extreme Masters II, R22 1:45), or the next within 8
+  // units of him when the next is measured to the mark too (16 lost trace's −49 on starix to Sunde, 4.9 against 15.5:
+  // mTw vs Na`Vi, Tuscan, ESWC 2010, R9 1:24)
+  const unclear = (cands, loneShot) => {
+    const c = cands[0], n = cands[1];
+    return c.off > (!n && loneShot && !c.byMark ? 96 : 64) || (n && n.off - c.off < (c.byMark && n.byMark ? 8 : 16));
+  };
+  // how the shooter was picked, for tests/page/hits_dump.js
+  const pkOf = (c, cands) => ({ off: c.off, est: c.offEst, mark: !!c.byMark, shot: c.shot, dying: !!c.dying, n: cands.length, next: cands[1] ? [cands[1].e, cands[1].off, !!cands[1].byMark] : null });
+  // A dying shooter's gun (0.28.7; Sujan, 1 Dec 2026, item 6 A): a player who dies in the hit's snapshot has no gun model
+  // there (the game clears it in Killed, ReGameDLL player.cpp:1898), so he keeps the gun of the snapshot before; Zeus died
+  // in the snapshot of his hit on DsN, above
+  const DS = D.deathStarts || [], diesAt = {};
+  for (let k = 0; k < DS.length; k += 9) (diesAt[DS[k + 1]] || (diesAt[DS[k + 1]] = [])).push(DS[k]);
   const cover = [], proven = [];
   // Each health drop is paired with its hit sound (26 Oct 2026). The sound comes at the moment of the hit; in some demos
   // the health follows it by a tenth of a second or more, several readings at once (tyloo vs mTw, Nuke, e-Stars Seoul
@@ -434,14 +506,14 @@ function computeHits() {
     let zTop = vp[2]; for (let j = i; j >= 0 && times[j] >= th - 1; j--) if (!isNaN(v[j * S + 2])) zTop = Math.max(zTop, v[j * S + 2]);
     if (zTop - vp[2] >= 100 && (i >= 2 ? v[(i - 2) * S + 2] : vp[2]) - vp[2] >= 20) { d.from = 'fall'; note(d, 'fall'); continue; }
     if (booms.some(([t, x, y, z]) => th - t >= -0.05 && th - t < 0.4 && Math.hypot(x - vp[0], y - vp[1], z - vp[2]) < 450)) { d.from = 'grenade'; note(d, 'grenade'); continue; }
-    const vt = team(d.e, i), cands = [], seen = new Set();
+    const vt = team(d.e, i), cands = [], seen = new Set(), marks = marksOn(d.e, hs, vp);
     for (const e in shots) {
       const se = +e; if (se === d.e) continue;
       let li = -1; shots[se].forEach((t, j) => { if (t >= th - 0.2 && t <= th + 0.001) li = j; }); if (li < 0) continue;
       const gun = gunAt[se][li]; if (ONE_SURFACE.has(gun) || /knife|grenade|flash|smoke/.test(gun)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[i * S]) || team(se, i) === vt) continue;
       const c = aimAt(a, i, vp, head, vduck); if (c.along <= 0) continue;
-      cands.push(Object.assign(c, { e: se, gun, shot: true })); seen.add(se);
+      cands.push(Object.assign(pickOff(c, a, i, marks), { e: se, gun, shot: true })); seen.add(se);
     }
     // enemies whose fire events the demo left out still count when they aim at him (26 Oct 2026: Go's spray on zonic,
     // tyloo vs mTw, Nuke, R15, has one fire event in two seconds, so GoodRifle, 76 units off, got his headshot)
@@ -454,18 +526,23 @@ function computeHits() {
       const se = +e; if (se === d.e || seen.has(se)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[i * S]) || !(a[i * S + 5] > 0) || team(se, i) === vt || team(se, i) == null) continue;
       // the held gun's model, p_mp5.mdl for the MP5, whose fire event is mp5n (evGun above): ONE_SURFACE names it mp5navy
-      const gun = weaponShort(D.models[a[i * S + 6]]).replace(/^mp5$/, 'mp5navy'); if (!MAX_DMG[gun] && !ONE_SURFACE.has(gun)) continue;
+      let gun = weaponShort(D.models[a[i * S + 6]]).replace(/^mp5$/, 'mp5navy');
+      let dying = false;
+      if (!gun && i > 0 && (diesAt[se] || []).some((t) => Math.abs(t - times[i]) <= 0.001)) { gun = weaponShort(D.models[a[(i - 1) * S + 6]]).replace(/^mp5$/, 'mp5navy'); dying = true; } // 6 A
+      if (!MAX_DMG[gun] && !ONE_SURFACE.has(gun)) continue;
       if (firesKept) continue;
-      const c = aimAt(a, i, vp, head, vduck); if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false }));
+      const c = aimAt(a, i, vp, head, vduck); if (c.along > 0) pickOff(c, a, i, marks);
+      if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false, dying }));
     }
-    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt }; continue; }
+    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt, marks }; continue; }
     cands.sort((x, y) => x.off - y.off);
     const c = cands[0];
     // the only enemy near his line may aim a little wider when the demo has his shot (aim is recorded about ten times a second)
-    if (c.off > (cands.length === 1 && c.shot ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { note(d, `unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
+    if (unclear(cands, c.shot)) { d.unk = cands.slice(0, 2).map((x) => [x.e, x.off, !!x.byMark]); note(d, `unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
     // pinned on one shooter: kept for kill details and Damage numbers (0.26.16), in the order of the demo's health
     // readings; wall turns true below when the hit goes into cover, so the wallbang results don't change
-    const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
+    const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false,
+      pk: pkOf(c, cands) };
     d.from = c.e;
     if (ONE_SURFACE.has(c.gun)) { note(d, `open, one-surface gun ${c.gun} by ${c.e}`); continue; } // can't have gone through a wall (F3b)
     // less damage than his gun does in the open at that distance, for that hit sound: only a surface explains it
@@ -485,8 +562,7 @@ function computeHits() {
       }
       if (!other) proven.push({ t: th, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, open: lo, hit: hr });
     }
-    const per = MAX_DMG[c.gun];
-    if (per && d.dmg > per * 0.6 * (head ? 4 : 1.25) * Math.max(1, hs.length)) { note(d, 'too much for a wall'); continue; }
+    if (GUN_DMG[c.gun] && d.dmg > wallCap(c.gun, hr.dist, hs.map((h) => h[2]), silAt(c.e, th))) { note(d, 'too much for a wall'); continue; }
     const skip = brokenSet(th - 0.05); for (const m of notCover) skip.add(m);
     const poses = posesAt(th - 0.05);
     const end = [c.eye[0] + c.dir[0] * c.along, c.eye[1] + c.dir[1] * c.along, c.eye[2] + c.dir[2] * c.along];
@@ -588,13 +664,13 @@ function computeHits() {
       let li = -1; shots[se].forEach((t, j) => { if (t >= z.th - 0.2 && t <= z.th + 0.001) li = j; }); if (li < 0) continue;
       const gun = gunAt[se][li]; if (!ONE_SURFACE.has(gun)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[z.i * S]) || team(se, z.i) === z.vt) continue;
-      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(c, { e: se, gun }));
+      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(pickOff(c, a, z.i, z.marks), { e: se, gun }));
     }
     if (!cands.length) continue;
     cands.sort((x, y) => x.off - y.off);
     const c = cands[0];
-    if (c.off > (cands.length === 1 ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { note(d, `one-surface pass: unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
-    d.hit = { t: z.th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head: z.head, gun: c.gun, snd: d.snd.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
+    if (unclear(cands, true)) { d.unk = cands.slice(0, 2).map((x) => [x.e, x.off, !!x.byMark]); note(d, `one-surface pass: unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
+    d.hit = { t: z.th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head: z.head, gun: c.gun, snd: d.snd.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false, pk: Object.assign(pkOf(c, cands), { shot: true }) };
     d.from = c.e; note(d, `one-surface pass: open, ${c.gun} by ${c.e} off ${Math.round(c.off)}`);
   }
   // kill details and Damage numbers (0.26.16): every hit pinned on one shooter, the live rounds' health drops with

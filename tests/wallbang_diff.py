@@ -4,7 +4,10 @@ round and timer (Sujan, 1 Dec 2026: "List every wallbang that changes, with demo
 crouch, tests/logs/0.28.5.md, 8: 92 demos, 184 runs, 330 s). Kills are matched by round, killer, victim and gun since 0.28.6.
 Usage: python3 wallbang_diff.py <old page.html> <new page.html> <out dir>; HALF_LIFE_DIR and DEMO_DIRS as for the other
 tests; JOBS (default 6) runs at a time. The old page is a built index.html, e.g. git show origin/main:index.html > old.html.
-Writes <out dir>/raw.json and <out dir>/diff.txt. Takes several minutes: warn Sujan first (AGENTS.md)."""
+Writes <out dir>/raw.json and <out dir>/diff.txt. Takes several minutes: warn Sujan first (AGENTS.md).
+HITS=1 also runs page/hits_dump.js and lists every health drop whose shooter or cover changes (PR C, 1 Dec 2026).
+OLD_RAW=<raw.json>[:old|new] takes the old build's results from an earlier run's raw.json instead of opening the old page
+(half the runs), and NEW_RAW the same for the new build; with both, nothing is opened (the page arguments are then ignored)."""
 import os, sys, json, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 TESTS = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TESTS)
@@ -13,7 +16,8 @@ old, new, out = sys.argv[1:4]; os.makedirs(out, exist_ok=True)
 hl, inside, outside = demo_dirs.collect()
 folder = demo_dirs.stage(outside)
 demos = sorted({os.path.basename(p) for p in inside + outside if p.lower().endswith('.dem')})
-scripts = ','.join(os.path.join(TESTS, 'page', s) for s in ['regress_summary.js', 'ground_truth_kills.js'])
+HITS = os.environ.get('HITS') == '1'
+scripts = ','.join(os.path.join(TESTS, 'page', s) for s in ['regress_summary.js', 'ground_truth_kills.js'] + (['hits_dump.js'] if HITS else []))
 work = tempfile.mkdtemp(prefix='wallbang_diff_pages_')
 def run(job):
     n, (build, page, demo) = job
@@ -24,15 +28,23 @@ def run(job):
         o = p.stdout
     except subprocess.TimeoutExpired:
         o = ''
-    res = None
+    res, hits = None, None
     for line in o.splitlines():
         try:
             d = json.loads(line)
         except ValueError:
             continue
         if isinstance(d, dict) and 'kills' in d: res = d
+        if isinstance(d, dict) and 'hits' in d: hits = d['hits']
+    if res is not None and hits is not None: res['hits'] = hits
     return build, demo, res, ('PAGE ERRORS:' in o)
-jobs = [(b, p, d) for d in demos for b, p in (('old', old), ('new', new))]
+saved = {}
+for b in ('old', 'new'):
+    spec = os.environ.get(b.upper() + '_RAW')
+    if spec:
+        path, _, key = spec.partition(':')
+        saved[b] = {d: v.get(key or b) for d, v in json.load(open(path)).items()}
+jobs = [(b, p, d) for d in demos for b, p in (('old', old), ('new', new)) if b not in saved]
 print(f'{len(demos)} demos, {len(jobs)} runs', flush=True)
 try:
     with ThreadPoolExecutor(int(os.environ.get('JOBS', 6))) as ex:
@@ -41,8 +53,10 @@ finally:
     shutil.rmtree(work, ignore_errors=True)
 by = {}
 for b, d, r, e in results: by.setdefault(d, {})[b] = (r, e)
+for b, x in saved.items():
+    for d in demos: by.setdefault(d, {})[b] = (x.get(d), False)
 json.dump({d: {b: v[0] for b, v in x.items()} for d, x in by.items()}, open(os.path.join(out, 'raw.json'), 'w'))
-lines, rows, skipped, errs, timers = [], [], [], [], []
+lines, rows, skipped, errs, timers, hitl = [], [], [], [], [], []
 for d in demos:
     o, n = (by[d].get('old') or (None, 0)), (by[d].get('new') or (None, 0))
     if o[1] or n[1]: errs.append(f"{d}: page errors ({'old' if o[1] else ''} {'new' if n[1] else ''})")
@@ -69,5 +83,15 @@ for d in demos:
         a, b = orr.get(k), nrr.get(k)
         fa = f"{a['total']} HP by {a['shooter']}" if a else 'none'; fb = f"{b['total']} HP by {b['shooter']}" if b else 'none'
         if fa != fb: rows.append(f"{d} | R{k[0]} {k[1]} | Wall damage on {k[2]} | {fa} -> {fb}")
-open(os.path.join(out, 'diff.txt'), 'w').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'TIMERS (listed wallbangs, same tag, timer moved)'] + timers + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs) + '\n')
-print(f'{len(lines)} kills and {len(rows)} Wall damage rows differ, {len(timers)} listed wallbangs moved timer; {len(skipped)} demos skipped; {len(errs)} with page errors')
+    if HITS and o.get('hits') is not None and n.get('hits') is not None:
+        # a health drop is the same drop in both builds (the readings don't change), found by victim and reading time
+        hk = lambda h: (h['victim'], h['tHp'], h['dmg'])
+        oh = {hk(h): h for h in o['hits']}; nh = {hk(h): h for h in n['hits']}
+        say = lambda h: 'none' if not h else (f"{h['from']}{' (wall)' if h.get('wall') else ''}" if h.get('gun') else str(h['from'] or 'none'))
+        for k in sorted(set(oh) | set(nh), key=lambda x: x[1]):
+            a, b = oh.get(k), nh.get(k)
+            if say(a) != say(b):
+                h = b or a
+                hitl.append(f"{d} | R{h['round']} {h['timer']} | -{h['dmg']} on {h['victim']} ({'/'.join(h['snd'] or [])}) | {say(a)} -> {say(b)}")
+open(os.path.join(out, 'diff.txt'), 'w').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'TIMERS (listed wallbangs, same tag, timer moved)'] + timers + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs + (['', 'HITS (health drops whose shooter or cover changes)'] + hitl if HITS else [])) + '\n')
+print(f'{len(lines)} kills and {len(rows)} Wall damage rows differ, {len(timers)} listed wallbangs moved timer; {len(skipped)} demos skipped; {len(errs)} with page errors' + (f'; {len(hitl)} health drops change shooter or cover' if HITS else ''))

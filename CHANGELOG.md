@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.7](#0287-2026-12-01) 2026-12-01: Shooter by mark, damage cap
 - [0.28.6](#0286-2026-12-01) 2026-12-01: Kills timed by death animation
 - [0.28.5](#0285-2026-12-01) 2026-12-01: Pistol hits, crouch, C4, sparks
 - [0.28.4](#0284-2026-12-01) 2026-12-01: File name copies on click
@@ -101,6 +102,28 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.7 (2026-12-01)
+
+Pull request C of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, items 6 and 7; `DECISIONS.md`), on `wip/attacker-damage` from main after #79 (0.28.6). Its rules were measured on test builds first (`tests/logs/pr-c-before-building-2026-12-01.md`), and every wallbang and **Wall damage** row it changes was listed for Sujan and accepted before the pull request (`tests/logs/0.28.7.md`).
+
+### Fixed
+- A hit could go to the wrong enemy when the real shooter died in the same snapshot: the game empties a dying player's gun model, so he wasn't a candidate. Zeus's hits on DsN (fnatic vs Na`Vi, Dust2, Global Challenge Shanghai 2010, R19 0:42) read as ceh9's **Wall damage**, 42 HP. A dying shooter now keeps the gun he held a snapshot before, and the row reads 52 HP by Zeus (Sujan confirmed Zeus in his game).
+- Where the demo has the server's own mark of the bullet (the blood, or a helmet's sparks), the shooter is picked by his aim at that mark, from his eye at the hit and a snapshot before, instead of at an estimate of the victim's head or middle: Zeus's crosshair passes 0.8 units from the sparks on DsN, ceh9's 31.9. At the mark, two shooters within 8 units of each other, or a lone shooter more than 64 units from it, leave the hit's source unknown (Sujan, 1 Dec 2026).
+- A hit doing an open hit's damage could read as **Wall damage** when the shooter's line clipped a wall's edge: sadliGENO's 75 on NEO's helmet (FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48) is exactly a silenced M4A1 in the open at 1,660 units. The most a hit through cover can do now counts the range, the M4A1's silencer and the armour the hit sound shows (Sujan, 1 Dec 2026: the cap with armour); 212 hits on the test demos move to the open.
+
+### Changed
+- 11 wallbangs on the test demos change label with the new pick, none of them in Sujan's confirmed answers (`tests/logs/0.28.7.md`, 3): DECE on fox (k1ck vs eq, Nuke, DreamHack Winter 2011, R21 1:13) from **Partial wallbang** to **Wallbang**, since the bullet in the open just before the kill was his teammate Darky's (in the By-eye round); five kills not listed before are partial by damage, two partial by damage are no longer listed, two sliver kills read partial by damage.
+
+### How it was tested
+- `tests/wallbang_diff.py` against 0.28.6 on every test demo (now also every health drop whose shooter or cover changes, and saved results reused): 11 kills, 135 **Wall damage** rows, 1,339 health drops; the list accepted by Sujan.
+- Measured first on test builds: the 16 and 8-unit margins, the ratio rule, the cap with and without armour, and a sample of the hits over the cap for two wall hits lumped together, none found (`tests/logs/pr-c-before-building-2026-12-01.md`).
+- The eleven release checks pass on Sujan's go (`ground_truth_check.py` 0 mismatches, 10 known gaps). Full log: `tests/logs/0.28.7.md`.
+
+### Discussed, not changed
+- The cap without armour (Sujan chose the cap with armour): HLTV demos don't carry a player's armour, so a kevlar hit that used his last 3 armour points or fewer can do more than the cap and reads as in the open (174 such hits on the test demos, 103 with armour proven left after).
+- The ratio rule at the mark (the nearer wins under half the other's distance): counted, not built; its own picks are mostly two crosshairs within a few units of the mark.
+- Tezz on zet (SK vs eSTRO, Dust2, WCG 2008, the 5-minute file with SK only, R1 1:35) read not listed in one full ground-truth run and **Wallbang** in every other run of this build; looked into next (Sujan, 1 Dec 2026).
 
 ## 0.28.6 (2026-12-01)
 
