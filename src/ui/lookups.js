@@ -297,6 +297,10 @@ const KNOWN_TEAMS = {
   // Sujan, 20 Nov 2026, with the shared tag first: mTw's players wrote "@mymTw.com" (FX vs mTw, Xperia Play 2011), SK's
   // "SKWEDEN" at WCG 2008 (SK vs eSTRO), ATE Gaming's "A+e.gaming |" (WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010)
   mymtw: 'mTw', skweden: 'SK Gaming', aegaming: 'ATE Gaming',
+  // Sujan, 2 Dec 2026: TyLoo and its second team, the players' "tyloo" and "[TYLOORAW." (Global Challenge Shanghai 2010);
+  // TyLoo as EsportsEarnings writes it, TyLoo.RAW as Sujan asked (EsportsEarnings writes "Tyloo.raw"). Both entries are
+  // needed: with tyloo alone, TYLOORAW would read TyLoo (a known team's name of 4 letters or more at a tag's start)
+  tyloo: 'TyLoo', tylooraw: 'TyLoo.RAW',
 };
 const norm = (x) => (x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // a web address in a clan tag: a part ending in a dot and a top-level domain ("dt.REASPEL.se", "mymTw.com"); such a tag isn't
@@ -419,16 +423,39 @@ function buildPose() {
   const e = D.brushPose || [];
   for (let i = 0; i < e.length; i += 8) (bpose[e[i + 1]] || (bpose[e[i + 1]] = [])).push(e[i], e[i + 2], e[i + 3], e[i + 4], e[i + 5], e[i + 6], e[i + 7]);
 }
-// where every mover is at time t (only the ones the demo has recorded; the rest stay as the map file has them)
-function posesAt(t) {
+// where every mover is at time t (only the ones the demo has recorded; the rest stay as the map file has them).
+// smooth (the 3D view's drawing, Sujan, 2 Dec 2026): blended between the snapshot before t and the one after, as players
+// are, so a door no longer steps at the demo's snapshot rate (about 9 a second in TyLoo.RAW vs wNv, Nuke, Global
+// Challenge Shanghai 2010); the game blends brush models too (Xash3D's CL_InterpolateModel, cl_bmodelinterp 1). The
+// position goes in a straight line, the angles the short way round; no blend across a skip in the recording (more than
+// 0.5 s between snapshots) or a jump no mover makes in one snapshot (more than 64 units or 45 degrees: a door put back at
+// a round restart). Without smooth, the pose as recorded, which the wallbang finder and its picture check keep, so
+// no wallbang label changes.
+const POSE_SKIP = 0.5, POSE_JUMP = 64, POSE_TURN = 45;
+function poseIdx(a, t) {
+  let lo = 0, hi = a.length / 7 - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid * 7] <= t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function posesAt(t, smooth) {
   const out = new Map();
   if (!MAP || !MAP.movers) return out;
+  const tm = D && D.times, k = smooth && tm && tm.length > 1 && M && M.idxAt ? M.idxAt(t) : -1;
+  const t0 = k >= 0 ? tm[k] : 0, t1 = k >= 0 && k + 1 < tm.length ? tm[k + 1] : null;
+  const blend = t1 != null && t1 > t && t >= t0 && t1 - t0 <= POSE_SKIP;
   for (const m of MAP.movers.keys()) {
     const a = bpose[m]; if (!a || a[0] > t) continue;
-    let lo = 0, hi = a.length / 7 - 1;
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid * 7] <= t) lo = mid; else hi = mid - 1; }
-    const o = lo * 7;
-    out.set(m, brushPose([a[o + 1], a[o + 2], a[o + 3]], [a[o + 4], a[o + 5], a[o + 6]]));
+    const i = poseIdx(a, t), o = i * 7;
+    let pos = [a[o + 1], a[o + 2], a[o + 3]], ang = [a[o + 4], a[o + 5], a[o + 6]];
+    // the next pose, when the demo recorded it at the snapshot after t: the mover moved between the two
+    const q = (i + 1) * 7;
+    if (blend && q < a.length && Math.abs(a[q] - t1) < 1e-3) {
+      const f = (t - t0) / (t1 - t0), dp = [0, 1, 2].map((j) => a[q + 1 + j] - pos[j]), da = [0, 1, 2].map((j) => ((a[q + 4 + j] - ang[j]) % 360 + 540) % 360 - 180);
+      if (Math.hypot(dp[0], dp[1], dp[2]) <= POSE_JUMP && da.every((d) => Math.abs(d) <= POSE_TURN)) {
+        pos = pos.map((v, j) => v + dp[j] * f); ang = ang.map((v, j) => v + da[j] * f);
+      }
+    }
+    out.set(m, brushPose(pos, ang));
   }
   return out;
 }

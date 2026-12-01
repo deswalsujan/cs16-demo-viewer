@@ -863,7 +863,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.10. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.11. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -976,7 +976,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.10 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.11 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -1374,6 +1374,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   let pendingEv = [];
   let scores = { T: 0, CT: 0 };
   let curRound = null;
+  const laterEnds = []; // a round's results after its first one: { t, n, winner, reason } (HLTV rounds split at a restart, below)
   let restartAt = null; // the last "#Game_will_restart_in" (a restart, sv_restart or sv_restartround), for POV demos' rounds
   let time = 0;
   let inPlayback = false;
@@ -1657,7 +1658,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             curRound.winner = ends[msg][0];
             curRound.reason = ends[msg][1];
             curRound.endT = time;
-          }
+          } else if (ends[msg] && curRound && inPlayback) laterEnds.push({ t: time, n: curRound.n, winner: ends[msg][0], reason: ends[msg][1] });
           if (msg === '#Bomb_Planted' && inPlayback) bomb.push({ t: time, type: 'planted', round: curRound ? curRound.n : 0 });
           if (msg === '#Game_will_restart_in' && inPlayback) { bomb.push({ t: time, type: 'restart' }); restartAt = time; }
           if (msg && msg[0] !== '#' && inPlayback) notes.push({ t: time, s: msg });
@@ -2169,6 +2170,32 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   // POV: rounds found from the round timer, and no HLTV status updates (the audience count every few seconds,
   // which only an HLTV recording carries). A short HLTV file with no round marker in it, such as SK vs eSTRO,
   // Train, WCG 2008 (`-0811081859-`, 13 s), read as POV before (23 Oct 2026).
+  // HLTV demos (Sujan, 2 Dec 2026; fix C for the GP Tourney 2026 Phase #2 final): a restart with no round marker after it,
+  // inside a round that already had its result, followed in that round by 3 or more kills and a second result, starts a
+  // round of its own at the round timer that follows the restart, as a POV demo's rounds do (0.26.28). In the final's
+  // Mirage map the restart for overtime came right after the second half's last round and overtime's first round (20
+  // kills) had no marker: up to 0.28.10 it was part of the round before, its result dropped. Kills and bomb events after
+  // the split take the new round's number.
+  if (!opts.povRounds) {
+    const rst = bomb.filter((b) => b.type === 'restart').map((b) => b.t);
+    for (let i = 0; i < rounds.length; i++) {
+      const r = rounds[i], end = r.end != null ? r.end : time;
+      if (r.endT == null) continue;
+      const tR = rst.filter((x) => x > r.endT && x < end - 2.5).pop(); if (tR == null) continue;
+      const rt = roundTimes.find((x) => x.t >= tR + 0.5 && x.t < end), s = rt ? rt.t : tR;
+      const res = laterEnds.find((e) => e.n === r.n && e.t > s);
+      if (!res || kills.filter((k) => k.round === r.n && k.t >= s && k.killer !== k.victim).length < 3) continue;
+      const sc = { T: 0, CT: 0 };
+      for (let j = 0; j < teamScores.length; j += 3) if (teamScores[j] <= s) sc[teamScores[j + 1] === 2 ? 'CT' : 'T'] = teamScores[j + 2];
+      const later = (n, t) => n > r.n || (n === r.n && t >= s);
+      for (const k of kills) if (later(k.round, k.t)) k.round++;
+      for (const b of bomb) if (b.round != null && later(b.round, b.t)) b.round++;
+      for (const e of laterEnds) if (later(e.n, e.t)) e.n++;
+      for (let j = i + 1; j < rounds.length; j++) rounds[j].n++;
+      rounds.splice(i + 1, 0, { n: r.n + 1, start: s, end: r.end, winner: res.winner, reason: res.reason, endT: res.t, scoreT: sc.T, scoreCT: sc.CT });
+      r.end = s;
+    }
+  }
   const pov = !!opts.povRounds && !hltvStatus.length;
   // What POV mode needs (0.25.0), only for a POV demo: every field above stays as in 0.24.0, so the viewer with POV
   // mode off plays any demo exactly as before (Sujan, 29 Oct 2026)
@@ -5243,11 +5270,33 @@ function derive() {
   // segments split by restarts: any restart between two rounds starts a new stretch (the three restarts of a
   // "live on 3" each start a round of a second or two, which never count). Restarts used to be grouped
   // when less than 60 s apart, which joined two "lo3" starts 59 s apart in the FX vs SK Inferno demo.
+  // Restarts with no round marker after them (Sujan, 2 Dec 2026; fixes A and B for the GP Tourney 2026 Phase #2 final,
+  // whose plugin sends none once its match config is loaded), in HLTV demos (a POV demo's round starts at each restart):
+  // B, a time-out: a lone restart (no other within 15 s) 90 s or more into a round, before any kill in it, ends a time-out
+  //    (the GP plugin freezes the round about 2 minutes, then restarts it): it starts no stretch, so the half carries on;
+  // A, a start: the last other restart inside a round, before any kill in it, with 3 or more kills and the round's result
+  //    after it, starts that round: the round goes into the stretch after the restart, from 0:0 (a restart puts the score
+  //    back to 0:0); the leading round too, when all its kills come after a restart.
+  // Up to 0.28.10 each half's first round stayed in the stretch before its lo3 and every time-out cut the half, so the
+  // final's three maps counted 8 or 9 rounds each; neither matches any other test demo, HLTV or POV
+  // (tests/logs/new-demos-feedback-2026-12-02.md).
+  const timeouts = new Set();
+  if (!D.pov) for (const r of rounds) {
+    const end = r.end != null ? r.end : D.end, real = r.kills.filter((k) => k.killer !== k.victim);
+    const inside = restarts.filter((t) => t > r.start && t < end - 2.5 && !real.some((k) => k.t < t));
+    for (const t of inside) if (t - r.start >= 90 && !restarts.some((u) => u !== t && Math.abs(u - t) < 15)) timeouts.add(t);
+    const tR = inside.filter((t) => !timeouts.has(t)).pop();
+    if (tR != null && real.length >= 3 && r.endT != null && r.endT > tR && (r.winner || r.partial)) r.restartAt = tR;
+  }
+  // where a round's play starts: its marker, or the restart that started it (A, above), after which the players can be on
+  // other sides (the GP Tourney final's first round of each half came after the knife round's or the half's sides)
+  const playFrom = (r) => (r.restartAt != null ? r.restartAt : r.start);
   let seg = 0;
   let ri = 0;
   for (const r of rounds) {
     let any = false;
-    while (ri < restarts.length && restarts[ri] < r.start) { ri++; any = true; }
+    const at = r.restartAt != null ? r.restartAt + 0.001 : r.start;
+    while (ri < restarts.length && restarts[ri] < at) { if (!timeouts.has(restarts[ri])) any = true; ri++; }
     if (any) seg++;
     r.seg = seg;
   }
@@ -5259,7 +5308,7 @@ function derive() {
   // (rounds played before that recording started); a round in neither file says nothing about it.
   for (const r of rounds) {
     if (r.missing) continue;
-    const g = segInfo[r.seg] || (segInfo[r.seg] = { fresh: (r.scoreT === 0 && r.scoreCT === 0) || !!r.partFirst, real: 0 });
+    const g = segInfo[r.seg] || (segInfo[r.seg] = { fresh: (r.scoreT === 0 && r.scoreCT === 0) || !!r.partFirst || r.restartAt != null, real: 0 });
     if (r.kills.length >= 3 && r.winner) g.real++;
   }
   let liveSegs = Object.keys(segInfo).filter((k) => segInfo[k].fresh && segInfo[k].real >= 4);
@@ -5270,7 +5319,7 @@ function derive() {
   const counts = (r) => r.kills.length > 0 && r.dur > 5 && r.winner != null;
   // Who is on T 5 seconds into a round, and whether two rounds have the teams on the same sides (more than half of the
   // smaller T side in both)
-  const tSide = (r) => { const t = Math.min(r.start + 5, r.end), s = new Set(); for (const e in D.slots) { const a = D.slots[e]; if (Math.abs(a[idxAt(t) * S + 5]) === 1) s.add(personAt(+e, t)); } return s; };
+  const tSide = (r) => { const t = Math.min(playFrom(r) + 5, r.end), s = new Set(); for (const e in D.slots) { const a = D.slots[e]; if (Math.abs(a[idxAt(t) * S + 5]) === 1) s.add(personAt(+e, t)); } return s; };
   const sameSides = (a, b) => { const x = tSide(a), y = tSide(b); let n = 0; for (const p of x) if (y.has(p)) n++; return n > Math.min(x.size, y.size) / 2; };
   // The match can't start before both teams are full (Sujan, 8 Nov 2026): rounds played before the first round of the
   // file with 5 players on each side, 5 s into it, don't count, since players were still joining. compLexity vs WeMadeFox,
@@ -5281,7 +5330,7 @@ function derive() {
   // crash (the first live round of mousesports vs mTw, Inferno, IEM4, part 2, was played 2 against 5 and is one of the
   // 30 of the 19-11). A round the recording starts partway into is left as it is (not every player is in a snapshot
   // yet), and so is a file where no round has both teams full (SK vs eSTRO, WCG 2008, the files with one team).
-  const fullTeams = (r) => { const t = Math.min(r.start + 5, r.end != null ? r.end : r.start + 5), n = [null, new Set(), new Set()]; for (const e in D.slots) { const sd = Math.abs(D.slots[e][idxAt(t) * S + 5]); if (sd === 1 || sd === 2) n[sd].add(personAt(+e, t)); } return n[1].size >= 5 && n[2].size >= 5; };
+  const fullTeams = (r) => { const t = Math.min(playFrom(r) + 5, r.end != null ? r.end : playFrom(r) + 5), n = [null, new Set(), new Set()]; for (const e in D.slots) { const sd = Math.abs(D.slots[e][idxAt(t) * S + 5]); if (sd === 1 || sd === 2) n[sd].add(personAt(+e, t)); } return n[1].size >= 5 && n[2].size >= 5; };
   const startWhenFull = () => {
     if (D.pov) return;
     const first = rounds.find((r) => !r.missing && fullTeams(r)); if (!first) return;
@@ -5495,7 +5544,7 @@ function derive() {
   const together = {};
   for (const r of liveR) {
     if (r.missing) continue; // nobody to sample: takes the sides of the next round, below
-    const t = Math.min(r.start + 5, r.end);
+    const t = Math.min(playFrom(r) + 5, r.end);
     r.sides = {};
     for (const e of slotsAll) { const sd = sideAt(e, t); if (sd) r.sides[personAt(e, t)] = sd; }
     // one count per pair, under the pair's ids in sorted order: up to 0.26.27 the key followed the order the two came
@@ -5557,7 +5606,18 @@ function derive() {
       }
       let top = null;
       for (const a in best) if (best[a] >= Math.max(3, Math.ceil(names.length * 0.6)) && (!top || a.length > top.length)) top = a;
-      return top ? cleanTag(top) : null;
+      if (!top) return null;
+      // (Sujan, 2 Dec 2026, from where the tags sit in the 206 teams of the test demos and five new ones) an opening bracket
+      // at the very start that doesn't close inside the shared start is the bracket around tag and name: TyLoo.RAW's
+      // "[TYLOORAW.VIRGO]" (Global Challenge Shanghai 2010) and fnatic's "[fnaticMSI.Xizt]" (DreamHack Summer 2011) read
+      // TYLOORAW and fnaticMSI; up to 0.28.10 cleanTag cut the tag at that bracket, leaving nothing
+      let raw = top.trim();
+      if (pre && /^[[({]/.test(raw) && !/[\])}]/.test(raw.slice(1))) raw = raw.slice(1);
+      const tag = cleanTag(raw);
+      // the end the names share is a team only when it's a known team ("@mymTw.com" reads mTw): in every other team it's a
+      // sponsor or a note (" /A/", "ZOWiE", "[rip.cyx]"), and TyLoo.RAW's "]misscyx" read "misscyx" up to 0.28.10
+      if (!pre && !knownTeam(tag)) return null;
+      return tag;
     };
     const a = tryAffix(true) || tryAffix(false);
     if (!a || a.length < 2) return null;
@@ -5792,6 +5852,8 @@ function tagCuts(names) {
   for (const n of names) for (let i = 0; i < n.length; i++) if (isSep(n[i])) { pre.add(n.slice(0, i + 1)); suf.add(n.slice(i)); }
   return { pre: best(pre, (n, c) => n.startsWith(c) && n.length > c.length), suf: best(suf, (n, c) => n.endsWith(c) && n.length > c.length) };
 }
+// a bracket with no pair in the name: one that closes before any opened, or one left open
+const unpaired = (x) => { let o = 0; for (const c of x) { if ('[({'.includes(c)) o++; else if (')]}'.includes(c)) { if (o) o--; else return true; } } return o > 0; };
 const WEB = /^(?:https?:\/\/)?(?:www\.[^\s]+|[a-z0-9-]{2,}(?:\.[a-z0-9-]+)*\.(?:com|net|org|de|se|ru|pl|eu|info|tv|gg|dk|no|fi|fr|uk|co\.uk|nl|cz|sk|ua|kz|by|ro|bg|hu|it|es|pt|br|us|ca|au|cn|kr|jp)\/?)$/i;
 function dropWeb(n) {
   const words = n.split(/(\s+)/), keep = words.filter((w) => !WEB.test(w));
@@ -5821,6 +5883,9 @@ function shortNames(ents) {
     let t = n;
     if (pre && t.startsWith(pre)) t = t.slice(pre.length).replace(/^[\s|*.,:;\-_/\\~>\]})]+/, '');
     if (suf && t.endsWith(suf) && t.length > suf.length) t = t.slice(0, t.length - suf.length).replace(/[\s|*.,:;\-_/\\<\[({]+$/, '');
+    // a bracket the cut left without its pair goes: "[fnaticMSI.cArn]" reads cArn, not "cArn]" (Sujan, 2 Dec 2026); a name
+    // whose own brackets don't pair keeps them ("bAiL:))")
+    if (!unpaired(n) && unpaired(t)) { const u = t.replace(/[\])}]+$/, '').replace(/^[[({]+/, ''); if (!unpaired(u)) t = u; }
     return t.length >= 2 ? t : n;
   });
   res = sponsorCut(res);
@@ -6208,6 +6273,10 @@ const KNOWN_TEAMS = {
   // Sujan, 20 Nov 2026, with the shared tag first: mTw's players wrote "@mymTw.com" (FX vs mTw, Xperia Play 2011), SK's
   // "SKWEDEN" at WCG 2008 (SK vs eSTRO), ATE Gaming's "A+e.gaming |" (WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010)
   mymtw: 'mTw', skweden: 'SK Gaming', aegaming: 'ATE Gaming',
+  // Sujan, 2 Dec 2026: TyLoo and its second team, the players' "tyloo" and "[TYLOORAW." (Global Challenge Shanghai 2010);
+  // TyLoo as EsportsEarnings writes it, TyLoo.RAW as Sujan asked (EsportsEarnings writes "Tyloo.raw"). Both entries are
+  // needed: with tyloo alone, TYLOORAW would read TyLoo (a known team's name of 4 letters or more at a tag's start)
+  tyloo: 'TyLoo', tylooraw: 'TyLoo.RAW',
 };
 const norm = (x) => (x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // a web address in a clan tag: a part ending in a dot and a top-level domain ("dt.REASPEL.se", "mymTw.com"); such a tag isn't
@@ -6330,16 +6399,39 @@ function buildPose() {
   const e = D.brushPose || [];
   for (let i = 0; i < e.length; i += 8) (bpose[e[i + 1]] || (bpose[e[i + 1]] = [])).push(e[i], e[i + 2], e[i + 3], e[i + 4], e[i + 5], e[i + 6], e[i + 7]);
 }
-// where every mover is at time t (only the ones the demo has recorded; the rest stay as the map file has them)
-function posesAt(t) {
+// where every mover is at time t (only the ones the demo has recorded; the rest stay as the map file has them).
+// smooth (the 3D view's drawing, Sujan, 2 Dec 2026): blended between the snapshot before t and the one after, as players
+// are, so a door no longer steps at the demo's snapshot rate (about 9 a second in TyLoo.RAW vs wNv, Nuke, Global
+// Challenge Shanghai 2010); the game blends brush models too (Xash3D's CL_InterpolateModel, cl_bmodelinterp 1). The
+// position goes in a straight line, the angles the short way round; no blend across a skip in the recording (more than
+// 0.5 s between snapshots) or a jump no mover makes in one snapshot (more than 64 units or 45 degrees: a door put back at
+// a round restart). Without smooth, the pose as recorded, which the wallbang finder and its picture check keep, so
+// no wallbang label changes.
+const POSE_SKIP = 0.5, POSE_JUMP = 64, POSE_TURN = 45;
+function poseIdx(a, t) {
+  let lo = 0, hi = a.length / 7 - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid * 7] <= t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function posesAt(t, smooth) {
   const out = new Map();
   if (!MAP || !MAP.movers) return out;
+  const tm = D && D.times, k = smooth && tm && tm.length > 1 && M && M.idxAt ? M.idxAt(t) : -1;
+  const t0 = k >= 0 ? tm[k] : 0, t1 = k >= 0 && k + 1 < tm.length ? tm[k + 1] : null;
+  const blend = t1 != null && t1 > t && t >= t0 && t1 - t0 <= POSE_SKIP;
   for (const m of MAP.movers.keys()) {
     const a = bpose[m]; if (!a || a[0] > t) continue;
-    let lo = 0, hi = a.length / 7 - 1;
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid * 7] <= t) lo = mid; else hi = mid - 1; }
-    const o = lo * 7;
-    out.set(m, brushPose([a[o + 1], a[o + 2], a[o + 3]], [a[o + 4], a[o + 5], a[o + 6]]));
+    const i = poseIdx(a, t), o = i * 7;
+    let pos = [a[o + 1], a[o + 2], a[o + 3]], ang = [a[o + 4], a[o + 5], a[o + 6]];
+    // the next pose, when the demo recorded it at the snapshot after t: the mover moved between the two
+    const q = (i + 1) * 7;
+    if (blend && q < a.length && Math.abs(a[q] - t1) < 1e-3) {
+      const f = (t - t0) / (t1 - t0), dp = [0, 1, 2].map((j) => a[q + 1 + j] - pos[j]), da = [0, 1, 2].map((j) => ((a[q + 4 + j] - ang[j]) % 360 + 540) % 360 - 180);
+      if (Math.hypot(dp[0], dp[1], dp[2]) <= POSE_JUMP && da.every((d) => Math.abs(d) <= POSE_TURN)) {
+        pos = pos.map((v, j) => v + dp[j] * f); ang = ang.map((v, j) => v + da[j] * f);
+      }
+    }
+    out.set(m, brushPose(pos, ang));
   }
   return out;
 }
@@ -10317,9 +10409,11 @@ function hudDrawText(g, str, f, x0, capTop, rgb) {
 
 // ---------------- the kill feed's icons ----------------
 // The player's own d_<weapon> rectangles from cstrike/sprites/hud.txt on the 640hud sheets, at their own size (48x16 for
-// the AK, 36x16 for the headshot), tinted as cs16-client's death.cpp tints them: 255 80 0, a team kill 10 240 10. Each
+// the AK, 36x16 for the headshot), tinted as cs16-client's death.cpp tints them: 255 80 0, team kills too. Its green
+// (10 240 10) is only for the weapon "d_teammate", which Half-Life's teamplay sends and CS 1.6 never does: ReGameDLL's
+// DeathNotice sends the real weapon (Sujan, 2 Dec 2026; a team kill's icon was green from 0.28.0 to 0.28.10). Each
 // pixel's brightest channel is how much it adds, so drawn with 'lighter' it adds the palette colour times the tint.
-const HUD_KI = { from: null, loading: false, rect: {}, cv: {} };
+const HUD_KI = { from: null, loading: false, rect: {}, cv: {} }, HUD_KI_RGB = [255, 80, 0];
 async function hudLoadIcons() {
   const txt = files.hud && files.hud.txt;
   if (!txt || HUD_KI.from === txt || HUD_KI.loading) return;
@@ -10336,19 +10430,17 @@ async function hudLoadIcons() {
       if (!(nm in sheets)) { const f = files.hud.spr[nm]; sheets[nm] = f ? decodeSpr(await readPicked(f, `sprites/${nm}.spr`) || new Uint8Array(0)) : null; }
       const sh = sheets[nm];
       if (!sh || r.w <= 0 || r.h <= 0 || r.x < 0 || r.y < 0 || r.x + r.w > sh.w || r.y + r.h > sh.h) continue;
-      cv[k] = {};
-      for (const [tn, tint] of [['kill', [255, 80, 0]], ['team', [10, 240, 10]]]) {
-        const c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
-        const g = c.getContext('2d'), img = g.createImageData(r.w, r.h);
-        for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
-          const p = sh.px[(r.y + j) * sh.w + r.x + i], o = (j * r.w + i) * 4;
-          if (p >= sh.n) continue;
-          const v = [0, 1, 2].map((q) => sh.pal[p * 3 + q] * tint[q] / 255), a = Math.max(v[0], v[1], v[2]);
-          if (!a) continue;
-          img.data[o] = v[0] * 255 / a; img.data[o + 1] = v[1] * 255 / a; img.data[o + 2] = v[2] * 255 / a; img.data[o + 3] = a;
-        }
-        g.putImageData(img, 0, 0); cv[k][tn] = c;
+      const tint = HUD_KI_RGB;
+      const c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
+      const g = c.getContext('2d'), img = g.createImageData(r.w, r.h);
+      for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+        const p = sh.px[(r.y + j) * sh.w + r.x + i], o = (j * r.w + i) * 4;
+        if (p >= sh.n) continue;
+        const v = [0, 1, 2].map((q) => sh.pal[p * 3 + q] * tint[q] / 255), a = Math.max(v[0], v[1], v[2]);
+        if (!a) continue;
+        img.data[o] = v[0] * 255 / a; img.data[o + 1] = v[1] * 255 / a; img.data[o + 2] = v[2] * 255 / a; img.data[o + 3] = a;
       }
+      g.putImageData(img, 0, 0); cv[k] = c;
     }
   } catch (e) { }
   HUD_KI.rect = rect; HUD_KI.cv = cv; HUD_KI.from = txt; HUD_KI.loading = false;
@@ -10407,10 +10499,10 @@ function drawGameFeed(tg, ag, t, playingPov) {
     ag.globalCompositeOperation = 'lighter';
     rows.forEach((k, i) => {
       const top = top0 + 20 * i, cap = top + 3;
-      const tk = typeof teamKill === 'function' && teamKill(k) ? 'team' : 'kill', iconRgb = tk === 'team' ? [10, 240, 10] : [255, 80, 0];
+      const iconRgb = HUD_KI_RGB;
       const vName = M.pl[k.vp] ? M.pl[k.vp].name : '?', vt = hudText(vName, HUD_EF, hudSideRgb(k.vteam));
       const vx = RIGHT - vt.inkR; // placed on whole device pixels by hudDrawText
-      const piece = (name) => { const c = HUD_KI.cv[name]; return c ? { cv: c[tk], w: HUD_KI.rect[name].w, h: HUD_KI.rect[name].h } : null; };
+      const piece = (name) => { const c = HUD_KI.cv[name]; return c ? { cv: c, w: HUD_KI.rect[name].w, h: HUD_KI.rect[name].h } : null; };
       // the gun's icon, or its name in the icon's colour when the player's files don't have it
       const gun = piece(k.weapon), hs = k.hs ? piece('headshot') : null;
       let x = vx;
@@ -10768,8 +10860,9 @@ function update3Now() {
   const r = roundAt(T);
   // breakables: hide the ones that have been shot out at this moment
   if (R3.brk) for (const m in R3.brk) { const vis = !brokenAt(+m, T); for (const x of R3.brk[m]) x.visible = vis; }
-  // doors and other movers: where the demo says they are right now (open, closed or halfway)
-  R3.poses = posesAt(T); R3.broken = brokenSet(T);
+  // doors and other movers: where the demo says they are right now (open, closed or halfway), blended between snapshots
+  // as players are (Sujan, 2 Dec 2026)
+  R3.poses = posesAt(T, true); R3.broken = brokenSet(T);
   if (R3.mov && MAP) for (const m in R3.mov) placeMover(R3.mov[m], R3.poses.get(+m) || brushPose(MAP.movers.get(+m), null));
   // players
   const lab = [];
@@ -12580,7 +12673,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.10`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.11`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

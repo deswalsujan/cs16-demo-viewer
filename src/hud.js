@@ -147,9 +147,11 @@ function hudDrawText(g, str, f, x0, capTop, rgb) {
 
 // ---------------- the kill feed's icons ----------------
 // The player's own d_<weapon> rectangles from cstrike/sprites/hud.txt on the 640hud sheets, at their own size (48x16 for
-// the AK, 36x16 for the headshot), tinted as cs16-client's death.cpp tints them: 255 80 0, a team kill 10 240 10. Each
+// the AK, 36x16 for the headshot), tinted as cs16-client's death.cpp tints them: 255 80 0, team kills too. Its green
+// (10 240 10) is only for the weapon "d_teammate", which Half-Life's teamplay sends and CS 1.6 never does: ReGameDLL's
+// DeathNotice sends the real weapon (Sujan, 2 Dec 2026; a team kill's icon was green from 0.28.0 to 0.28.10). Each
 // pixel's brightest channel is how much it adds, so drawn with 'lighter' it adds the palette colour times the tint.
-const HUD_KI = { from: null, loading: false, rect: {}, cv: {} };
+const HUD_KI = { from: null, loading: false, rect: {}, cv: {} }, HUD_KI_RGB = [255, 80, 0];
 async function hudLoadIcons() {
   const txt = files.hud && files.hud.txt;
   if (!txt || HUD_KI.from === txt || HUD_KI.loading) return;
@@ -166,19 +168,17 @@ async function hudLoadIcons() {
       if (!(nm in sheets)) { const f = files.hud.spr[nm]; sheets[nm] = f ? decodeSpr(await readPicked(f, `sprites/${nm}.spr`) || new Uint8Array(0)) : null; }
       const sh = sheets[nm];
       if (!sh || r.w <= 0 || r.h <= 0 || r.x < 0 || r.y < 0 || r.x + r.w > sh.w || r.y + r.h > sh.h) continue;
-      cv[k] = {};
-      for (const [tn, tint] of [['kill', [255, 80, 0]], ['team', [10, 240, 10]]]) {
-        const c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
-        const g = c.getContext('2d'), img = g.createImageData(r.w, r.h);
-        for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
-          const p = sh.px[(r.y + j) * sh.w + r.x + i], o = (j * r.w + i) * 4;
-          if (p >= sh.n) continue;
-          const v = [0, 1, 2].map((q) => sh.pal[p * 3 + q] * tint[q] / 255), a = Math.max(v[0], v[1], v[2]);
-          if (!a) continue;
-          img.data[o] = v[0] * 255 / a; img.data[o + 1] = v[1] * 255 / a; img.data[o + 2] = v[2] * 255 / a; img.data[o + 3] = a;
-        }
-        g.putImageData(img, 0, 0); cv[k][tn] = c;
+      const tint = HUD_KI_RGB;
+      const c = document.createElement('canvas'); c.width = r.w; c.height = r.h;
+      const g = c.getContext('2d'), img = g.createImageData(r.w, r.h);
+      for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+        const p = sh.px[(r.y + j) * sh.w + r.x + i], o = (j * r.w + i) * 4;
+        if (p >= sh.n) continue;
+        const v = [0, 1, 2].map((q) => sh.pal[p * 3 + q] * tint[q] / 255), a = Math.max(v[0], v[1], v[2]);
+        if (!a) continue;
+        img.data[o] = v[0] * 255 / a; img.data[o + 1] = v[1] * 255 / a; img.data[o + 2] = v[2] * 255 / a; img.data[o + 3] = a;
       }
+      g.putImageData(img, 0, 0); cv[k] = c;
     }
   } catch (e) { }
   HUD_KI.rect = rect; HUD_KI.cv = cv; HUD_KI.from = txt; HUD_KI.loading = false;
@@ -237,10 +237,10 @@ function drawGameFeed(tg, ag, t, playingPov) {
     ag.globalCompositeOperation = 'lighter';
     rows.forEach((k, i) => {
       const top = top0 + 20 * i, cap = top + 3;
-      const tk = typeof teamKill === 'function' && teamKill(k) ? 'team' : 'kill', iconRgb = tk === 'team' ? [10, 240, 10] : [255, 80, 0];
+      const iconRgb = HUD_KI_RGB;
       const vName = M.pl[k.vp] ? M.pl[k.vp].name : '?', vt = hudText(vName, HUD_EF, hudSideRgb(k.vteam));
       const vx = RIGHT - vt.inkR; // placed on whole device pixels by hudDrawText
-      const piece = (name) => { const c = HUD_KI.cv[name]; return c ? { cv: c[tk], w: HUD_KI.rect[name].w, h: HUD_KI.rect[name].h } : null; };
+      const piece = (name) => { const c = HUD_KI.cv[name]; return c ? { cv: c, w: HUD_KI.rect[name].w, h: HUD_KI.rect[name].h } : null; };
       // the gun's icon, or its name in the icon's colour when the player's files don't have it
       const gun = piece(k.weapon), hs = k.hs ? piece('headshot') : null;
       let x = vx;

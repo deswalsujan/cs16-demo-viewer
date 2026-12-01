@@ -309,11 +309,33 @@ function derive() {
   // segments split by restarts: any restart between two rounds starts a new stretch (the three restarts of a
   // "live on 3" each start a round of a second or two, which never count). Restarts used to be grouped
   // when less than 60 s apart, which joined two "lo3" starts 59 s apart in the FX vs SK Inferno demo.
+  // Restarts with no round marker after them (Sujan, 2 Dec 2026; fixes A and B for the GP Tourney 2026 Phase #2 final,
+  // whose plugin sends none once its match config is loaded), in HLTV demos (a POV demo's round starts at each restart):
+  // B, a time-out: a lone restart (no other within 15 s) 90 s or more into a round, before any kill in it, ends a time-out
+  //    (the GP plugin freezes the round about 2 minutes, then restarts it): it starts no stretch, so the half carries on;
+  // A, a start: the last other restart inside a round, before any kill in it, with 3 or more kills and the round's result
+  //    after it, starts that round: the round goes into the stretch after the restart, from 0:0 (a restart puts the score
+  //    back to 0:0); the leading round too, when all its kills come after a restart.
+  // Up to 0.28.10 each half's first round stayed in the stretch before its lo3 and every time-out cut the half, so the
+  // final's three maps counted 8 or 9 rounds each; neither matches any other test demo, HLTV or POV
+  // (tests/logs/new-demos-feedback-2026-12-02.md).
+  const timeouts = new Set();
+  if (!D.pov) for (const r of rounds) {
+    const end = r.end != null ? r.end : D.end, real = r.kills.filter((k) => k.killer !== k.victim);
+    const inside = restarts.filter((t) => t > r.start && t < end - 2.5 && !real.some((k) => k.t < t));
+    for (const t of inside) if (t - r.start >= 90 && !restarts.some((u) => u !== t && Math.abs(u - t) < 15)) timeouts.add(t);
+    const tR = inside.filter((t) => !timeouts.has(t)).pop();
+    if (tR != null && real.length >= 3 && r.endT != null && r.endT > tR && (r.winner || r.partial)) r.restartAt = tR;
+  }
+  // where a round's play starts: its marker, or the restart that started it (A, above), after which the players can be on
+  // other sides (the GP Tourney final's first round of each half came after the knife round's or the half's sides)
+  const playFrom = (r) => (r.restartAt != null ? r.restartAt : r.start);
   let seg = 0;
   let ri = 0;
   for (const r of rounds) {
     let any = false;
-    while (ri < restarts.length && restarts[ri] < r.start) { ri++; any = true; }
+    const at = r.restartAt != null ? r.restartAt + 0.001 : r.start;
+    while (ri < restarts.length && restarts[ri] < at) { if (!timeouts.has(restarts[ri])) any = true; ri++; }
     if (any) seg++;
     r.seg = seg;
   }
@@ -325,7 +347,7 @@ function derive() {
   // (rounds played before that recording started); a round in neither file says nothing about it.
   for (const r of rounds) {
     if (r.missing) continue;
-    const g = segInfo[r.seg] || (segInfo[r.seg] = { fresh: (r.scoreT === 0 && r.scoreCT === 0) || !!r.partFirst, real: 0 });
+    const g = segInfo[r.seg] || (segInfo[r.seg] = { fresh: (r.scoreT === 0 && r.scoreCT === 0) || !!r.partFirst || r.restartAt != null, real: 0 });
     if (r.kills.length >= 3 && r.winner) g.real++;
   }
   let liveSegs = Object.keys(segInfo).filter((k) => segInfo[k].fresh && segInfo[k].real >= 4);
@@ -336,7 +358,7 @@ function derive() {
   const counts = (r) => r.kills.length > 0 && r.dur > 5 && r.winner != null;
   // Who is on T 5 seconds into a round, and whether two rounds have the teams on the same sides (more than half of the
   // smaller T side in both)
-  const tSide = (r) => { const t = Math.min(r.start + 5, r.end), s = new Set(); for (const e in D.slots) { const a = D.slots[e]; if (Math.abs(a[idxAt(t) * S + 5]) === 1) s.add(personAt(+e, t)); } return s; };
+  const tSide = (r) => { const t = Math.min(playFrom(r) + 5, r.end), s = new Set(); for (const e in D.slots) { const a = D.slots[e]; if (Math.abs(a[idxAt(t) * S + 5]) === 1) s.add(personAt(+e, t)); } return s; };
   const sameSides = (a, b) => { const x = tSide(a), y = tSide(b); let n = 0; for (const p of x) if (y.has(p)) n++; return n > Math.min(x.size, y.size) / 2; };
   // The match can't start before both teams are full (Sujan, 8 Nov 2026): rounds played before the first round of the
   // file with 5 players on each side, 5 s into it, don't count, since players were still joining. compLexity vs WeMadeFox,
@@ -347,7 +369,7 @@ function derive() {
   // crash (the first live round of mousesports vs mTw, Inferno, IEM4, part 2, was played 2 against 5 and is one of the
   // 30 of the 19-11). A round the recording starts partway into is left as it is (not every player is in a snapshot
   // yet), and so is a file where no round has both teams full (SK vs eSTRO, WCG 2008, the files with one team).
-  const fullTeams = (r) => { const t = Math.min(r.start + 5, r.end != null ? r.end : r.start + 5), n = [null, new Set(), new Set()]; for (const e in D.slots) { const sd = Math.abs(D.slots[e][idxAt(t) * S + 5]); if (sd === 1 || sd === 2) n[sd].add(personAt(+e, t)); } return n[1].size >= 5 && n[2].size >= 5; };
+  const fullTeams = (r) => { const t = Math.min(playFrom(r) + 5, r.end != null ? r.end : playFrom(r) + 5), n = [null, new Set(), new Set()]; for (const e in D.slots) { const sd = Math.abs(D.slots[e][idxAt(t) * S + 5]); if (sd === 1 || sd === 2) n[sd].add(personAt(+e, t)); } return n[1].size >= 5 && n[2].size >= 5; };
   const startWhenFull = () => {
     if (D.pov) return;
     const first = rounds.find((r) => !r.missing && fullTeams(r)); if (!first) return;
@@ -561,7 +583,7 @@ function derive() {
   const together = {};
   for (const r of liveR) {
     if (r.missing) continue; // nobody to sample: takes the sides of the next round, below
-    const t = Math.min(r.start + 5, r.end);
+    const t = Math.min(playFrom(r) + 5, r.end);
     r.sides = {};
     for (const e of slotsAll) { const sd = sideAt(e, t); if (sd) r.sides[personAt(e, t)] = sd; }
     // one count per pair, under the pair's ids in sorted order: up to 0.26.27 the key followed the order the two came
@@ -623,7 +645,18 @@ function derive() {
       }
       let top = null;
       for (const a in best) if (best[a] >= Math.max(3, Math.ceil(names.length * 0.6)) && (!top || a.length > top.length)) top = a;
-      return top ? cleanTag(top) : null;
+      if (!top) return null;
+      // (Sujan, 2 Dec 2026, from where the tags sit in the 206 teams of the test demos and five new ones) an opening bracket
+      // at the very start that doesn't close inside the shared start is the bracket around tag and name: TyLoo.RAW's
+      // "[TYLOORAW.VIRGO]" (Global Challenge Shanghai 2010) and fnatic's "[fnaticMSI.Xizt]" (DreamHack Summer 2011) read
+      // TYLOORAW and fnaticMSI; up to 0.28.10 cleanTag cut the tag at that bracket, leaving nothing
+      let raw = top.trim();
+      if (pre && /^[[({]/.test(raw) && !/[\])}]/.test(raw.slice(1))) raw = raw.slice(1);
+      const tag = cleanTag(raw);
+      // the end the names share is a team only when it's a known team ("@mymTw.com" reads mTw): in every other team it's a
+      // sponsor or a note (" /A/", "ZOWiE", "[rip.cyx]"), and TyLoo.RAW's "]misscyx" read "misscyx" up to 0.28.10
+      if (!pre && !knownTeam(tag)) return null;
+      return tag;
     };
     const a = tryAffix(true) || tryAffix(false);
     if (!a || a.length < 2) return null;

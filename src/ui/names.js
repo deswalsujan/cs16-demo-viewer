@@ -26,6 +26,8 @@ function tagCuts(names) {
   for (const n of names) for (let i = 0; i < n.length; i++) if (isSep(n[i])) { pre.add(n.slice(0, i + 1)); suf.add(n.slice(i)); }
   return { pre: best(pre, (n, c) => n.startsWith(c) && n.length > c.length), suf: best(suf, (n, c) => n.endsWith(c) && n.length > c.length) };
 }
+// a bracket with no pair in the name: one that closes before any opened, or one left open
+const unpaired = (x) => { let o = 0; for (const c of x) { if ('[({'.includes(c)) o++; else if (')]}'.includes(c)) { if (o) o--; else return true; } } return o > 0; };
 const WEB = /^(?:https?:\/\/)?(?:www\.[^\s]+|[a-z0-9-]{2,}(?:\.[a-z0-9-]+)*\.(?:com|net|org|de|se|ru|pl|eu|info|tv|gg|dk|no|fi|fr|uk|co\.uk|nl|cz|sk|ua|kz|by|ro|bg|hu|it|es|pt|br|us|ca|au|cn|kr|jp)\/?)$/i;
 function dropWeb(n) {
   const words = n.split(/(\s+)/), keep = words.filter((w) => !WEB.test(w));
@@ -55,6 +57,9 @@ function shortNames(ents) {
     let t = n;
     if (pre && t.startsWith(pre)) t = t.slice(pre.length).replace(/^[\s|*.,:;\-_/\\~>\]})]+/, '');
     if (suf && t.endsWith(suf) && t.length > suf.length) t = t.slice(0, t.length - suf.length).replace(/[\s|*.,:;\-_/\\<\[({]+$/, '');
+    // a bracket the cut left without its pair goes: "[fnaticMSI.cArn]" reads cArn, not "cArn]" (Sujan, 2 Dec 2026); a name
+    // whose own brackets don't pair keeps them ("bAiL:))")
+    if (!unpaired(n) && unpaired(t)) { const u = t.replace(/[\])}]+$/, '').replace(/^[[({]+/, ''); if (!unpaired(u)) t = u; }
     return t.length >= 2 ? t : n;
   });
   res = sponsorCut(res);

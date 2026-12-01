@@ -591,8 +591,9 @@ function update3Now() {
   const r = roundAt(T);
   // breakables: hide the ones that have been shot out at this moment
   if (R3.brk) for (const m in R3.brk) { const vis = !brokenAt(+m, T); for (const x of R3.brk[m]) x.visible = vis; }
-  // doors and other movers: where the demo says they are right now (open, closed or halfway)
-  R3.poses = posesAt(T); R3.broken = brokenSet(T);
+  // doors and other movers: where the demo says they are right now (open, closed or halfway), blended between snapshots
+  // as players are (Sujan, 2 Dec 2026)
+  R3.poses = posesAt(T, true); R3.broken = brokenSet(T);
   if (R3.mov && MAP) for (const m in R3.mov) placeMover(R3.mov[m], R3.poses.get(+m) || brushPose(MAP.movers.get(+m), null));
   // players
   const lab = [];

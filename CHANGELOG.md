@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.11](#02811-2026-12-02) 2026-12-02: Tags, doors, time-outs, orange icon
 - [0.28.10](#02810-2026-12-02) 2026-12-02: Lists, search, rename, joined header
 - [0.28.9](#0289-2026-12-02) 2026-12-02: Wheel, shortcuts, clicks, kill marks
 - [0.28.8](#0288-2026-12-01) 2026-12-01: Menus close only, copy icon
@@ -105,6 +106,29 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.11 (2026-12-02)
+
+Sujan's feedback on five new demos (`tests/logs/new-demos-feedback-2026-12-02.md`; his go of 2 Dec 2026 in `DECISIONS.md`): team names, doors, the GP Tourney final's rounds, the kill feed's icon, in one pull request. On `wip/new-demos-batch` from main, with `notes/after-0.28.10` folded in. No mockup, on his word.
+
+### Fixed
+- TyLoo.RAW's players wrote their tag in a bracket around tag and name, "[TYLOORAW.VIRGO]" (Global Challenge Shanghai 2010), and the header read "misscyx" (a note each of them added at the end) in TyLoo.RAW vs wNv, Nuke, and Team 2 in TyLoo vs TyLoo.RAW, Nuke. Such a bracket now goes and the tag inside is read, and a tag the names share at their end counts only when it's a known team ("@mymTw.com" reads mTw): in every other team of the test demos the shared end is a sponsor or a note. Both read TyLoo.RAW; no test demo's header changes by the rule (`tagName`, `src/ui/match.js`).
+- Short names kept the bracket the tag cut left: "VIRGO]", and "cArn]" in fnatic vs Moscow Five, Nuke, DreamHack Summer 2011. A bracket left without its pair now goes; a name whose own brackets don't pair keeps them ("bAiL:))") (`shortNames`, `src/ui/names.js`).
+- Doors, lifts, fans and trains in 3D stepped at the demo's snapshot rate (about 9 a second on HLTV demos of 2009 to 2011: Nuke's doors in TyLoo.RAW vs wNv) while players moved smoothly. They're now blended between snapshots as players are, the angles the short way round; not across a skip, or a jump of more than 64 units or 45° in one snapshot. The wallbang finder and its picture check keep the poses as recorded (`posesAt`, `src/ui/lookups.js`).
+- The GP Tourney 2026 Phase #2 final (Team Suspicious People vs Team Grimm ReaperZ, three HLTV demos) counted 8 or 9 rounds a map: the plugin restarts the round after each time-out, and once its match config is loaded its restarts come with no round marker. A lone restart 90 s or more into a round, before any kill, now ends a time-out without cutting the half; any other restart before a round's first kill starts that round from 0:0, its sides read after the restart (`derive`, `src/ui/match.js`); a restart after a round's result, with 3 or more kills and a second result after it, starts a round of its own (`src/demo.js`). Map 1, Inferno, reads 15:6 in 21 (its file stops in round 22); map 2, Mirage, 18:15 in 33 with the first half of overtime (its file stops in the second); map 3, Cache, 16:12 in 28.
+- A team kill's icon in the 3D kill feed was green (0.28.0, read from Half-Life's death.cpp). In CS 1.6 it stays orange: the green is only for the weapon "d_teammate", which Half-Life's teamplay sends and CS 1.6's server never does (ReGameDLL's DeathNotice sends the real weapon; cs16-client the same). Orange for every kill; the Kills list's TK tag stays (`src/hud.js`).
+
+### Changed
+- Known teams: tyloo reads TyLoo and tylooraw TyLoo.RAW (Sujan, 2 Dec 2026; TyLoo as EsportsEarnings writes it). tyloo vs mTw, Nuke, e-Stars Seoul 2009 reads TyLoo where it read tyloo.
+
+### How it was tested
+- Page scripts on this build and 0.28.10: the three finals' scores and rounds, the TyLoo headers and Kills lists, Nuke's door at a third and two thirds of a snapshot (−22.25, −24.04, −25.83 against 0.28.10's −22.25 throughout), the team kill's icon. Every header and short name of the 92 test demos, the 5 new ones and the 6 joined maps against 0.28.10: 3 headers and 10 short names change, all listed in `tests/logs/0.28.11.md`.
+- Conditions A and B match no test demo, HLTV or POV, by the reader; `people_check.py` passes on the five new demos (19 s).
+
+### Discussed, not changed
+- The GP plugin's join lines name the teams in full ("connected from Team Grimm ReaperZ"); the header keeps the tags, SuS and g'RpZ (Sujan, 2 Dec 2026).
+- EsportsEarnings writes the second team "Tyloo.raw" and HLTV's news ".raw"; it reads TyLoo.RAW as Sujan asked.
+- A round a restart starts keeps its marker's start in the Rounds tab, before the restarts (`LIMITS.md`).
 
 ## 0.28.10 (2026-12-02)
 
