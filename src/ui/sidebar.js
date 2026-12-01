@@ -76,13 +76,17 @@ function killDetailsHtml(k) {
   const n = list.length, walls = list.filter((h) => h.wall).length, total = list.reduce((a, h) => a + h.dmg, 0);
   const gun = !!MAX_DMG[k.weapon] || ONE_SURFACE.has(k.weapon);
   let h = `<div class="ksum"><b>${n} hit${n > 1 ? 's' : ''}</b>${walls && gun ? ` · ${walls} through a wall` : ''} · ${total} HP${n > 1 ? ` in ${(k.t - list[0].t).toFixed(2)} s` : ''}</div>`;
-  // UI review, item 11 (17 Nov 2026): the summary line leads, then one row per hit; "Earlier:" is one line, "75 HP lost
-  // before ceh9's first hit" ("before this fight" up to 0.28.4; Sujan, 1 Dec 2026), that opens the list on a click (open up
-  // to then, 0.26.16; kept open through the pane's rebuilds)
+  // UI review, item 11 (17 Nov 2026): the summary line leads, then one row per hit; "Earlier:" is one line, "7 HP lost
+  // before ceh9's first hit" ("before this fight" up to 0.28.4), that opens the list on a click (open up to then, 0.26.16;
+  // kept open through the pane's rebuilds). In a crossfire, what others took after the killer's first bullet is said apart
+  // (Sujan, 1 Dec 2026): "33 HP lost before edzie's first hit, 42 HP to others after it" on face (SK vs Na`Vi, Train,
+  // DreamHack Winter 2011, R23 1:18), where one line read 75 "before" with 42 of it after.
   const earlier = earlierDamage(k, list);
   if (earlier) {
-    const lost = earlier.reduce((a, x) => a + x.dmg, 0), ki = D.kills.indexOf(k);
-    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${lost} HP lost before ${esc(labelAt(k.killer, k.t))}'s first hit</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
+    const sum = (f) => earlier.filter(f).reduce((a, x) => a + x.dmg, 0), pre = sum((x) => !x.after), post = sum((x) => x.after), ki = D.kills.indexOf(k);
+    const who = esc(labelAt(k.killer, k.t));
+    const line = pre && post ? `${pre} HP lost before ${who}'s first hit, ${post} HP to others after it` : pre ? `${pre} HP lost before ${who}'s first hit` : `${post} HP to others after ${who}'s first hit`;
+    h += `<details class="kpre"${KD_EARLY === ki ? ' open' : ''}><summary>${line}</summary><div class="kpl">Earlier: ${earlier.map((x) => `<b>−${x.dmg}</b>${x.from ? ` from ${esc(x.from)}` : ''}${x.when ? ` at ${esc(x.when)}` : ''}${x.from ? '' : ', source unknown'}`).join(', ')}.</div></details>`;
   }
   list.forEach((x, i) => {
     let where = bodyPart(x);

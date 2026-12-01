@@ -600,10 +600,14 @@ function earlierDamage(k, list) {
   const r = M.rounds.find((x) => x.n === k.round), kt = k.tMsg != null ? k.tMsg : k.t;
   // the killing drop isn't in M.drops (he's dead after it), so nothing at the kill or after it can be counted twice
   const other = (M.drops || []).filter((d) => d.e === k.victim && r && d.t >= r.start - 1e-3 && d.t <= kt + 0.05 && !(d.hit && list.includes(d.hit)));
+  // after: the drop came after the killer's first listed bullet (a crossfire), for the line "33 HP lost before edzie's first
+  // hit, 42 HP to others after it" (0.28.5; Sujan, 1 Dec 2026)
+  const first = list.length ? list[0].t : kt;
   const items = other.map((d) => {
     const when = killClock(d.t); // on a skip across a restart, on the clock of the round before it (0:14, not freeze 0:10)
-    if (typeof d.from === 'number') return { dmg: d.dmg, from: labelAt(d.from, d.t), when };
-    return { dmg: d.dmg, from: d.from === 'grenade' ? 'a grenade' : d.from === 'fall' ? 'a fall' : null, when };
+    const after = (d.snd ? d.snd[0][0] : d.t) > first + 1e-3;
+    if (typeof d.from === 'number') return { dmg: d.dmg, from: labelAt(d.from, d.t), when, after };
+    return { dmg: d.dmg, from: d.from === 'grenade' ? 'a grenade' : d.from === 'fall' ? 'a fall' : null, when, after };
   });
   const rest = lost - other.reduce((a, d) => a + d.dmg, 0);
   if (rest > 0) items.push({ dmg: rest, from: null, when: null });

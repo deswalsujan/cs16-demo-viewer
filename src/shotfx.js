@@ -30,7 +30,7 @@ async function fxLoad() {
   FX.src = src; FX.ready = false;
   const spr = {};
   try {
-    for (const n of ['muzzleflash1', 'muzzleflash2', 'muzzleflash3', 'bloodspray', 'blood', 'ledglow']) {
+    for (const n of ['muzzleflash1', 'muzzleflash2', 'muzzleflash3', 'bloodspray', 'blood', 'ledglow', 'dot']) {
       const f = src[`sprites/${n}.spr`]; if (!f) continue;
       const s = sprFrames(await readPicked(f, `sprites/${n}.spr`) || new Uint8Array(0));
       if (s) spr[n] = s;
@@ -390,34 +390,44 @@ function fxBlood() {
 }
 // Helmet sparks (0.28.5; Sujan, 1 Dec 2026): a headshot on a player wearing a helmet makes no blood; the server sends sparks
 // at the hit point instead (ReGameDLL's CBasePlayer::TraceAttack: TE_STREAK_SPLASH with the surface's normal, colour 5, 22
-// sparks, speed 25, random speed 65; D.streaks keeps what the demo says), which the engine draws with R_StreakSplash (Xash3D
-// cl_efx.c): each spark a tracer moving at the normal times the speed with one random number from -65 to 65 added to all
-// three of its axes, living 0.1 to 0.5 s, pulled down by gravity (800, the game's sv_gravity) with its sideways speed losing
-// 0.9 a second (gl_rpart.c, CL_DrawTracers, pt_grav); drawn there as a band 1 unit wide from where it is along its velocity
-// times the time it has left, at most 0.1 s, in gTracerColors[5], yellow-orange (255, 167, 17), added onto the picture at
-// twice the time it has left (full until its last half second). Go's −86 helmet headshot from Sunde (tyloo vs mTw, Nuke,
-// e-Stars Seoul 2009, R5 0:52) showed nothing up to 0.28.4.
+// sparks, speed 25, random speed 65; D.streaks keeps what the demo says). The engine (Xash3D's cl_efx.c, R_StreakSplash, and
+// gl_rpart.c, CL_DrawTracers) makes each spark a tracer moving at the normal times the speed plus a random speed, living 0.1 to
+// 0.5 s, pulled down by gravity (800, the game's sv_gravity) with its sideways speed losing 0.9 a second (pt_grav), drawn as a
+// band 1 unit wide (gTracerSize) from where it is along its velocity times the time it has left, at most 0.1 s, with the dot
+// sprite (valve/sprites/dot.spr) stretched along it, in gTracerColors[5], yellow-orange (255, 167, 17), added onto the picture
+// at twice the time it has left (full until its last half second). Xash3D adds one random number to all three axes
+// (VectorAddScalar), which sends all 22 along one line; Sujan's recording of this very hit in CS 1.6 (Go's −86 from Sunde,
+// tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52; tests/logs/0.28.5.md) shows them spraying in every direction, so each axis
+// gets its own, from -65 to 65. Up to 0.28.4 a helmet headshot showed nothing.
 // index 4 is the tracer cvars' colour, which helmet sparks never use
 const SPARK_COLS = [[255, 255, 255], [255, 0, 0], [0, 255, 0], [0, 0, 255], null, [255, 167, 17], [255, 130, 90], [55, 60, 144], [255, 130, 90], [255, 140, 90], [200, 130, 90], [255, 120, 70]];
 const SPARK_MAX = 512, SPARK_G = 800;
+// the engine's texture coordinates on each band: across it 0 to 1, along it from 0 at its start to 0.8 at its end (gl_rpart.c);
+// the sprite's top row is v = 1 here (sprFrames), so 1 at the start and 0.2 at the end
+const SPARK_UV = [0, 1, 1, 1, 1, 0.2, 0, 1, 1, 0.2, 0, 0.2];
 function fxSparks() {
   const H = D.streaks; if (!H || !H.length) return;
   let m = (FX.pools.spark || [])[0];
   if (!m) {
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.BufferGeometry(), uv = new Float32Array(SPARK_MAX * 12);
+    for (let q = 0; q < SPARK_MAX; q++) uv.set(SPARK_UV, q * 12);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARK_MAX * 18), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPARK_MAX * 18), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     m.frustumCulled = false; m.renderOrder = 21; R3.dyn.add(m); FX.pools.spark = [m];
   }
+  // the dot sprite when the folder has it; a plain band without it
+  const tex = FX.spr.dot ? FX.spr.dot.tex[0] : null;
+  if (m.material.map !== tex) { m.material.map = tex; m.material.needsUpdate = true; }
   const pos = m.geometry.attributes.position.array, col = m.geometry.attributes.color.array, cam = R3.camera.position;
   let q = 0;
   for (let i = Math.max(0, firstAfter(H, 11, T - 0.5)); i * 11 < H.length && H[i * 11] <= T && q < SPARK_MAX; i++) {
     const o = i * 11, age = T - H[o], c = SPARK_COLS[H[o + 7]] || SPARK_COLS[5], r = fxRand(H[o] * 1000 + i * 7 + 3);
     for (let k = 0; k < H[o + 8] && q < SPARK_MAX; k++) {
-      const life = fxR(r, 0.1, 0.5), add = fxR(r, -H[o + 10], H[o + 10]);
+      const life = fxR(r, 0.1, 0.5), rnd = H[o + 10];
+      const v0 = [H[o + 4] * H[o + 9] + fxR(r, -rnd, rnd), H[o + 5] * H[o + 9] + fxR(r, -rnd, rnd), H[o + 6] * H[o + 9] + fxR(r, -rnd, rnd)];
       if (age >= life) continue;
-      const v0 = [H[o + 4] * H[o + 9] + add, H[o + 5] * H[o + 9] + add, H[o + 6] * H[o + 9] + add];
       const damp = Math.exp(-0.9 * age), reach = (1 - damp) / 0.9, left = life - age, len = Math.min(left, 0.1);
       const p = [H[o + 1] + v0[0] * reach, H[o + 2] + v0[1] * reach, H[o + 3] + v0[2] * age - SPARK_G / 2 * age * age];
       const v = [v0[0] * damp, v0[1] * damp, v0[2] - SPARK_G * age];
@@ -434,7 +444,7 @@ function fxSparks() {
   m.geometry.setDrawRange(0, q * 6);
   m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.color.needsUpdate = true;
   m.visible = q > 0;
-  m.userData.fx = { kind: 'sparks', n: q };
+  m.userData.fx = { kind: 'sparks', n: q, dot: !!tex };
 }
 // the world's share of a 3D frame: the gun flash on everyone in third person, the shells, the blood
 // The planted bomb's blink (the 3D batch, item 2; Sujan, 20 Nov 2026; tests/logs/c4-blink-2026-11-20.md): every glow

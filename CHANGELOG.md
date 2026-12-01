@@ -103,7 +103,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## 0.28.5 (2026-12-01)
 
-Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, "Sujan's answers"; `DECISIONS.md`), on `wip/hits-crouch-c4`, stacked on `wip/copy-file-name` (#77, 0.28.4). The screenshots wait for his OK, the eleven release checks for his go.
+Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, "Sujan's answers"; `DECISIONS.md`), on `wip/hits-crouch-c4`, stacked on `wip/copy-file-name` (#77, 0.28.4). The draw and C4 screenshots approved; the sparks' side-by-side with his recording waits for his OK.
 
 ### Fixed
 - Pistol, SMG and shotgun hits had no shooter in demos that keep their fire events, so kill details, **Damage numbers** and "Earlier:" left them out (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, Inferno, ESWC 2010, R2 0:38, read "source unknown"). A hit left with no shooter now goes to the enemy who fired such a gun in the 0.2 s before, by the same aim rule, in the open; this runs after every wallbang decision, so none changes.
@@ -112,10 +112,10 @@ Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/lo
 
 ### Added
 - The dropped C4 in 3D: the backpack the game drops (`w_backpack.mdl`) lies where it fell, from the drop or the carrier's death until it's picked up, along its flight while thrown. Up to 0.28.4 only the 2D radar showed it.
-- Helmet sparks in 3D: a headshot on a helmet now shows the yellow sparks the server sends (`TE_STREAK_SPLASH`), drawn as Xash3D draws them, where there was nothing (Go's −86).
+- Helmet sparks in 3D: a headshot on a helmet now shows the yellow-orange sparks the server sends (`TE_STREAK_SPLASH`), where there was nothing (Go's −86): short soft streaks bursting in every direction and falling, gone within half a second, matched to Sujan's CS 1.6 recordings of that very hit.
 
 ### Changed
-- Kill details: "N HP lost before this fight" reads "N HP lost before ceh9's first hit", with the killer's name (Sujan, 1 Dec 2026).
+- Kill details: "N HP lost before this fight" reads "N HP lost before ceh9's first hit", with the killer's name, and in a crossfire says apart what others took after it: "33 HP lost before edzie's first hit, 42 HP to others after it" (Sujan, 1 Dec 2026).
 
 ### How it was tested
 - In Chromium on the Mac: the C4 on Na`Vi vs FX, Dust2, SEC 2011 final (a drop at R1 freeze 0:06, a death at R4 1:06), the sparks and the draw on tyloo vs mTw (R5 0:52), kill details on Burning vs FairFrag (R2) and SK vs Na`Vi, Train, DreamHack Winter 2011, mal's eye on Lunatic-Hai vs wNv; screenshots on `screenshots/0.28.5`.
@@ -123,7 +123,8 @@ Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/lo
 
 ### Discussed, not changed
 - A hit or kill with no fire event still plays no shot animation in **Player's eyes**; the draw only ends by it.
-- Helmet sparks fly along one line, as Xash3D's code has it (one random number added to all three axes of each spark's speed); not checked against the game.
+- Xash3D adds one random number to all three axes of each spark's speed, which sends them along one line; Sujan's recording shows them spraying every way, so each axis gets its own.
+- Blood and helmet sparks are drawn with the models, 0.1 s after the game draws them (Sujan, 1 Dec 2026: keep).
 
 ## 0.28.4 (2026-12-01)
 

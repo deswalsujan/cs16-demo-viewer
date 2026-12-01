@@ -250,10 +250,11 @@ with sync_playwright() as p:
         # listed bullets; as first built it counted only those before edzie's first and read "−42, source unknown".
         cf = JS(r"""(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           const k = D.kills.find((x) => Math.abs(x.t - D.start - 2667.38) < 0.05); T = k.t + 0.03; pickedKill = k; renderPane(); await w(300);
-          const p = document.querySelector('.kdet .kpre'), out = p ? p.querySelector('.kpl').textContent.trim() : null;
+          const p = document.querySelector('.kdet .kpre'), out = p ? p.querySelector('summary').textContent.trim() + ' | ' + p.querySelector('.kpl').textContent.trim() : null;
           pickedKill = __kd; T = __kd.t + 0.03; renderPane(); await w(200); return out; })()""")
-        check('kill details: "Earlier:" names a crossfire hit between the killer\'s bullets (starix on face, R23 1:18), "source unknown" only with its time',
-              cf == 'Earlier: −12 from a grenade at 1:25, −8 from a grenade at 1:23, −13 from a grenade at 1:23, −21 from starix at 1:19, −21 at 1:19, source unknown.', repr(cf))
+        # since 0.28.5 the line says apart what others took after the killer's first bullet (Sujan, 1 Dec 2026)
+        check('kill details: "Earlier:" names a crossfire hit between the killer\'s bullets (starix on face, R23 1:18), "source unknown" only with its time; the line splits before and after edzie\'s first hit',
+              cf == '33 HP lost before edzie\'s first hit, 42 HP to others after it | Earlier: −12 from a grenade at 1:25, −8 from a grenade at 1:23, −13 from a grenade at 1:23, −21 from starix at 1:19, −21 at 1:19, source unknown.', repr(cf))
         # the floating numbers, read from the label canvas: white for a hit in the open, orange through a wall, the red skull
         px = r"""(async (mode, van) => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           if (mode) $('dn3').value = mode; if (van != null) setVanilla(van); // Vanilla after: it turns the numbers off
