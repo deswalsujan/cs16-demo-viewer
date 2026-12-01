@@ -108,7 +108,9 @@ Pull request C of Sujan's plan of 1 Dec 2026 (`STATE.md`, **Plan for PR B and PR
 
 Built, as a test build (marked TEST BUILD in `computeHits`): 6 A, a shooter who dies in the hit's snapshot keeps the gun of the snapshot before; 6 B, the pick measures each shooter's aim to the server's mark of the bullet (blood or a helmet's sparks, of the kind the hit sound shows), at the hit's snapshot and the one before. `tests/page/hits_dump.js` and `HITS=1` in `tests/wallbang_diff.py` list every health drop whose shooter or cover changes. Measured on Sujan's go: the diff against 0.28.6 and `ground_truth_check.py` (PASS), and item 7's cap with and without armour on the same run (`tests/logs/pr-c-before-building-2026-12-01.md`). Then, on his go, the variant: at the mark an 8-unit margin when both shooters are measured to it, and at most 64 units for a lone shooter; its diff (`OLD_RAW` and `NEW_RAW` in `tests/wallbang_diff.py` reuse saved results), the ratio rule counted, `ground_truth_check.py` PASS (the same log, 6).
 
-Left: Sujan's word on the 8-unit rule; the final build of 6 and 7 (the cap with armour, his decision), the list of every wallbang and **Wall damage** row that changes, a warning before each ground-truth run, the eleven release checks, the notes, the pull request.
+Then the final build (Sujan confirmed 8 units, the 64-unit limit and the cap with armour, 1 Dec 2026): 6 A and B with the 8-unit rule, and 7, the cap with armour (`wallCap`); its diff against 0.28.6 (11 kills, 135 **Wall damage** rows) and `ground_truth_check.py` PASS (`tests/logs/0.28.7.md`).
+
+Left: Sujan's review of the final list; the eleven release checks on his go; 0.28.7, the notes, the pull request.
 
 ## 0.28.6 (2026-12-01)
 
