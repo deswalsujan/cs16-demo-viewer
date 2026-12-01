@@ -71,7 +71,9 @@ button { cursor: pointer; }
    line's grey, the size of its text, a tick in green for a moment once copied */
 .meta.file { display: flex; align-items: center; container-type: inline-size; }
 .meta.file .mtx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta.file .mmore { flex: none; white-space: nowrap; }
+.meta.file .mmore { flex: none; white-space: nowrap; margin: 0 0 0 .35em; padding: 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+/* a joined map's "and N more files" (0.28.10): plain grey text, underlined on hover since a click opens the Rounds tab */
+.meta.file .mmore:hover { color: var(--fg); text-decoration: underline; text-underline-offset: calc(2px * var(--ui)); }
 .meta .fcopy { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); margin: 0 calc(2px * var(--ui)); padding: 0; background: none; border: 1px solid transparent; border-radius: calc(4px * var(--ui)); color: var(--muted); cursor: pointer; }
 .meta .fcopy:hover { color: var(--fg); border-color: var(--line); background: var(--panel-2); }
 .meta .fcopy:focus-visible { color: var(--fg); outline-offset: calc(-2px * var(--ui)); }
@@ -369,8 +371,6 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .note16 span { flex: 1; }
 .btn.sm { padding: calc(3px * var(--ui)) calc(8px * var(--ui)); font-size: calc(12px * var(--ui)); flex: none; }
 /* a map joined from several files (docs/split-map-mock.png) */
-.chip { font-family: var(--f-body); font-weight: 400; font-size: calc(12px * var(--ui)); color: var(--sand); background: none; border: 1px solid color-mix(in srgb, var(--sand) 55%, transparent); border-radius: calc(4px * var(--ui)); padding: 1px calc(7px * var(--ui)); white-space: nowrap; cursor: pointer; }
-.chip:hover { border-color: var(--sand); }
 .nw { white-space: nowrap; }
 .partmark { padding: calc(9px * var(--ui)) calc(14px * var(--ui)); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--sand) 7%, var(--panel-2)); font-family: var(--f-body); font-size: calc(12px * var(--ui)); color: var(--sand); line-height: 1.5; overflow-wrap: normal; }
 .partmark small { display: block; font-family: var(--f-body); color: var(--muted); }
@@ -615,6 +615,8 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .demos-none { color: var(--muted); font-size: calc(12px * var(--ui)); font-family: var(--f-body); padding: calc(8px * var(--ui)) calc(2px * var(--ui)); }
 .demos button { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: calc(4px * var(--ui)); padding: calc(8px * var(--ui)) calc(10px * var(--ui)); font-family: var(--f-body); font-size: calc(12px * var(--ui)); display: flex; justify-content: space-between; gap: calc(10px * var(--ui)); }
 .demos button:hover { border-color: var(--sand); }
+/* the row ↓ and ↑ mark from the search, which Enter opens (0.28.10) */
+.demos button.kmark { border-color: var(--sand); background: var(--panel-2); }
 .demos button span { color: var(--muted); flex-shrink: 0; }
 /* the date the demo was recorded, from its name; the file's own date stays grey (Sujan, 20 Nov 2026) */
 .demos button span.ndate { color: var(--fg); }

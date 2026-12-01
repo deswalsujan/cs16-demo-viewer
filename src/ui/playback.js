@@ -7,7 +7,14 @@ function pillClock(r) {
 }
 function seek(t) { T = Math.max(D.start, Math.min(D.end, t)); updateHud(true); }
 function setPlayIcon() { $('playIcon').innerHTML = playing ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; }
-function togglePlay() { if (!D) return; closeSummary(); if (T >= D.end - 0.05) T = D.start; playing = !playing; setPlayIcon(); }
+// at the end, play starts again from the first round in the Rounds list (Sujan, 2 Dec 2026, the quality-of-life review's item
+// 12; from the file's start up to 0.28.9, which is the warmup: 17 minutes before the first live round on Na`Vi vs SK, Inferno)
+function togglePlay() {
+  if (!D) return;
+  closeSummary();
+  if (T >= D.end - 0.05) { const rs = visibleRounds(); seek(rs.length ? rs[0].start : D.start); }
+  playing = !playing; setPlayIcon();
+}
 $('bPlay').onclick = togglePlay;
 $('bBack').onclick = () => D && seek(T - 5);
 $('bFwd').onclick = () => D && seek(T + 5);
@@ -268,7 +275,7 @@ function updateHud(force) {
     lastRound = r; lastPaneT = T; lastAliveKey = aliveKey; renderPane();
     if (changed && scope === 'round') drawTimeline();
     if (changed && heat && $('hmScope').value === 'round') heat = null;
-    if (changed || force) { const cur = $('pane').querySelector('.row.cur'); if (cur && tab === 'rounds') cur.scrollIntoView({ block: 'nearest' }); }
+    if ((changed || force) && tab === 'rounds' && !roundsListHeld()) { const cur = $('pane').querySelector('.row.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
     // a new round on the Kills tab, which lists the whole match by round (POV mode since 0.26.29, HLTV demos since the UI
     // review, item 6): the new round's heading comes to the top; the list stays where it is for a round with no heading
     // (in POV mode, no kill or death of his yet) and after a click on a row (Sujan, 11 Nov 2026)

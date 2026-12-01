@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.10](#02810-2026-12-02) 2026-12-02: Lists, search, rename, joined header
 - [0.28.9](#0289-2026-12-02) 2026-12-02: Wheel, shortcuts, clicks, kill marks
 - [0.28.8](#0288-2026-12-01) 2026-12-01: Menus close only, copy icon
 - [0.28.7](#0287-2026-12-01) 2026-12-01: Shooter by mark, damage cap
@@ -104,6 +105,30 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.10 (2026-12-02)
+
+Pull request B of Sujan's picks from the quality-of-life review (`tests/logs/qol-review-2026-12-01.md`; his picks of 2 Dec 2026 in `DECISIONS.md`): lists and screens, and the joined-demo top bar he decided in the review's brief. On `wip/qol-lists`, stacked on `wip/qol-input` (pull request A, 0.28.9). No mockup, on his word.
+
+### Fixed
+- A click on a kill in the Kills list, below a kill whose details were open, closed those details and the list moved up under the mouse, so the next click hit something else. The clicked row now keeps its place, in the Wallbangs list too; near the list's top, where the list can't scroll up, it still moves, and a double-click's second press is ignored there so it doesn't watch the next kill or pause on a hit line (item 2).
+- The Rounds list went back to the round playing at each new round and each jump, even after it was scrolled by hand. It's now left alone while the mouse is over it and for 10 s after a scroll by hand (item 6).
+- **Open another demo** left the focus on its own button, by then **Back to the demo**, so Space or Enter went straight back and typing went nowhere. The search now has the focus with its words selected, so typing replaces them; Escape clears it, and a second Escape goes back to the demo (item 7).
+- Enter in the demo search opened nothing. It now opens the first demo listed; ↓ and ↑ mark a row and Enter opens it (item 8).
+- A click on a team name selected it, so the next key pressed for playback replaced it, and a click outside saved that. The caret now goes after the name, a click outside keeps the old name as Escape does, and Enter or Tab saves (item 10).
+- Play at the end of a demo started again from the file's start, often the warmup; it now starts from the first round in the Rounds list (item 12).
+- The Theatre mode note ("T leaves it") stayed up after Theatre mode ended; it now goes with it, and the full screen note with full screen (item 13).
+- The Join card listed the parts in the order it was given while it read them, then moved them into recording order (Na`Vi vs SK, Inferno, ESWC 2011: 1609, 1740, 1724, then 1609, 1724, 1740). It now lists them in recording order from the start when every name has a time (item 15).
+
+### Changed
+- A joined map's top bar (Sujan, 1 Dec 2026): the "3 files" chip by the score went; "and N more files" after the first file's name lists every name on hover and opens the Rounds tab at its top, where **Split them** is, on a click (what the chip did); the copy icon comes after it and copies every name with `.dem`, one per line, in join order, a tick for 1.5 s. The first name's hover keeps its folder. A single file's line is as in 0.28.8.
+
+### How it was tested
+- `tests/qol_lists_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011 and Na`Vi vs SK, Inferno, ESWC 2011 joined; `popup_click_check.py` and `qol_input_check.py` pass. Release checks and the page scripts changed for the chip: `tests/logs/0.28.10.md`. Screenshots on `screenshots/0.28.10`.
+
+### Discussed, not changed
+- The Kills tab still brings a new round's heading to the top during playback (Sujan, 11 Nov 2026); the 10 s hold is the Rounds list's only, as picked.
+- A native tooltip lists the names on "and N more files", as the file name's own hover does; headless screenshots don't show native tooltips, so the hover screenshot shows the underline only.
 
 ## 0.28.9 (2026-12-02)
 

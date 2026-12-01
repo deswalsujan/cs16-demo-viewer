@@ -233,7 +233,7 @@ function splitJoined() {
 // errs: the parts refused, shown one card after another (several demos picked at once can refuse more than one); fresh: the
 // card opened with several demos picked at once, so no part is the open demo yet (see readJoinParts); note: the line under
 // the picker when more than 5 were picked
-const JOIN = { list: [], P: new Map(), F: new Map(), keep: false, moved: false, sugg: null, errs: [], picking: false, reading: null, carry: null, dup: null, checking: false, fresh: false, note: null };
+const JOIN = { list: [], base: null, P: new Map(), F: new Map(), keep: false, moved: false, sugg: null, errs: [], picking: false, reading: null, carry: null, dup: null, checking: false, fresh: false, note: null };
 function joinEl() {
   let el = $('joinCard');
   if (!el) { el = document.createElement('div'); el.className = 'overlay sumwrap'; el.id = 'joinCard'; el.hidden = true; $('sumCard').after(el); }
@@ -264,9 +264,13 @@ function openJoinPicker() {
   const cur = D.parts ? D.parts.map((x) => fileByName(x.fileName)).filter(Boolean) : [CUR_FILE || fileByName(D.fileName)].filter(Boolean);
   JOIN.picking = true; openJoinCard(cur).then(() => { JOIN.picking = true; renderJoinCard(); });
 }
+// The parts are listed in their recording-time order from the start when every name has a time, so no row moves once they're
+// read (Sujan, 2 Dec 2026, the quality-of-life review's item 15: 1609, 1740, 1724 while reading, then 1609, 1724, 1740); the
+// others are still checked against the first one given, the open demo (JOIN.base)
 async function openJoinCard(list, fresh) {
   closeSummary();
-  Object.assign(JOIN, { list: list.slice(), keep: false, moved: false, sugg: null, errs: [], picking: false, okOpen: false, dup: null, checking: false, fresh: !!fresh, note: null });
+  const timed = list.every((f) => fileTime(f.name) != null) ? byFileTime(list) : list.slice();
+  Object.assign(JOIN, { list: timed, base: list[0] ? list[0].name : null, keep: false, moved: false, sugg: null, errs: [], picking: false, okOpen: false, dup: null, checking: false, fresh: !!fresh, note: null });
   await readJoinParts();
 }
 // Add demos to the parts (one from the folder's list, up to 5 from elsewhere): each refused when it's another map or has
@@ -320,7 +324,7 @@ async function readJoinParts() {
     if (n < 8) return { kind: 'players', name: f.fileName, n, of, byName: base.byName || f.byName };
     return null;
   };
-  let b = 0;
+  let b = Math.max(0, JOIN.list.findIndex((f) => f.name === JOIN.base));
   if (JOIN.fresh && F.length > 2) { let best = -1; F.forEach((f, i) => { const n = F.filter((g, j) => j !== i && !bad(g, f)).length; if (n > best) { best = n; b = i; } }); }
   JOIN.fresh = false;
   const base = F[b];

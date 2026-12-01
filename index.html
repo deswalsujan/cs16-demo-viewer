@@ -84,7 +84,9 @@ button { cursor: pointer; }
    line's grey, the size of its text, a tick in green for a moment once copied */
 .meta.file { display: flex; align-items: center; container-type: inline-size; }
 .meta.file .mtx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta.file .mmore { flex: none; white-space: nowrap; }
+.meta.file .mmore { flex: none; white-space: nowrap; margin: 0 0 0 .35em; padding: 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+/* a joined map's "and N more files" (0.28.10): plain grey text, underlined on hover since a click opens the Rounds tab */
+.meta.file .mmore:hover { color: var(--fg); text-decoration: underline; text-underline-offset: calc(2px * var(--ui)); }
 .meta .fcopy { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); margin: 0 calc(2px * var(--ui)); padding: 0; background: none; border: 1px solid transparent; border-radius: calc(4px * var(--ui)); color: var(--muted); cursor: pointer; }
 .meta .fcopy:hover { color: var(--fg); border-color: var(--line); background: var(--panel-2); }
 .meta .fcopy:focus-visible { color: var(--fg); outline-offset: calc(-2px * var(--ui)); }
@@ -382,8 +384,6 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .note16 span { flex: 1; }
 .btn.sm { padding: calc(3px * var(--ui)) calc(8px * var(--ui)); font-size: calc(12px * var(--ui)); flex: none; }
 /* a map joined from several files (docs/split-map-mock.png) */
-.chip { font-family: var(--f-body); font-weight: 400; font-size: calc(12px * var(--ui)); color: var(--sand); background: none; border: 1px solid color-mix(in srgb, var(--sand) 55%, transparent); border-radius: calc(4px * var(--ui)); padding: 1px calc(7px * var(--ui)); white-space: nowrap; cursor: pointer; }
-.chip:hover { border-color: var(--sand); }
 .nw { white-space: nowrap; }
 .partmark { padding: calc(9px * var(--ui)) calc(14px * var(--ui)); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--sand) 7%, var(--panel-2)); font-family: var(--f-body); font-size: calc(12px * var(--ui)); color: var(--sand); line-height: 1.5; overflow-wrap: normal; }
 .partmark small { display: block; font-family: var(--f-body); color: var(--muted); }
@@ -628,6 +628,8 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .demos-none { color: var(--muted); font-size: calc(12px * var(--ui)); font-family: var(--f-body); padding: calc(8px * var(--ui)) calc(2px * var(--ui)); }
 .demos button { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: calc(4px * var(--ui)); padding: calc(8px * var(--ui)) calc(10px * var(--ui)); font-family: var(--f-body); font-size: calc(12px * var(--ui)); display: flex; justify-content: space-between; gap: calc(10px * var(--ui)); }
 .demos button:hover { border-color: var(--sand); }
+/* the row ↓ and ↑ mark from the search, which Enter opens (0.28.10) */
+.demos button.kmark { border-color: var(--sand); background: var(--panel-2); }
 .demos button span { color: var(--muted); flex-shrink: 0; }
 /* the date the demo was recorded, from its name; the file's own date stays grey (Sujan, 20 Nov 2026) */
 .demos button span.ndate { color: var(--fg); }
@@ -755,7 +757,6 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
       <span class="tn" id="tnA" title="Click to rename"></span>
       <span class="num" id="scA">0</span><span class="sep">:</span><span class="num" id="scB">0</span>
       <span class="tn" id="tnB" title="Click to rename"></span>
-      <button class="chip" type="button" id="partsChip" hidden></button>
     </div>
     <div class="seg" id="viewSeg" role="group" aria-label="View"><button type="button" data-v="2d" class="on">2D</button><button type="button" data-v="3d">3D</button></div>
     <!-- one Full screen button (UI review, item 7, 17 Nov 2026): Theatre mode's own button went; T still fills the window -->
@@ -862,7 +863,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.9. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.10. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -975,7 +976,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.9 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.10 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -2666,7 +2667,7 @@ const FLASH_MS = 750;
 const files = { overviews: {}, demos: [], maps: {}, wads: {}, mdl: {}, snd: {}, sentences: null, materials: null, lang: null, hud: { txt: null, spr: {} }, fx: {} }; // from folder pick
 let M = null;            // derived match data
 // Theatre mode state (see the Theatre mode section)
-const TH = { on: false, before: false, hint: false, timers: {}, idle: null, drag: false, x: -1, y: -1 };
+const TH = { on: false, before: false, hint: false, note: null, timers: {}, idle: null, drag: false, x: -1, y: -1 };
 
 // ---------------- storage (per-browser convenience) ----------------
 const idb = {
@@ -2785,7 +2786,15 @@ window.addEventListener('keydown', (e) => {
 // ---------------- file loading ----------------
 $('btnFolder').onclick = () => pickFolder();
 $('btnDemo').onclick = () => $('fDemo').click();
-$('btnOpen').onclick = () => { showLoad($('load').hidden); };
+// Open another demo: the keys go to the search, its words selected so typing replaces them (Sujan, 2 Dec 2026, the quality-of-
+// life review's item 7: the focus stayed on this button, by then Back to the demo, so Space or Enter went straight back and
+// typing went nowhere); Escape in the search clears it, and with it empty goes back to the demo
+const DQ = { mark: -1 }; // the demo list's row marked with ↓ and ↑ from the search (see demoMark)
+$('btnOpen').onclick = () => {
+  const open = $('load').hidden;
+  showLoad(open);
+  if (open && !$('demoFind').hidden) { $('demoQ').focus(); $('demoQ').select(); }
+};
 // up to 5 demos at once (the Join batch, Sujan, 19 Nov 2026): one opens as before, two to five open the Join card (openPicked)
 $('fDemo').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; openPicked(list); };
 $('fFolder').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) hlPicked(list); };
@@ -2993,6 +3002,7 @@ function dateWord(w, dd) {
 }
 function renderDemoList() {
   const el = $('demoList');
+  DQ.mark = -1;
   el.innerHTML = '';
   const words = $('demoQ').value.toLowerCase().split(/\s+/).filter(Boolean);
   const mark = (name) => {
@@ -3028,7 +3038,24 @@ function renderDemoList() {
   $('demoQx').hidden = !words.length;
 }
 $('demoQ').oninput = () => { renderDemoList(); $('demoList').scrollTop = 0; };
-$('demoQ').onkeydown = (e) => { if (e.key === 'Escape' && $('demoQ').value) { e.preventDefault(); e.stopPropagation(); $('demoQ').value = ''; renderDemoList(); } };
+// Enter opens the first demo listed, or the one marked with ↓ and ↑, which move through the list while the keys stay in the
+// search (Sujan, 2 Dec 2026, the quality-of-life review's item 8: Enter opened nothing, even with one match); DQ.mark is the
+// marked row's place, -1 for none, back to none each time the list is drawn (renderDemoList)
+function demoMark(i) {
+  const rows = [...$('demoList').querySelectorAll(':scope > button')];
+  DQ.mark = rows.length ? Math.max(-1, Math.min(rows.length - 1, i)) : -1;
+  rows.forEach((b, j) => b.classList.toggle('kmark', j === DQ.mark));
+  if (DQ.mark >= 0) rows[DQ.mark].scrollIntoView({ block: 'nearest' });
+}
+$('demoQ').onkeydown = (e) => {
+  if (e.key === 'Escape' && $('demoQ').value) { e.preventDefault(); e.stopPropagation(); $('demoQ').value = ''; renderDemoList(); }
+  else if (e.key === 'Escape' && D && !$('load').hidden) { e.preventDefault(); e.stopPropagation(); showLoad(false); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); demoMark(DQ.mark + (e.key === 'ArrowDown' ? 1 : -1)); }
+  else if (e.key === 'Enter') {
+    const rows = $('demoList').querySelectorAll(':scope > button'), b = rows[DQ.mark >= 0 ? DQ.mark : 0];
+    if (b) { e.preventDefault(); b.click(); }
+  }
+};
 $('demoQx').onclick = () => { $('demoQ').value = ''; renderDemoList(); $('demoQ').focus(); };
 // Take demos that can't be read any more off the list, and bring the folder row's count up to date.
 function dropDemos(gone) {
@@ -3672,7 +3699,7 @@ function splitJoined() {
 // errs: the parts refused, shown one card after another (several demos picked at once can refuse more than one); fresh: the
 // card opened with several demos picked at once, so no part is the open demo yet (see readJoinParts); note: the line under
 // the picker when more than 5 were picked
-const JOIN = { list: [], P: new Map(), F: new Map(), keep: false, moved: false, sugg: null, errs: [], picking: false, reading: null, carry: null, dup: null, checking: false, fresh: false, note: null };
+const JOIN = { list: [], base: null, P: new Map(), F: new Map(), keep: false, moved: false, sugg: null, errs: [], picking: false, reading: null, carry: null, dup: null, checking: false, fresh: false, note: null };
 function joinEl() {
   let el = $('joinCard');
   if (!el) { el = document.createElement('div'); el.className = 'overlay sumwrap'; el.id = 'joinCard'; el.hidden = true; $('sumCard').after(el); }
@@ -3703,9 +3730,13 @@ function openJoinPicker() {
   const cur = D.parts ? D.parts.map((x) => fileByName(x.fileName)).filter(Boolean) : [CUR_FILE || fileByName(D.fileName)].filter(Boolean);
   JOIN.picking = true; openJoinCard(cur).then(() => { JOIN.picking = true; renderJoinCard(); });
 }
+// The parts are listed in their recording-time order from the start when every name has a time, so no row moves once they're
+// read (Sujan, 2 Dec 2026, the quality-of-life review's item 15: 1609, 1740, 1724 while reading, then 1609, 1724, 1740); the
+// others are still checked against the first one given, the open demo (JOIN.base)
 async function openJoinCard(list, fresh) {
   closeSummary();
-  Object.assign(JOIN, { list: list.slice(), keep: false, moved: false, sugg: null, errs: [], picking: false, okOpen: false, dup: null, checking: false, fresh: !!fresh, note: null });
+  const timed = list.every((f) => fileTime(f.name) != null) ? byFileTime(list) : list.slice();
+  Object.assign(JOIN, { list: timed, base: list[0] ? list[0].name : null, keep: false, moved: false, sugg: null, errs: [], picking: false, okOpen: false, dup: null, checking: false, fresh: !!fresh, note: null });
   await readJoinParts();
 }
 // Add demos to the parts (one from the folder's list, up to 5 from elsewhere): each refused when it's another map or has
@@ -3759,7 +3790,7 @@ async function readJoinParts() {
     if (n < 8) return { kind: 'players', name: f.fileName, n, of, byName: base.byName || f.byName };
     return null;
   };
-  let b = 0;
+  let b = Math.max(0, JOIN.list.findIndex((f) => f.name === JOIN.base));
   if (JOIN.fresh && F.length > 2) { let best = -1; F.forEach((f, i) => { const n = F.filter((g, j) => j !== i && !bad(g, f)).length; if (n > best) { best = n; b = i; } }); }
   JOIN.fresh = false;
   const base = F[b];
@@ -6420,16 +6451,22 @@ async function onDemo() {
   // the demo type before them all, "HLTV demo" or "POV demo", so it's always in view (Sujan, 19 Nov 2026)
   // a copy icon right after the file name copies it (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7, from 0.28.4;
   // fileNameCopy): the line's text is cut with "…" where the header is narrow and the icon stays after it, in the line's own
-  // room, so it moves nothing else; a joined map's "and N more files" comes after the icon
-  const fname = D.parts ? D.parts[0].fileName : D.fileName;
+  // room, so it moves nothing else. A joined map (Sujan, 2 Dec 2026, decided in the quality-of-life review's brief): its first
+  // file's name, then "and N more files", which lists every name on hover and opens the Rounds tab at its top (where Split
+  // them is) on a click, then the copy icon, which copies every name in join order, one per line; the "N files" chip by the
+  // score, which did that click up to 0.28.9, went
+  const names = D.parts ? D.parts.map((p) => p.fileName) : [D.fileName], fname = names[0];
+  const copyTip = names.length > 1 ? 'Copy the file names' : 'Copy the file name';
   $('meta').classList.add('file');
   $('meta').innerHTML = `<span class="mtx"><b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname">${esc(fname)}</span></span>`
-    + `<button class="fcopy" id="fcopy" type="button" title="Copy the file name" aria-label="Copy the file name">${COPY_SVG}</button>` + (D.parts ? `<span class="mmore">and ${plural(D.parts.length - 1, 'more file')}</span>` : '');
-  $('meta').title = D.parts ? D.parts.map((p) => p.fileName).join(', then ') : D.fileName;
-  fileNameCopy($('fname'), $('fcopy'), fname);
-  const chip = $('partsChip');
-  chip.onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
-  chip.hidden = !D.parts; if (D.parts) { chip.textContent = `${D.parts.length} files`; chip.title = 'One map joined from ' + D.parts.map((p) => p.fileName).join(', then ') + '. Rounds tab: Split them to undo.'; }
+    + (D.parts ? `<button class="mmore" id="fmore" type="button">and ${plural(D.parts.length - 1, 'more file')}</button>` : '')
+    + `<button class="fcopy" id="fcopy" type="button" title="${copyTip}" aria-label="${copyTip}">${COPY_SVG}</button>`;
+  $('meta').title = names.join('\n');
+  fileNameCopy($('fname'), $('fcopy'), names, copyTip);
+  if (D.parts) {
+    $('fmore').title = names.join('\n') + '\n\nClick for the Rounds tab, where Split them undoes the join.';
+    $('fmore').onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
+  }
   $('score').hidden = false; $('legend').hidden = false; $('heatbar').hidden = false; $('rclock').hidden = false;
   $('tnA').textContent = M.tnames[0]; $('tnB').textContent = M.tnames[1];
   heat = null; $('hmMode').value = 'off'; heatControls();
@@ -6464,16 +6501,16 @@ function afterOverview(ok, quiet) {
 // text names that folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder.
 const COPY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
 const TICK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
-function fileNameCopy(nameEl, b, name) {
-  const f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
+function fileNameCopy(nameEl, b, names, tip) {
+  const name = names[0], f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
   const dir = rel.split('/').slice(0, -1).join(hlOS() === 'win' ? '\\' : '/');
   nameEl.title = name + (dir ? `\nIn ${dir}` : '');
-  const text = /\.dem$/i.test(name) ? name : name + '.dem';
+  const text = names.map((n) => (/\.dem$/i.test(n) ? n : n + '.dem')).join('\n');
   b.onclick = () => {
     const done = (ok) => {
       b.innerHTML = ok ? TICK_SVG : COPY_SVG; b.classList.toggle('ok', ok); b.classList.toggle('bad', !ok);
-      b.title = ok ? 'Copied' : "Couldn't copy the file name"; b.setAttribute('aria-label', b.title);
-      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = 'Copy the file name'; b.setAttribute('aria-label', b.title); }, 1500);
+      b.title = ok ? 'Copied' : `Couldn't copy the file name${names.length > 1 ? 's' : ''}`; b.setAttribute('aria-label', b.title);
+      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = tip; b.setAttribute('aria-label', tip); }, 1500);
     };
     try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   };
@@ -6507,6 +6544,9 @@ function closeDemo() {
   applyOffers();
 }
 function showLoad(v) {
+  // the start screen gives up the focus when it goes (Enter in the search, 0.28.10, left it in the hidden box, where every
+  // key of the viewer's went)
+  if (!v && $('load').contains(document.activeElement)) document.activeElement.blur();
   $('load').hidden = !v;
   // only the start steps while it's up (UI review, item 1); the side panel and the bottom bar come back with a demo, so
   // the canvases take their new sizes at once, before onDemo draws the timeline into them
@@ -6698,7 +6738,7 @@ const killState = (k) => (k === pickedKill ? ' pick' : Math.abs(k.t - T) < 2 ? '
 // press and a release on the same row, so a row replaced in between lost the click: it took two or three
 // tries (Sujan, 14 Oct 2026). Now the tint moves in place (paneMarks), and a rebuild that comes while a mouse
 // button is held down on the panel waits until it's released and the click has gone through.
-const PANE = { held: false, later: false, keep: false };
+const PANE = { held: false, later: false, keep: false, rowAt: -Infinity };
 $('pane').addEventListener('pointerdown', () => { PANE.held = true; });
 const paneRelease = () => {
   if (!PANE.held) return;
@@ -6716,6 +6756,27 @@ function paneMarks() {
     el.classList.toggle('pick', k === pickedKill); el.classList.toggle('pass', k !== pickedKill && Math.abs(k.t - T) < 2);
   });
 }
+// A click on a row of the Kills or Wallbangs list keeps that row where it was under the mouse while the list is drawn again:
+// the kill picked before closes its details above it, and the list moved up under the mouse, so the next click hit the
+// clicked kill's own details (Sujan, 2 Dec 2026, the quality-of-life review's item 2). Near the list's top it can't scroll far
+// enough up, and the row still moves; there a double-click's second press, landing on the next row or a hit line of the
+// details, is ignored (dblAfterRow), so it doesn't watch another kill or pause the demo at that bullet.
+const dblAfterRow = (e) => e.detail > 1 && performance.now() - PANE.rowAt < 500;
+function keepRowPlace(el, sel, redraw) {
+  const P = $('pane'), top0 = el.getBoundingClientRect().top;
+  PANE.rowAt = performance.now();
+  redraw();
+  const row = P.querySelector(sel);
+  if (row) P.scrollTop += row.getBoundingClientRect().top - top0;
+}
+// The Rounds list is left where it is while the mouse is over it and for 10 s after it was scrolled by hand: at each new round,
+// and at each jump, it went back to the round playing (Sujan, 2 Dec 2026, the quality-of-life review's item 6). By hand: the
+// wheel, a touchpad, a press on its scroll bar (on the list itself, not a row), or a scrolling key with the list focused.
+const PANE_HAND = { at: -Infinity };
+for (const t of ['wheel', 'touchmove']) $('pane').addEventListener(t, () => { PANE_HAND.at = performance.now(); }, { passive: true });
+$('pane').addEventListener('pointerdown', (e) => { if (e.target === $('pane')) PANE_HAND.at = performance.now(); });
+$('pane').addEventListener('keydown', (e) => { if (/^(PageUp|PageDown|Home|End)$/.test(e.key)) PANE_HAND.at = performance.now(); });
+const roundsListHeld = () => $('pane').matches(':hover') || performance.now() - PANE_HAND.at < 10000;
 function renderPane() {
   if (!D) return;
   if (PANE.held) { PANE.later = true; return; }
@@ -6861,17 +6922,21 @@ function renderPane() {
       try { navigator.clipboard.writeText(wbCopyText()).then(ok, () => { b.textContent = 'Copy failed'; }); } catch { b.textContent = 'Copy failed'; }
     };
     if ($('wbSel')) $('wbSel').onchange = (e) => { wbFilter = e.target.value; renderPane(); };
-    p.querySelectorAll('[data-hb]').forEach((el) => el.onclick = () => {
+    p.querySelectorAll('[data-hb]').forEach((el) => el.onclick = (e) => {
+      if (dblAfterRow(e)) return;
       const b = M.bursts[+el.dataset.hb]; if (!b) return;
       pickedBurst = b; pickedKill = null; selected = b.main;
-      seek(b.start - 3); playing = true; setPlayIcon();
-      if (viewMode !== '2d') setCam('eyes', true);
-      renderPane();
+      keepRowPlace(el, `[data-hb="${el.dataset.hb}"]`, () => {
+        seek(b.start - 3); playing = true; setPlayIcon();
+        if (viewMode !== '2d') setCam('eyes', true);
+        renderPane();
+      });
     });
-    p.querySelectorAll('[data-wb]').forEach((el) => el.onclick = () => {
+    p.querySelectorAll('[data-wb]').forEach((el) => el.onclick = (e) => {
+      if (dblAfterRow(e)) return;
       const k = D.kills[+el.dataset.ki];
       wbFocus = k; pickedKill = k; pickedBurst = null;
-      watchKill(k, 3); renderPane();
+      keepRowPlace(el, `[data-wb][data-ki="${el.dataset.ki}"]`, () => { watchKill(k, 3); renderPane(); });
     });
   } else {
     const buckets = [['all', 'Total'], ['t', 'T side'], ['ct', 'CT side']].concat(M.hasOT ? [['ot', 'Overtime']] : []);
@@ -6899,7 +6964,8 @@ function renderPane() {
     p.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { statBucket = b.dataset.b; renderPane(); });
   }
   p.querySelectorAll('[data-t]').forEach((el) => el.onclick = () => { seek(+el.dataset.t); });
-  p.querySelectorAll('[data-kill]').forEach((el) => el.onclick = () => {
+  p.querySelectorAll('[data-kill]').forEach((el) => el.onclick = (e) => {
+    if (dblAfterRow(e)) return;
     // by the kill's place in the list, not its time: kills in the same snapshot share a time, and the first of them
     // was picked (FX vs Lions, Nuke, DreamHack Winter 2010, R20 C4 0:05: NEO's wallbang showed KUB3N's view; Sujan,
     // 24 Oct 2026). The Wallbangs list only looked right because one of them was a wallbang.
@@ -6910,10 +6976,11 @@ function renderPane() {
     // where it is, even when the kill is in another round (Sujan, 11 Nov 2026; up to 0.26.29 the round change it caused
     // threw POV mode's list back to its top)
     PANE.keep = tab === 'kills';
-    try { watchKill(k, 4); renderPane(); } finally { PANE.keep = false; }
+    try { keepRowPlace(el, `[data-kill][data-ki="${el.dataset.ki}"]`, () => { watchKill(k, 4); renderPane(); }); } finally { PANE.keep = false; }
   });
   p.querySelectorAll('details.kpre').forEach((d) => d.ontoggle = () => { KD_EARLY = d.open ? +d.closest('.kdet').dataset.kd : null; });
-  p.querySelectorAll('[data-bt]').forEach((el) => el.onclick = () => {
+  p.querySelectorAll('[data-bt]').forEach((el) => el.onclick = (e) => {
+    if (dblAfterRow(e)) return;
     const k = D.kills[+el.closest('.kdet').dataset.kd]; if (!k) return;
     selected = k.killer; playing = false; setPlayIcon();
     // just past it, so its damage number and the kill feed show; in 3D a further LAG3 (0.1 s), since the 3D view draws the
@@ -6936,13 +7003,16 @@ for (const [id, i] of [['tnA', 0], ['tnB', 1]]) {
   $(id).onclick = () => {
     const el = $(id);
     el.contentEditable = 'true'; el.focus();
-    const range = document.createRange(); range.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+    // the caret after the name, nothing selected, so a key pressed for playback adds a letter where it replaced the whole
+    // name (Sujan, 2 Dec 2026, the quality-of-life review's item 10: a click on Natus Vincere, then X, saved "x")
+    const range = document.createRange(); range.selectNodeContents(el); range.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
     const done = () => { el.contentEditable = 'false'; const v = el.textContent.trim().slice(0, 30); if (v) M.tnames[i] = v; el.textContent = M.tnames[i]; ls.set('names:' + demoKey(), M.tnames); renderPane(); };
     el.onblur = done;
     el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } e.stopPropagation(); };
   };
-  // a click outside keeps the name typed and does nothing else; Escape keeps the name it had (popups.js, Sujan, 1 Dec 2026)
-  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: (how) => { if (how === 'esc') $(id).textContent = M.tnames[i]; $(id).blur(); } });
+  // a click outside does nothing else (popups.js, Sujan, 1 Dec 2026) and, as Escape, keeps the name it had; Enter or Tab saves
+  // (Sujan, 2 Dec 2026, the quality-of-life review's item 10; up to 0.28.9 a click outside saved what was typed)
+  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: () => { $(id).textContent = M.tnames[i]; $(id).blur(); } });
 }
 
 // ---------------- playback ----------------
@@ -6954,7 +7024,14 @@ function pillClock(r) {
 }
 function seek(t) { T = Math.max(D.start, Math.min(D.end, t)); updateHud(true); }
 function setPlayIcon() { $('playIcon').innerHTML = playing ? '<path d="M3 2h4v12H3zM9 2h4v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; }
-function togglePlay() { if (!D) return; closeSummary(); if (T >= D.end - 0.05) T = D.start; playing = !playing; setPlayIcon(); }
+// at the end, play starts again from the first round in the Rounds list (Sujan, 2 Dec 2026, the quality-of-life review's item
+// 12; from the file's start up to 0.28.9, which is the warmup: 17 minutes before the first live round on Na`Vi vs SK, Inferno)
+function togglePlay() {
+  if (!D) return;
+  closeSummary();
+  if (T >= D.end - 0.05) { const rs = visibleRounds(); seek(rs.length ? rs[0].start : D.start); }
+  playing = !playing; setPlayIcon();
+}
 $('bPlay').onclick = togglePlay;
 $('bBack').onclick = () => D && seek(T - 5);
 $('bFwd').onclick = () => D && seek(T + 5);
@@ -7215,7 +7292,7 @@ function updateHud(force) {
     lastRound = r; lastPaneT = T; lastAliveKey = aliveKey; renderPane();
     if (changed && scope === 'round') drawTimeline();
     if (changed && heat && $('hmScope').value === 'round') heat = null;
-    if (changed || force) { const cur = $('pane').querySelector('.row.cur'); if (cur && tab === 'rounds') cur.scrollIntoView({ block: 'nearest' }); }
+    if ((changed || force) && tab === 'rounds' && !roundsListHeld()) { const cur = $('pane').querySelector('.row.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' }); }
     // a new round on the Kills tab, which lists the whole match by round (POV mode since 0.26.29, HLTV demos since the UI
     // review, item 6): the new round's heading comes to the top; the list stays where it is for a round with no heading
     // (in POV mode, no kill or death of his yet) and after a click on a row (Sujan, 11 Nov 2026)
@@ -12078,10 +12155,13 @@ function setTheatre(on) {
   // the first time in each: full screen names itself and how to leave it, since T doesn't (Sujan, 23 Oct 2026:
   // choosing Full screen first showed the Theatre mode note)
   const fs = !!document.fullscreenElement, key = fs ? 'hintFs' : 'hint';
-  if (theatreActive() && !TH[key]) { TH[key] = true; toast(fs ? 'Full screen. Move the mouse to the top, right or bottom edge for the controls. F or Esc leaves it.' : 'Theatre mode. Move the mouse to the top, right or bottom edge for the controls. T leaves it.', 4500); }
+  if (theatreActive() && !TH[key]) { TH[key] = true; TH.note = { fs, text: fs ? 'Full screen. Move the mouse to the top, right or bottom edge for the controls. F or Esc leaves it.' : 'Theatre mode. Move the mouse to the top, right or bottom edge for the controls. T leaves it.' }; toast(TH.note.text, 4500); }
 }
 function applyTheatre() {
   const app = $('app'), act = theatreActive();
+  // the note naming the mode goes when the mode ends, where it stayed up for the rest of its 9 s saying "T leaves it" (Sujan,
+  // 2 Dec 2026, the quality-of-life review's item 13)
+  if (TH.note && (TH.note.fs ? !document.fullscreenElement : !act)) { const t = $('toast'); if (t && !t.hidden && t.textContent === TH.note.text) t.hidden = true; TH.note = null; }
   const was = app.classList.contains('theatre');
   app.classList.toggle('theatre', act);
   if (!act) { app.classList.remove('show-t', 'show-r', 'show-b', 'idle'); for (const k in TH.timers) clearTimeout(TH.timers[k]); clearTimeout(TH.idle); }
@@ -12500,7 +12580,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.9`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.10`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

@@ -14,10 +14,13 @@ function setTheatre(on) {
   // the first time in each: full screen names itself and how to leave it, since T doesn't (Sujan, 23 Oct 2026:
   // choosing Full screen first showed the Theatre mode note)
   const fs = !!document.fullscreenElement, key = fs ? 'hintFs' : 'hint';
-  if (theatreActive() && !TH[key]) { TH[key] = true; toast(fs ? 'Full screen. Move the mouse to the top, right or bottom edge for the controls. F or Esc leaves it.' : 'Theatre mode. Move the mouse to the top, right or bottom edge for the controls. T leaves it.', 4500); }
+  if (theatreActive() && !TH[key]) { TH[key] = true; TH.note = { fs, text: fs ? 'Full screen. Move the mouse to the top, right or bottom edge for the controls. F or Esc leaves it.' : 'Theatre mode. Move the mouse to the top, right or bottom edge for the controls. T leaves it.' }; toast(TH.note.text, 4500); }
 }
 function applyTheatre() {
   const app = $('app'), act = theatreActive();
+  // the note naming the mode goes when the mode ends, where it stayed up for the rest of its 9 s saying "T leaves it" (Sujan,
+  // 2 Dec 2026, the quality-of-life review's item 13)
+  if (TH.note && (TH.note.fs ? !document.fullscreenElement : !act)) { const t = $('toast'); if (t && !t.hidden && t.textContent === TH.note.text) t.hidden = true; TH.note = null; }
   const was = app.classList.contains('theatre');
   app.classList.toggle('theatre', act);
   if (!act) { app.classList.remove('show-t', 'show-r', 'show-b', 'idle'); for (const k in TH.timers) clearTimeout(TH.timers[k]); clearTimeout(TH.idle); }
