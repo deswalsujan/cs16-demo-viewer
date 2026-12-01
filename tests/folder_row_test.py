@@ -179,7 +179,8 @@ with sync_playwright() as p:
     # what 0.26.10 and earlier kept in the browser: deleted on the next visit
     pg.evaluate("""() => new Promise((res) => { const o = indexedDB.open('wallbang-viewer', 1); o.onsuccess = () => { const t = o.result.transaction('overviews', 'readwrite'), s = t.objectStore('overviews');
       s.put({ name: 'Half-Life', files: { 'cstrike/a.dem': [1, 1] } }, 'hl:snap'); s.put(true, 'hl:input'); s.put('handle', 'hl:handle'); t.oncomplete = res; }; })""")
-    pg.click('#bClear'); pg.wait_for_timeout(300); pg.click('#bClear'); pg.wait_for_timeout(700)
+    # the second click after 0.6 s: one within about 0.5 s is a double-click and deletes nothing (0.28.9, Sujan, 2 Dec 2026)
+    pg.click('#bClear'); pg.wait_for_timeout(600); pg.click('#bClear'); pg.wait_for_timeout(700)
     r = row(pg)
     check('B10 Clear saved files: back to the first visit at once, without a reload; no Remove access note', r['title'] == 'Choose your Half-Life folder' and r['demos'] == 0
           and r['demo_off'] and not r['done'] and 'saved files are deleted' in r['msg'] and 'Remove access' not in r['msg'], r); shot(pg, 'b10_cleared')

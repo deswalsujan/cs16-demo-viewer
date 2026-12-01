@@ -3,7 +3,8 @@
 1. While a menu or pop-up is open (View settings, the speeds, Help, a team name being renamed, a select's list: the Wallbangs
    tab's filter, and Interface size inside View settings), a click or right-click anywhere outside it only closes it: on the 3D view
    it doesn't go to the next or previous player, on the 2D view it doesn't let go of the followed player, on the side panel
-   it doesn't seek. Escape closes it too. The click after that works as usual. The load card, whose backdrop covers the view,
+   it doesn't seek. Escape closes it too. The click after that works as usual (on the 2D view a right-click does nothing since
+   0.28.9). The load card, whose backdrop covers the view,
    closes on a click there and the view doesn't get it.
 2. The copy icon right after the file name: a real click copies the name with .dem (read back from the clipboard), the icon is
    a tick for about 1.5 s and then the copy icon again; the name is plain text, never replaced, its hover text names the
@@ -109,11 +110,13 @@ try:
                     same = V('selected') == sel and abs(V('T') - t0) < 1e-6 and V('speed') == spd
                     check(f'{mode}, {name} open, {button} click on the view: only closes it (player, time and speed kept)', closed and same,
                           f"closed {closed}, selected {V('selected')} vs {sel}{extra}")
-                    # the next click is an ordinary one
+                    # the next click is an ordinary one; on the 2D map only the left button acts, a right-click does nothing
+                    # (Sujan, 2 Dec 2026, the quality-of-life review's item 5)
                     pg.mouse.click(*pt, button=button); pg.wait_for_timeout(200)
                     after = V('selected')
-                    want = (after is not None and after != sel) if mode == '3d' else after is None
-                    check(f'{mode}, {name}: the {button} click after it works ({"next or previous player" if mode == "3d" else "lets go of the player"})', want, f'selected {after} vs {sel}')
+                    want = (after is not None and after != sel) if mode == '3d' else (after is None if button == 'left' else after == sel)
+                    what = 'next or previous player' if mode == '3d' else 'lets go of the player' if button == 'left' else 'does nothing, the player kept'
+                    check(f'{mode}, {name}: the {button} click after it works ({what})', want, f'selected {after} vs {sel}')
             V("tab = 'rounds'; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'rounds')); renderPane(); 0")
         # Escape closes each one; a rename is undone
         V("setView('3d'); 0"); pg.wait_for_timeout(300)

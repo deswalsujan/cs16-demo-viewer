@@ -824,7 +824,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
             <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Move (free camera)</dd>
             <dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Down or up</dd>
             <dt><kbd>Shift</kbd></dt><dd>Move faster</dd>
-            <dt>Mouse wheel</dt><dd>Fly forward or back</dd></dl>
+            <dt>Mouse wheel</dt><dd>Fly forward or back (free camera)</dd></dl>
           </section>
           <section><h3>Radar (2D)</h3>
             <dl><dt>Drag</dt><dd>Move the map</dd>
@@ -862,7 +862,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.8. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.9. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -975,7 +975,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.8 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.9 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -2704,6 +2704,14 @@ function weaponShort(m) { if (!m) return ''; const x = /p_(\w+)\.mdl/.exec(m); r
 // ↑ and ↓ did nothing after using one; the volume slider moved instead)
 const typingIn = (el) => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color|file)$/i.test(el.type)));
 const formControl = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT');
+// A key held with Cmd or Ctrl, or with Alt on Windows and Linux, is the browser's or the system's shortcut, never the
+// viewer's (Sujan, 2 Dec 2026, the quality-of-life review's item 4: Cmd+1 to 9 followed a player before the browser switched
+// tab, Cmd+F went full screen, Cmd+Z went back a round). AltGr, which Windows reports as Ctrl+Alt, and Option on a Mac type
+// characters such as [ and ] on many keyboards, so a key typed with them still counts.
+const browserKey = (e) => {
+  if (e.getModifierState && e.getModifierState('AltGraph')) return false;
+  return e.metaKey || e.ctrlKey || (e.altKey && hlOS() !== 'mac');
+};
 // A file picked from the folder that can't be read any more: it was deleted, moved, renamed or
 // changed on disk after the folder was chosen. The browser only lets the page read the files as they
 // were at that moment, so the fix is to choose the folder again.
@@ -3009,7 +3017,9 @@ function renderDemoList() {
     }
     b.innerHTML = `<em>${words.length ? mark(f.name) : esc(f.name)}</em>` + (dd && dd.named ? `<span class="ndate">${date}</span>` : `<span class="fdate" title="The file's date: its name has no recording time">${date}</span>`);
     b.title = `${f.name} · ${(f.size / 1048576).toFixed(0)} MB`;
-    b.onclick = () => loadDemoFile(f);
+    // a click while this same demo is opening does nothing, so a double-click opens it once (Sujan, 2 Dec 2026, the
+    // quality-of-life review's item 9; it opened twice up to 0.28.8). The progress bar shows while it's read.
+    b.onclick = () => { if (CUR_FILE === f && !$('prog').hidden) return; loadDemoFile(f); };
     el.appendChild(b);
   }
   if (words.length && !shown) el.innerHTML = `<div class="demos-none">No demo names or dates contain ${esc(words.map((w) => '"' + w + '"').join(' and '))}.</div>`;
@@ -3255,7 +3265,7 @@ async function loadDemoFile(f, opts = {}) {
       await onDemo();
     }
   };
-  worker.onerror = (e) => { setMsg('The demo reader crashed: ' + (e.message || 'unknown error'), true); };
+  worker.onerror = (e) => { $('prog').hidden = true; setMsg('The demo reader crashed: ' + (e.message || 'unknown error'), true); };
   worker.postMessage(buf, [buf]);
 }
 
@@ -6979,12 +6989,12 @@ function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classLi
 
 // the shortcuts list works everywhere, including the start screen
 document.addEventListener('keydown', (e) => {
-  if (typingIn(e.target)) return;
+  if (typingIn(e.target) || browserKey(e)) return;
   if (e.key === '?' && (!D || !$('load').hidden)) toggleKeys();
   if (e.key === 'Escape' && !$('keys').hidden) toggleKeys(false);
 });
 document.addEventListener('keydown', (e) => {
-  if (!D || !$('load').hidden || typingIn(e.target)) return;
+  if (!D || !$('load').hidden || typingIn(e.target) || browserKey(e)) return;
   const k = e.key;
   let used = true;
   if (k === ' ') { e.preventDefault(); togglePlay(); }
@@ -7020,6 +7030,14 @@ document.addEventListener('keydown', (e) => {
   if (used && formControl(e.target)) e.preventDefault();
 });
 document.addEventListener('keyup', (e) => { if (e.key === 'Tab') showScoreboard(false); });
+// A button clicked with the mouse gives up the focus once its click is done, so Enter doesn't press it again: Enter after
+// **Next round** went a round further, after **Names** flipped the names back (Sujan, 2 Dec 2026, the quality-of-life review's
+// item 11). A button pressed from the keyboard (detail 0) keeps it, and so does a click that moved the focus on itself.
+// Caught on the way down and done after the click's own handlers, since some stop it (the speed button).
+document.addEventListener('click', (e) => {
+  const b = e.detail > 0 && e.target.closest && e.target.closest('button');
+  if (b) setTimeout(() => { if (document.activeElement === b) b.blur(); });
+}, true);
 window.addEventListener('blur', () => showScoreboard(false));
 function toggleKeys(v) { $('keys').hidden = v != null ? !v : !$('keys').hidden; }
 $('bKeys').onclick = () => toggleKeys();
@@ -7245,7 +7263,11 @@ function toScreen(x, y) { const [px, py] = w2i(x, y); return tx(px, py); }
 
 // pan and zoom
 let drag = null;
-cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+// the left button only: a right-click or a middle click on the map does nothing, the browser's own menu included (Sujan,
+// 2 Dec 2026, the quality-of-life review's item 5; up to 0.28.8 a right-click followed the player under it, or let go, with
+// the browser's menu on top)
+cv.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; view.x = drag.vx + dx; view.y = drag.vy + dy; });
 cv.addEventListener('pointerup', (e) => { cv.classList.remove('drag'); if (drag && !drag.moved) pickPlayer(e); drag = null; });
 cv.addEventListener('wheel', (e) => {
@@ -7710,14 +7732,30 @@ function drawPlayhead() {
 }
 let tlDrag = false;
 const tlTime = (e) => { const r = tlc.getBoundingClientRect(); const [a, b] = tlRange(); return a + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (b - a); };
-// the kill mark nearest the mouse within 6 px (at 100% Interface size), as the tooltip finds it
-function tlKillAt(e) {
+// the kill mark nearest the mouse within 6 px (at 100% Interface size), as the tooltip finds it. onMark: only a kill whose
+// mark is under the mouse, as drawTimelineInto draws it: its 2 px line from its top down, or a listed wallbang's diamond
+// (Sujan, 2 Dec 2026: in Match a click watches a kill only on the mark itself, since 68% of the Match timeline was within
+// 6 px of a mark and most clicks to seek watched a kill; Round keeps 6 px, the tooltip 6 px in both)
+function tlKillAt(e, onMark) {
   const r = tlc.getBoundingClientRect(); const [a, b] = tlRange();
-  let best = null, bd = 6 * UI;
+  const W = r.width / UI, mx = (e.clientX - r.left) / UI, my = (e.clientY - r.top) / UI; // in the strip's own units
+  let best = null, bd = 6;
   const liveSet = new Set(visibleRounds().map((x) => x.n));
-  for (const k of D.kills) { if (!liveSet.has(k.round)) continue; const x = (k.t - a) / (b - a) * r.width; const d = Math.abs(x - (e.clientX - r.left)); if (d < bd) { bd = d; best = k; } }
+  const wbs = onMark && M.wbs ? new Set(M.wbs) : null;
+  for (const k of D.kills) {
+    if (!liveSet.has(k.round)) continue;
+    const x = (k.t - a) / (b - a) * W, d = Math.abs(x - mx);
+    if (onMark) {
+      const lx = Math.round(x) - 1, top = k.hs ? 16 : 22;
+      const onLine = mx >= lx && mx <= lx + 2 && my >= top, onDiamond = wbs && wbs.has(k) && Math.abs(mx - x) + Math.abs(my - 16) <= 4;
+      if (!onLine && !onDiamond) continue;
+    }
+    if (d < bd) { bd = d; best = k; }
+  }
   return best;
 }
+// a click on the timeline: on a kill (by tlKillAt's rule for the range shown) it watches that kill
+const tlClickKill = (e) => tlKillAt(e, scope !== 'round');
 // A click on a kill mark does what a click on that kill in the Kills tab does: a few seconds before it, the killer followed
 // in Eyes (the victim when there's no player killer), playing, the kill marked; and the side panel goes to the Kills tab,
 // that kill's row and its details in view. In POV mode it only jumps a few seconds before the kill and plays: there's no
@@ -7734,13 +7772,16 @@ function tlWatch(k) {
   if (row) row.scrollIntoView({ block: 'nearest' });
 }
 let tlPress = null;
+// the left button only: a right-click or a middle click on the timeline does nothing, the browser's own menu included
+// (Sujan, 2 Dec 2026, the quality-of-life review's item 5; up to 0.28.8 a right-click acted as a click, with the menu on top)
 tl.addEventListener('pointerdown', (e) => {
-  if (!D) return;
+  if (!D || e.button !== 0) return;
   tl.setPointerCapture(e.pointerId);
-  const k = tlKillAt(e);
+  const k = tlClickKill(e);
   if (k) { tlPress = { x: e.clientX, k }; return; }
   tlPress = null; tlDrag = true; seek(tlTime(e));
 });
+tl.addEventListener('contextmenu', (e) => e.preventDefault());
 tl.addEventListener('pointermove', (e) => {
   if (!D) return;
   const t = tlTime(e);
@@ -7841,9 +7882,11 @@ function init3() {
     if (!moved && cam3.mode !== 'free' && D) nextPlayer(e.button === 2 ? -1 : 1);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // the wheel flies the free camera only: in Player's eyes and Behind player it does nothing, since a brush of two fingers on
+  // a touchpad, even sideways, left the player for the free camera (Sujan, 2 Dec 2026, the quality-of-life review's item 1)
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (cam3.mode !== 'free') { setCam('free', false, true); }
+    if (cam3.mode !== 'free') return;
     const f = fwd(cam3.yaw, cam3.pitch); const d = -e.deltaY * 1.5;
     cam3.pos[0] += f[0] * d; cam3.pos[1] += f[1] * d; cam3.pos[2] += f[2] * d;
   }, { passive: false });
@@ -8296,7 +8339,7 @@ $('bNextP').onclick = () => { nextPlayer(1); if (cam3.mode === 'free') setCam('e
 $('bPrevP').onclick = () => { nextPlayer(-1); if (cam3.mode === 'free') setCam('eyes'); };
 const k3 = cam3.keys;
 document.addEventListener('keydown', (e) => {
-  if (viewMode === '2d' || !D || !$('load').hidden || typingIn(e.target)) return;
+  if (viewMode === '2d' || !D || !$('load').hidden || typingIn(e.target) || browserKey(e)) return;
   const k = e.key.toLowerCase();
   if (POV.on) return;
   if (k.length === 1 && 'wasdqe'.includes(k)) { k3[k] = true; if (cam3.mode !== 'free') { setCam('free', false, true); } if (formControl(e.target)) e.preventDefault(); }
@@ -12457,7 +12500,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.8`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.9`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);
@@ -12486,11 +12529,15 @@ $('bDebug').onclick = () => {
 async function savedSize() {
   try { const e = navigator.storage && await navigator.storage.estimate(); return e && e.usage ? e.usage : null; } catch (e) { return null; }
 }
-let clearArmed = null;
+let clearArmed = null, clearArmedAt = 0;
 const CLEAR_NAME = 'Delete saved files';
 $('bClear').onclick = async () => {
   const b = $('bClear');
+  // the second click counts only after about 0.5 s, so a double-click arms it and deletes nothing (Sujan, 2 Dec 2026, the
+  // quality-of-life review; up to 0.28.8 a double-click deleted at once)
+  if (clearArmed && performance.now() - clearArmedAt < 500) return;
   if (!clearArmed) {
+    clearArmedAt = performance.now();
     const sz = await savedSize();
     // the name says what it does (UI review, item 12, 17 Nov 2026; Clear saved files up to then; not "forget folder", since the
     // viewer asks for the folder on every visit anyway, Sujan, 17 Nov 2026); the second click states the size

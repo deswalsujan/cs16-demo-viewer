@@ -42,12 +42,12 @@ function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classLi
 
 // the shortcuts list works everywhere, including the start screen
 document.addEventListener('keydown', (e) => {
-  if (typingIn(e.target)) return;
+  if (typingIn(e.target) || browserKey(e)) return;
   if (e.key === '?' && (!D || !$('load').hidden)) toggleKeys();
   if (e.key === 'Escape' && !$('keys').hidden) toggleKeys(false);
 });
 document.addEventListener('keydown', (e) => {
-  if (!D || !$('load').hidden || typingIn(e.target)) return;
+  if (!D || !$('load').hidden || typingIn(e.target) || browserKey(e)) return;
   const k = e.key;
   let used = true;
   if (k === ' ') { e.preventDefault(); togglePlay(); }
@@ -83,6 +83,14 @@ document.addEventListener('keydown', (e) => {
   if (used && formControl(e.target)) e.preventDefault();
 });
 document.addEventListener('keyup', (e) => { if (e.key === 'Tab') showScoreboard(false); });
+// A button clicked with the mouse gives up the focus once its click is done, so Enter doesn't press it again: Enter after
+// **Next round** went a round further, after **Names** flipped the names back (Sujan, 2 Dec 2026, the quality-of-life review's
+// item 11). A button pressed from the keyboard (detail 0) keeps it, and so does a click that moved the focus on itself.
+// Caught on the way down and done after the click's own handlers, since some stop it (the speed button).
+document.addEventListener('click', (e) => {
+  const b = e.detail > 0 && e.target.closest && e.target.closest('button');
+  if (b) setTimeout(() => { if (document.activeElement === b) b.blur(); });
+}, true);
 window.addEventListener('blur', () => showScoreboard(false));
 function toggleKeys(v) { $('keys').hidden = v != null ? !v : !$('keys').hidden; }
 $('bKeys').onclick = () => toggleKeys();

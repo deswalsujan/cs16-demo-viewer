@@ -69,9 +69,11 @@ function init3() {
     if (!moved && cam3.mode !== 'free' && D) nextPlayer(e.button === 2 ? -1 : 1);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // the wheel flies the free camera only: in Player's eyes and Behind player it does nothing, since a brush of two fingers on
+  // a touchpad, even sideways, left the player for the free camera (Sujan, 2 Dec 2026, the quality-of-life review's item 1)
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (cam3.mode !== 'free') { setCam('free', false, true); }
+    if (cam3.mode !== 'free') return;
     const f = fwd(cam3.yaw, cam3.pitch); const d = -e.deltaY * 1.5;
     cam3.pos[0] += f[0] * d; cam3.pos[1] += f[1] * d; cam3.pos[2] += f[2] * d;
   }, { passive: false });
@@ -524,7 +526,7 @@ $('bNextP').onclick = () => { nextPlayer(1); if (cam3.mode === 'free') setCam('e
 $('bPrevP').onclick = () => { nextPlayer(-1); if (cam3.mode === 'free') setCam('eyes'); };
 const k3 = cam3.keys;
 document.addEventListener('keydown', (e) => {
-  if (viewMode === '2d' || !D || !$('load').hidden || typingIn(e.target)) return;
+  if (viewMode === '2d' || !D || !$('load').hidden || typingIn(e.target) || browserKey(e)) return;
   const k = e.key.toLowerCase();
   if (POV.on) return;
   if (k.length === 1 && 'wasdqe'.includes(k)) { k3[k] = true; if (cam3.mode !== 'free') { setCam('free', false, true); } if (formControl(e.target)) e.preventDefault(); }

@@ -58,7 +58,7 @@ async function loadDemoFile(f, opts = {}) {
       await onDemo();
     }
   };
-  worker.onerror = (e) => { setMsg('The demo reader crashed: ' + (e.message || 'unknown error'), true); };
+  worker.onerror = (e) => { $('prog').hidden = true; setMsg('The demo reader crashed: ' + (e.message || 'unknown error'), true); };
   worker.postMessage(buf, [buf]);
 }
 

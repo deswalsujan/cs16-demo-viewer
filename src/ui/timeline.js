@@ -76,14 +76,30 @@ function drawPlayhead() {
 }
 let tlDrag = false;
 const tlTime = (e) => { const r = tlc.getBoundingClientRect(); const [a, b] = tlRange(); return a + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (b - a); };
-// the kill mark nearest the mouse within 6 px (at 100% Interface size), as the tooltip finds it
-function tlKillAt(e) {
+// the kill mark nearest the mouse within 6 px (at 100% Interface size), as the tooltip finds it. onMark: only a kill whose
+// mark is under the mouse, as drawTimelineInto draws it: its 2 px line from its top down, or a listed wallbang's diamond
+// (Sujan, 2 Dec 2026: in Match a click watches a kill only on the mark itself, since 68% of the Match timeline was within
+// 6 px of a mark and most clicks to seek watched a kill; Round keeps 6 px, the tooltip 6 px in both)
+function tlKillAt(e, onMark) {
   const r = tlc.getBoundingClientRect(); const [a, b] = tlRange();
-  let best = null, bd = 6 * UI;
+  const W = r.width / UI, mx = (e.clientX - r.left) / UI, my = (e.clientY - r.top) / UI; // in the strip's own units
+  let best = null, bd = 6;
   const liveSet = new Set(visibleRounds().map((x) => x.n));
-  for (const k of D.kills) { if (!liveSet.has(k.round)) continue; const x = (k.t - a) / (b - a) * r.width; const d = Math.abs(x - (e.clientX - r.left)); if (d < bd) { bd = d; best = k; } }
+  const wbs = onMark && M.wbs ? new Set(M.wbs) : null;
+  for (const k of D.kills) {
+    if (!liveSet.has(k.round)) continue;
+    const x = (k.t - a) / (b - a) * W, d = Math.abs(x - mx);
+    if (onMark) {
+      const lx = Math.round(x) - 1, top = k.hs ? 16 : 22;
+      const onLine = mx >= lx && mx <= lx + 2 && my >= top, onDiamond = wbs && wbs.has(k) && Math.abs(mx - x) + Math.abs(my - 16) <= 4;
+      if (!onLine && !onDiamond) continue;
+    }
+    if (d < bd) { bd = d; best = k; }
+  }
   return best;
 }
+// a click on the timeline: on a kill (by tlKillAt's rule for the range shown) it watches that kill
+const tlClickKill = (e) => tlKillAt(e, scope !== 'round');
 // A click on a kill mark does what a click on that kill in the Kills tab does: a few seconds before it, the killer followed
 // in Eyes (the victim when there's no player killer), playing, the kill marked; and the side panel goes to the Kills tab,
 // that kill's row and its details in view. In POV mode it only jumps a few seconds before the kill and plays: there's no
@@ -100,13 +116,16 @@ function tlWatch(k) {
   if (row) row.scrollIntoView({ block: 'nearest' });
 }
 let tlPress = null;
+// the left button only: a right-click or a middle click on the timeline does nothing, the browser's own menu included
+// (Sujan, 2 Dec 2026, the quality-of-life review's item 5; up to 0.28.8 a right-click acted as a click, with the menu on top)
 tl.addEventListener('pointerdown', (e) => {
-  if (!D) return;
+  if (!D || e.button !== 0) return;
   tl.setPointerCapture(e.pointerId);
-  const k = tlKillAt(e);
+  const k = tlClickKill(e);
   if (k) { tlPress = { x: e.clientX, k }; return; }
   tlPress = null; tlDrag = true; seek(tlTime(e));
 });
+tl.addEventListener('contextmenu', (e) => e.preventDefault());
 tl.addEventListener('pointermove', (e) => {
   if (!D) return;
   const t = tlTime(e);
