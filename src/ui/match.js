@@ -60,7 +60,8 @@ function retimeKills() {
   const between = (a, i, f) => {
     const p = i * S, q = p + S;
     if (!a || isNaN(a[p])) return null;
-    if (f <= 0 || q >= a.length || isNaN(a[q]) || a[q + 5] !== a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
+    // the same side, alive or dead: the victim shows dead in the snapshot after his death when it brings the kill message
+    if (f <= 0 || q >= a.length || isNaN(a[q]) || Math.abs(a[q + 5]) !== Math.abs(a[p + 5]) || !a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
     const same = a[q + 7] === a[p + 7];
     return { pos: [a[p] + (a[q] - a[p]) * f, a[p + 1] + (a[q + 1] - a[p + 1]) * f, same ? a[p + 2] + (a[q + 2] - a[p + 2]) * f : a[p + 2]], ang: [lerpAng(a[p + 4], a[q + 4], f), lerpAng(a[p + 3], a[q + 3], f)], duck: a[p + 7] };
   };
@@ -89,12 +90,19 @@ function retimeKills() {
     if (row < 0) continue;
     const t1 = DS[row], seq = DS[row + 2], fr = DS[row + 3], gap = DS[row + 4], tp = DS[row + 5];
     const rate = 256 * 30 / (DEATH_FRAMES[seq - 101] - 1), ago = fr / rate;
-    if (!(gap > 0) || ago > gap + 1 / rate) continue;
+    // not read: an animation already at its end (frame 255 says only that it started long enough ago), and a step of more
+    // than half a second, which is a skip in the recording, not a skipped snapshot (FX vs eSahara, Dust2, DreamHack Winter
+    // 2010, R10 0:33 and R11 0:57: 6.9 s and 6.6 s)
+    if (!(gap > 0) || gap > 0.5 || fr >= 255 || ago > gap + 1 / rate) continue;
     const late = k.t - t1 > 0.05, skipped = gap > 1.5 * usual && ago > usual / 2;
     if (!late && !skipped) continue;
     const f = Math.max(0, Math.min(1, 1 - ago / gap)), td = tp + (t1 - tp) * f;
     // the samples around the death (in an HLTV demo the two snapshots themselves), and the death's share between them
     const i = idx(td + 1e-4), fi = i + 1 < times.length && times[i + 1] > times[i] ? Math.max(0, Math.min(1, (td - times[i]) / (times[i + 1] - times[i]))) : 0;
+    // and not across a skip the server clock doesn't show: findSkips' test, a player who moved over 60 units faster than
+    // 400 units a second (neo on n0thing, FX vs EG, Train, EM4 finals, R4 1:38: both 1,300 units in a step of 0.19 s)
+    const tooFast = (a) => { const p = i * S, q = p + S; if (!a || q >= a.length || isNaN(a[p]) || isNaN(a[q])) return false; const d = Math.hypot(a[q] - a[p], a[q + 1] - a[p + 1], a[q + 2] - a[p + 2]); return d > 60 && d / Math.max(gap, times[i + 1] - times[i]) > 400; };
+    if (tooFast(D.slots[k.killer]) || tooFast(D.slots[k.victim])) continue;
     const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
     if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
     if (V) { k.vpos = V.pos; k.vduck = V.duck; }

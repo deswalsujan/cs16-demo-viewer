@@ -4735,15 +4735,16 @@ function liveWindows(notes, partStarts) {
 // The real moment of a death from the death animation (0.28.6; Sujan, 1 Dec 2026, item 3, the narrow version): the game
 // starts the death sequence at frame 0 in the server frame of the kill, and its frame value then grows at a fixed rate in
 // server time (D.deathStarts, the reader), so the first snapshot showing it says when he died, between that snapshot and the
-// one before (269 of 270 deaths of fnatic vs Na`Vi, Train, GC Shanghai 2010 fall inside that gap by the server clock). Two
+// one before (on the 92 test demos 20,565 of the 20,890 death starts fall inside that gap by the server clock, to a frame). Two
 // kinds of kill the death sound can't place are moved there, the rest left as above:
-// - the message comes more than 0.05 s after the first snapshot showing the death, with no death sound to move it (53 kills
-//   on the 92 test demos): cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57), whose message trails his
+// - the message comes more than 0.05 s after the first snapshot showing the death, with no death sound to move it (52 kills
+//   on the 92 test demos, all rounds): cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57), whose message trails his
 //   head fall-back by 0.33 s of demo time, 0.6 s of server time;
 // - the death falls inside a snapshot the demo skipped: the server clock's step to the death's snapshot is more than 1.5 of
 //   the demo's usual steps, and the death came more than half a usual step before that snapshot. Edward on f0rest (same
 //   demo, R11 1:16): the server clock moves 0.185 s into the message's snapshot, the demo's 0.103 s, and f0rest died 0.156 s
-//   of server time before it, 15% of the way, in full view; at the snapshot Edward had strafed behind the train car's corner.
+//   of server time before it, 15% of the way, in full view; at the snapshot Edward had strafed behind the train car's corner
+//   (381 kills on the 92 test demos, all rounds, most moved under 0.1 s).
 // Positions and aim are read between the two snapshots at the death's share of the server clock's step (k.tPos), and the
 // kill is shown there (k.t). The rate is the stock player models' (30 fps, DEATH_FRAMES frames, the same in all nine; a
 // model with other death sequences is read as if it had these), the frame value cut to a whole number, so a start up to one
@@ -4775,7 +4776,8 @@ function retimeKills() {
   const between = (a, i, f) => {
     const p = i * S, q = p + S;
     if (!a || isNaN(a[p])) return null;
-    if (f <= 0 || q >= a.length || isNaN(a[q]) || a[q + 5] !== a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
+    // the same side, alive or dead: the victim shows dead in the snapshot after his death when it brings the kill message
+    if (f <= 0 || q >= a.length || isNaN(a[q]) || Math.abs(a[q + 5]) !== Math.abs(a[p + 5]) || !a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
     const same = a[q + 7] === a[p + 7];
     return { pos: [a[p] + (a[q] - a[p]) * f, a[p + 1] + (a[q + 1] - a[p + 1]) * f, same ? a[p + 2] + (a[q + 2] - a[p + 2]) * f : a[p + 2]], ang: [lerpAng(a[p + 4], a[q + 4], f), lerpAng(a[p + 3], a[q + 3], f)], duck: a[p + 7] };
   };
@@ -4804,12 +4806,19 @@ function retimeKills() {
     if (row < 0) continue;
     const t1 = DS[row], seq = DS[row + 2], fr = DS[row + 3], gap = DS[row + 4], tp = DS[row + 5];
     const rate = 256 * 30 / (DEATH_FRAMES[seq - 101] - 1), ago = fr / rate;
-    if (!(gap > 0) || ago > gap + 1 / rate) continue;
+    // not read: an animation already at its end (frame 255 says only that it started long enough ago), and a step of more
+    // than half a second, which is a skip in the recording, not a skipped snapshot (FX vs eSahara, Dust2, DreamHack Winter
+    // 2010, R10 0:33 and R11 0:57: 6.9 s and 6.6 s)
+    if (!(gap > 0) || gap > 0.5 || fr >= 255 || ago > gap + 1 / rate) continue;
     const late = k.t - t1 > 0.05, skipped = gap > 1.5 * usual && ago > usual / 2;
     if (!late && !skipped) continue;
     const f = Math.max(0, Math.min(1, 1 - ago / gap)), td = tp + (t1 - tp) * f;
     // the samples around the death (in an HLTV demo the two snapshots themselves), and the death's share between them
     const i = idx(td + 1e-4), fi = i + 1 < times.length && times[i + 1] > times[i] ? Math.max(0, Math.min(1, (td - times[i]) / (times[i + 1] - times[i]))) : 0;
+    // and not across a skip the server clock doesn't show: findSkips' test, a player who moved over 60 units faster than
+    // 400 units a second (neo on n0thing, FX vs EG, Train, EM4 finals, R4 1:38: both 1,300 units in a step of 0.19 s)
+    const tooFast = (a) => { const p = i * S, q = p + S; if (!a || q >= a.length || isNaN(a[p]) || isNaN(a[q])) return false; const d = Math.hypot(a[q] - a[p], a[q + 1] - a[p + 1], a[q + 2] - a[p + 2]); return d > 60 && d / Math.max(gap, times[i + 1] - times[i]) > 400; };
+    if (tooFast(D.slots[k.killer]) || tooFast(D.slots[k.victim])) continue;
     const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
     if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
     if (V) { k.vpos = V.pos; k.vduck = V.duck; }
