@@ -115,26 +115,27 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
-**Sujan's feedback batch of 1 Dec 2026** (eight items reported, nothing built from the report until Sujan has reviewed it in a claude.ai chat; Claude's report: `tests/logs/feedback-2026-12-01.md`, pictures on `screenshots/feedback-2026-12-01`; his checks in his game: `~/Downloads/cs16-review-2026-12-01.zip`, a and b; `DECISIONS.md`)
+**Sujan's feedback batch of 1 Dec 2026** (eight items reported; reviewed and decided by Sujan, 1 Dec 2026; Claude's report and his answers: `tests/logs/feedback-2026-12-01.md`, pictures on `screenshots/feedback-2026-12-01`; `DECISIONS.md`)
 - Done, in the archive (0.28.4, 1 Dec 2026): **The file name copies on a click**; its by-eye checks are in the **By-eye round**.
-- Reported, no change proposed: 1a, the victim at Burning vs FairFrag R2 0:38 is NTEP (0.27.1 split the three "Player" connections; 0.28.3 is right); 1c, ioRek's flashbangs are in round 1, in the demo and drawn.
-- [ ] **Pistol, SMG and shotgun hits have no shooter** (1b)
-  - Status: reported. Where a demo keeps fire events, `computeHits` never pins a hit from a gun in `ONE_SURFACE`, so kill details, **Damage numbers** and "Earlier:" lose them (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, R2 0:38); 5,329 of 41,710 survived hits on the 88 test demos, all rounds.
-  - Next step: Sujan's review. Fix proposed: a pass of their own, for kill details and **Damage numbers** only; and the "HP lost before this fight" line.
-  - Decided so far: nothing yet.
-- [ ] **Kills judged after the real moment** (2, 3a, 3b, 4, 5)
-  - Status: reported. A death inside a snapshot the demo skipped (Edward on f0rest, fnatic vs Na`Vi, Train, GC Shanghai 2010, R11 1:16: in view); a late message with no death sound (cArn on starix, R29 0:57: a wallbang, judged 0.6 s late); a kill judged a snapshot after the shot (pita on LuRppIS, fnatic vs WinFakt, Mirage, R19 C4 0:15: his head's top in view); the −9's shot taken as the killing shot (Sunde on Go, tyloo vs mTw, Nuke, R5 0:52); the crouch's eye height not modelled (mal on tK, Lunatic-Hai vs wNv, Inferno, 2006, R12 0:55: a wallbang).
-  - Next step: Sujan's review and his check a. Fixes proposed: anchor kills on the death animation; the server's hit mark; both snapshots around the shot; the crouch's eye.
-  - Decided so far: nothing yet.
-- [ ] **Wall damage on the wrong shooter, or from the open** (6, 7)
-  - Status: reported. A shooter who dies in the hit's snapshot isn't a candidate (Zeus on DsN, fnatic vs Na`Vi, Dust2, GC Shanghai 2010, R19 0:42, given to ceh9); the wall cap leaves out armour and range (sadliGENO on NEO, FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48: 75 is a helmet shot in the open).
-  - Next step: Sujan's review and his check b (optional). Fixes proposed: keep a dying shooter's gun; the aim to the server's hit point; a cap with armour and range.
-  - Decided so far: nothing yet.
-- [ ] **The dropped C4 in 3D** (8)
-  - Status: reported. The 3D view never draws a dropped bomb (`models/w_backpack.mdl`); the 2D radar does, from `D.c4drops`.
-  - Next step: Sujan: now, or with **Batch B: map effects**.
-  - Decided so far: nothing yet.
-- [ ] **The four new demos of 1 Dec 2026 as test demos?** Lunatic-Hai vs wNv, Inferno, 2006; fnatic vs Na`Vi, Train and Dust2, GC Shanghai 2010; fnatic vs WinFakt, Mirage, e-Stars 2011 (`~/Downloads/new-demos`). Sujan's call, as on 20 and 23 Nov 2026.
+- Done, no change (1 Dec 2026): 1a, the victim at Burning vs FairFrag R2 0:38 is NTEP (0.27.1 split the three "Player" connections; 0.28.3 is right); 1c, ioRek's flashbangs are in round 1, in the demo and drawn (Sujan: his grenade lines were off). Check b in his game: Zeus hit DsN, confirmed. Check a: Sunde on Go, the verdict accepted, no more digging on this kill (Sujan, 1 Dec 2026).
+- [ ] **PR A: pistol hits, the crouch's eye, the dropped C4, helmet sparks, the draw** (Sujan, 1 Dec 2026; after 0.28.4)
+  - 1b, **Pistol, SMG and shotgun hits have no shooter**: where a demo keeps fire events, `computeHits` never pins a hit from a gun in `ONE_SURFACE` (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, R2 0:38; 5,329 of 41,710 survived hits). Decided: a pass of their own for kill details and **Damage numbers** only; the line reads "HP lost before <killer>'s first hit".
+  - 2, the crouch's eye height (mal on tK, Lunatic-Hai vs wNv, Inferno, 2006, R12 0:55: a wallbang). Decided: `PM_Duck`'s spline in **Player's eyes**, the wallbang finder and the hit finder.
+  - 8, **The dropped C4 in 3D**: `models/w_backpack.mdl` from `D.c4drops`, from drop to pickup.
+  - New, helmet sparks: Go's −86 helmet headshot (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52) shows no spark; confirm from ReGameDLL when the game sends `TE_STREAK_SPLASH` on a head hit, draw it from the demo's own event.
+  - New, the draw against the first shot: at the same kill the −86 lands while Sunde's M4A1 is still being drawn; start the draw earlier so it ends at the shot (or skip it); count how often over the test demos.
+  - Screenshots of the C4, the sparks and the draw fix before the pull request; a warning before the ground-truth run.
+- [ ] **PR B: kills judged after the real moment** (3, 4a, 5; Sujan, 1 Dec 2026; after A)
+  - 3, the narrow version: anchor on the death animation for the 41 kills the current rule misses and deaths inside a skipped snapshot (more than half a snapshot before the message); the death-sound rule stays the fallback; the aim for flicks handled so cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57) stays a wallbang; Edward on f0rest (R11 1:16) and Edward on Gux (R6 0:57) reported.
+  - 4a, the server's hit mark (pita on LuRppIS, fnatic vs WinFakt, Mirage, e-Stars 2011, R19 C4 0:15); a screenshot of pLASTe on Xizt (R12 0:13, same demo).
+  - 5, `retimeKills` skips a shot whose snapshot already holds a hit on the victim (Sunde on Go).
+  - Not 4b (both snapshots) for now: its effect on the wallbang list measured and reported.
+  - Every wallbang that changes listed with demo, round and timer; a warning before the ground-truth run.
+- [ ] **PR C: wall damage on the wrong shooter, or from the open** (6, 7; Sujan, 1 Dec 2026; after B)
+  - 6, A (keep a dying shooter's gun) and B (the aim to the server's hit point): Zeus on DsN, fnatic vs Na`Vi, Dust2, GC Shanghai 2010, R19 0:42. Before building: a ground-truth run and a sample of changed rows, mainly those through cover.
+  - 7, the cap with armour, range and silencer (sadliGENO on NEO, FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48). First a sample of the 338 armoured body hits: any two wall hits lumped together?
+- [ ] **ex_interp in demo playback** (Sujan, 1 Dec 2026, short answer in the next report): how the engine uses `ex_interp` when it plays a demo (xash3d-fwgs, cs16-client), whether 0.1 is right for HLTV demos at about 10 snapshots a second, and whether it draws models behind the sounds and the kill feed.
+- Done (1 Dec 2026): **The four new demos of 1 Dec 2026 as test demos** (Sujan's yes, 1 Dec 2026): Lunatic-Hai vs wNv, Inferno, 2006; fnatic vs Na`Vi, Train and Dust2, Global Challenge Shanghai 2010; fnatic vs WinFakt, Mirage, e-Stars 2011, moved to `~/code/cs16-data/test-demos` with their rows in `tests/DEMOS.md` and `tests/demos-manifest.md` (92 demos).
 - [ ] **The comment above `computeHits` says 0.15 s** (seen 1 Dec 2026 in item 6; for later): the hit finder takes enemies who fired in the 0.2 s before a hit; the comment says 0.15 s.
 
 **Sujan's four items of 28 Nov 2026** (after #75 merged; Claude's report: `tests/logs/scope-reload-scores-2026-11-28.md`; nothing built until he approves)
