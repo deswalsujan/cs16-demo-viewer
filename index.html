@@ -79,10 +79,22 @@ button { cursor: pointer; }
 .brand span { color: var(--sand); }
 .meta { flex: 1 1 0; color: var(--muted); font-family: var(--f-body); font-size: calc(12px * var(--ui)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta .dkind { color: var(--fg); font-weight: 600; } /* the demo type, first in the file line (Sujan, 19 Nov 2026) */
-/* the file name, which copies itself on a click (Sujan, 1 Dec 2026, 0.28.4): inline text in the line, so the line is cut with "…" as before */
-.meta .fname { cursor: pointer; }
-.meta .fname:hover, .meta .fname:focus-visible { color: var(--fg); text-decoration: underline dotted; text-underline-offset: calc(2px * var(--ui)); outline: none; }
-.meta .fname.ok { color: var(--good); text-decoration: none; }
+/* a copy icon right after the file name (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7): the line's text is cut
+   with "…" and the icon stays after it, inside the line's own room, so a narrow header moves nothing else; the icon in the
+   line's grey, the size of its text, a tick in green for a moment once copied */
+.meta.file { display: flex; align-items: center; container-type: inline-size; }
+.meta.file .mtx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta.file .mmore { flex: none; white-space: nowrap; }
+.meta .fcopy { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); margin: 0 calc(2px * var(--ui)); padding: 0; background: none; border: 1px solid transparent; border-radius: calc(4px * var(--ui)); color: var(--muted); cursor: pointer; }
+.meta .fcopy:hover { color: var(--fg); border-color: var(--line); background: var(--panel-2); }
+.meta .fcopy:focus-visible { color: var(--fg); outline-offset: calc(-2px * var(--ui)); }
+.meta .fcopy svg { width: calc(13px * var(--ui)); height: calc(13px * var(--ui)); fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.meta .fcopy.ok, .meta .fcopy.ok:hover { color: var(--good); }
+.meta .fcopy.ok svg { stroke-width: 1.8; }
+.meta .fcopy.bad, .meta .fcopy.bad:hover { color: var(--t); }
+/* a header so narrow that the line is thinner than the icon (900 px with long team names) shows no part of one; the units are
+   the line's own text size, so this follows Interface size */
+@container (max-width: 2em) { .meta .fcopy { display: none; } }
 .score { display: flex; align-items: center; gap: calc(10px * var(--ui)); font-family: var(--f-display); font-weight: 700; }
 .score .tn { font-size: calc(14px * var(--ui)); max-width: calc(160px * var(--ui)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px dashed transparent; }
 .score .tn:hover { border-bottom-color: var(--faint); }
@@ -850,7 +862,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.7. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.8. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -963,7 +975,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.7 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.8 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -2702,6 +2714,65 @@ function noteStale(e, name) { if (isStale(e)) STALE.add(name); return isStale(e)
 async function readPicked(blob, name) {
   try { return new Uint8Array(await blob.arrayBuffer()); } catch (e) { if (noteStale(e, name)) return null; throw e; }
 }
+
+// Menus and pop-ups (Sujan, 1 Dec 2026): View settings, the speeds, Help, a team name being renamed, and a select's list
+// (the Wallbangs tab's filter, the heatmap's, the ones in View settings and the Join card). While one is open, a press
+// anywhere outside it only closes it: the press, its release and the click or right-click it makes reach nothing else, so
+// the 3D or 2D view doesn't go to the next or previous player under it and no button acts. Escape closes it too. The next
+// press is an ordinary one. Each registers { open(), inside(el), close(how) }, how 'outside' or 'esc'. A select's list is
+// the browser's own, opened and closed by it (on a Mac the system's menu eats that press itself; Chrome and Edge on Windows
+// pass it to the page), so a press outside an open list only shuts the list, and whatever holds the select stays open.
+const POPUPS = [];
+const popup = (p) => POPUPS.push(p);
+// the open select, from Chrome and Edge's :open (133 and later; a browser without it never matches). The browser may have
+// shut the list before the press reaches the page, so a list seen open in the last 150 ms counts too (PICK.seen); picking
+// from the list ends that at once
+const PICK = { seen: -Infinity, raf: 0 }; // seen: never, until a list is open (0 would be the page's first moment)
+const openPicker = () => { try { return document.querySelector('select:open'); } catch (e) { return null; } };
+function pickWatch() {
+  if (PICK.raf) return;
+  const tick = () => {
+    const o = openPicker(), a = document.activeElement;
+    if (o) PICK.seen = performance.now();
+    PICK.raf = o || (a && a.tagName === 'SELECT') ? requestAnimationFrame(tick) : 0;
+  };
+  PICK.raf = requestAnimationFrame(tick);
+}
+document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') pickWatch(); });
+document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') PICK.seen = -Infinity; }, true);
+// the swallowed press: its release, and the click, right-click or double-click it makes, go nowhere (Windows sends the
+// right-click's contextmenu after the release, a Mac with the press); it ends at the next press or key, or 400 ms after
+// the release
+let SWALLOW = null;
+const eat = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+window.addEventListener('pointerdown', (e) => {
+  SWALLOW = null;
+  const t = e.target, sel = openPicker();
+  let shut = false;
+  // the swallowed press would leave Chromium's own list open, so it's shut here (a select's list closes when it loses focus)
+  if (sel ? !sel.contains(t) : performance.now() - PICK.seen < 150 && t !== document.activeElement) { if (sel) sel.blur(); PICK.seen = -Infinity; shut = true; }
+  else for (const p of POPUPS) if (p.open() && !p.inside(t)) { p.close('outside'); shut = true; }
+  if (!shut) { if (t.tagName === 'SELECT') pickWatch(); return; }
+  eat(e);
+  SWALLOW = { id: e.pointerId, timer: 0 };
+}, true);
+window.addEventListener('pointerup', (e) => {
+  if (!SWALLOW || e.pointerId !== SWALLOW.id) return;
+  eat(e);
+  const s = SWALLOW; clearTimeout(s.timer); s.timer = setTimeout(() => { if (SWALLOW === s) SWALLOW = null; }, 400);
+}, true);
+for (const type of ['mousedown', 'mouseup', 'click', 'auxclick', 'contextmenu', 'dblclick']) window.addEventListener(type, (e) => { if (SWALLOW) eat(e); }, true);
+window.addEventListener('pointercancel', () => { SWALLOW = null; }, true);
+window.addEventListener('keydown', (e) => {
+  SWALLOW = null;
+  if (e.key !== 'Escape') return;
+  // a select's list takes its own Escape in Chrome and Edge; where the page gets it first, it shuts the list alone
+  const sel = openPicker();
+  if (sel) { sel.blur(); sel.focus(); eat(e); return; }
+  let shut = false;
+  for (const p of POPUPS) if (p.open()) { p.close('esc'); shut = true; }
+  if (shut) eat(e);
+}, true);
 
 // ---------------- file loading ----------------
 $('btnFolder').onclick = () => pickFolder();
@@ -6337,11 +6408,15 @@ async function onDemo() {
   // a thinner header (UI review, item 14, 17 Nov 2026): the map and the length first, the file name last, where the line may
   // cut it, and in full on hover (up to then the file name came second, and at 1512 px the length was cut off after it);
   // the demo type before them all, "HLTV demo" or "POV demo", so it's always in view (Sujan, 19 Nov 2026)
-  // the file name copies itself on a click (Sujan, 1 Dec 2026, 0.28.4; fileNameButton)
+  // a copy icon right after the file name copies it (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7, from 0.28.4;
+  // fileNameCopy): the line's text is cut with "…" where the header is narrow and the icon stays after it, in the line's own
+  // room, so it moves nothing else; a joined map's "and N more files" comes after the icon
   const fname = D.parts ? D.parts[0].fileName : D.fileName;
-  $('meta').innerHTML = `<b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname" role="button" tabindex="0">${esc(fname)}</span>` + (D.parts ? ` and ${plural(D.parts.length - 1, 'more file')}` : '');
+  $('meta').classList.add('file');
+  $('meta').innerHTML = `<span class="mtx"><b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname">${esc(fname)}</span></span>`
+    + `<button class="fcopy" id="fcopy" type="button" title="Copy the file name" aria-label="Copy the file name">${COPY_SVG}</button>` + (D.parts ? `<span class="mmore">and ${plural(D.parts.length - 1, 'more file')}</span>` : '');
   $('meta').title = D.parts ? D.parts.map((p) => p.fileName).join(', then ') : D.fileName;
-  fileNameButton($('fname'), fname);
+  fileNameCopy($('fname'), $('fcopy'), fname);
   const chip = $('partsChip');
   chip.onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
   chip.hidden = !D.parts; if (D.parts) { chip.textContent = `${D.parts.length} files`; chip.title = 'One map joined from ' + D.parts.map((p) => p.fileName).join(', then ') + '. Rounds tab: Split them to undo.'; }
@@ -6372,23 +6447,26 @@ function afterOverview(ok, quiet) {
   }
   heat = null; fitView();
 }
-// The file name in the header copies itself, ".dem" included, on a click or Enter, and reads "Copied" for a moment, as Copy
-// list does (Sujan, 1 Dec 2026). It stays text in the line (a button would be a box of its own, and the line couldn't end
-// in "…" where it's cut). A web page can't open Finder or Explorer, and the browser gives it no full path; a demo from the
-// folder pick knows its folder from the picked folder's name down (Half-Life\cstrike\demos), so the hover text names that
-// folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder, so it names none.
-function fileNameButton(b, name) {
+// The copy icon after the file name in the header copies the name, ".dem" included, and turns into a tick for 1.5 s, as the
+// start screen's copy icons say "Copied" (Sujan, 1 Dec 2026; up to 0.28.7 a click on the name copied it and the name read
+// "Copied"). The name is plain text. A web page can't open Finder or Explorer, and the browser gives it no full path; a demo
+// from the folder pick knows its folder from the picked folder's name down (Half-Life\cstrike\demos), so the name's hover
+// text names that folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder.
+const COPY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
+const TICK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+function fileNameCopy(nameEl, b, name) {
   const f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
   const dir = rel.split('/').slice(0, -1).join(hlOS() === 'win' ? '\\' : '/');
-  b.title = `${name}\n${dir ? `In ${dir}\n` : ''}Click to copy the file name`;
+  nameEl.title = name + (dir ? `\nIn ${dir}` : '');
   const text = /\.dem$/i.test(name) ? name : name + '.dem';
   b.onclick = () => {
-    const done = (msg, ok) => { b.textContent = msg; b.classList.toggle('ok', ok); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = name; b.classList.remove('ok'); }, 1500); };
-    try { navigator.clipboard.writeText(text).then(() => done('Copied', true), () => done('Copy failed', false)); } catch (e) { done('Copy failed', false); }
+    const done = (ok) => {
+      b.innerHTML = ok ? TICK_SVG : COPY_SVG; b.classList.toggle('ok', ok); b.classList.toggle('bad', !ok);
+      b.title = ok ? 'Copied' : "Couldn't copy the file name"; b.setAttribute('aria-label', b.title);
+      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = 'Copy the file name'; b.setAttribute('aria-label', b.title); }, 1500);
+    };
+    try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   };
-  b.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); b.onclick(); } };
-  // Tab onto a name the line has cut scrolls the line to it; back to its start when the focus leaves
-  b.onblur = () => { b.parentNode.scrollLeft = 0; };
 }
 let toastTimer = null;
 function toast(t, ms = 9000) {
@@ -6408,7 +6486,7 @@ function closeDemo() {
   sndPreload++; // stops a sound preload that's still running for this demo
   resetForNewDemo(); clear3d(); closeSummary(); if ($('joinCard')) closeJoinCard();
   D = null; M = null; MAP = null; OV = null; T = 0; prevT = null; pickedKill = null; pickedBurst = null; heat = null;
-  $('meta').textContent = 'CS 1.6 HLTV and POV demos, played in your browser'; $('meta').title = '';
+  $('meta').classList.remove('file'); $('meta').textContent = 'CS 1.6 HLTV and POV demos, played in your browser'; $('meta').title = '';
   for (const id of ['score', 'legend', 'heatbar', 'rclock', 'cam3', 'status3', 'pov', 'sb']) $(id).hidden = true;
   $('feed').innerHTML = '';
   $('pane').innerHTML = '<div class="opt">Rounds, kills and player stats appear here once a demo is open.</div>';
@@ -6853,6 +6931,8 @@ for (const [id, i] of [['tnA', 0], ['tnB', 1]]) {
     el.onblur = done;
     el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } e.stopPropagation(); };
   };
+  // a click outside keeps the name typed and does nothing else; Escape keeps the name it had (popups.js, Sujan, 1 Dec 2026)
+  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: (how) => { if (how === 'esc') $(id).textContent = M.tnames[i]; $(id).blur(); } });
 }
 
 // ---------------- playback ----------------
@@ -6894,8 +6974,7 @@ for (const s of SPEEDS) {
   b.onclick = () => { setSpeed(s); speedOpen(false); }; spEl.appendChild(b);
 }
 $('bSpeed').onclick = (e) => { e.stopPropagation(); speedOpen(spEl.hidden); };
-document.addEventListener('pointerdown', (e) => { if (!spEl.hidden && !e.target.closest('.spwrap')) speedOpen(false); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !spEl.hidden) { e.stopPropagation(); speedOpen(false); $('bSpeed').focus(); } }, true);
+popup({ open: () => !spEl.hidden, inside: (el) => !!el.closest('.spwrap'), close: (how) => { speedOpen(false); if (how === 'esc') $('bSpeed').focus(); } });
 function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classList.toggle('on', SPEEDS[i] === s)); $('bSpeed').textContent = 'Speed ' + s + '×'; $('bSpeed').classList.toggle('on', s !== 1); }
 
 // the shortcuts list works everywhere, including the start screen
@@ -6948,6 +7027,8 @@ $('bHelpStart').onclick = () => toggleKeys(true); // the start screen's Help lin
 $('bKeysClose').onclick = () => toggleKeys(false);
 $('bKeysX').onclick = () => toggleKeys(false);
 $('keys').onclick = (e) => { if (e.target === $('keys')) toggleKeys(false); };
+// a click outside the Help card, over the view or anywhere else on the page, only closes it (popups.js, Sujan, 1 Dec 2026)
+popup({ open: () => !$('keys').hidden, inside: (el) => !!el.closest('.keys-card'), close: () => toggleKeys(false) });
 // players in scoreboard order: team 1 then team 2, by slot
 // players (people, not slots) in scoreboard order: team 1 then team 2
 function playerOrder() { return M ? [...M.teams[0], ...M.teams[1]] : []; }
@@ -11854,11 +11935,11 @@ setControls(false);
 const tcShow = () => { $('tgModels').classList.toggle('on', opts.teamColours); $('tgModels').textContent = opts.teamColours ? 'On' : 'Off'; };
 $('tgModels').onclick = () => { opts.teamColours = !opts.teamColours; tcShow(); ls.set('teamColours', opts.teamColours); };
 if (ls.get('teamColours') === true) { opts.teamColours = true; tcShow(); }
-// View settings (0.18.1): opens under its button; a click outside it or Esc closes it
+// View settings (0.18.1): opens under its button; a click outside it or Esc closes it, and that click does nothing else
+// (popups.js, Sujan, 1 Dec 2026)
 const vsetOpen = (on) => { $('vsetPanel').hidden = !on; $('bVset').setAttribute('aria-expanded', on ? 'true' : 'false'); };
 $('bVset').onclick = (e) => { e.stopPropagation(); vsetOpen($('vsetPanel').hidden); };
-document.addEventListener('pointerdown', (e) => { if (!$('vsetPanel').hidden && !e.target.closest('.vset')) vsetOpen(false); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('vsetPanel').hidden) { e.stopPropagation(); vsetOpen(false); $('bVset').focus(); } }, true);
+popup({ open: () => !$('vsetPanel').hidden, inside: (el) => !!el.closest('.vset'), close: (how) => { vsetOpen(false); if (how === 'esc') $('bVset').focus(); } });
 ls.set('models', null); // the old "Player models" switch is gone (0.11.0): forget its setting
 ls.set('smoothAim', null); // Smooth aim was removed in 0.10.0: forget the old setting
 $('q3').value = ['auto', 'high', 'low'].includes(ls.get('quality')) ? ls.get('quality') : 'auto';
@@ -12376,7 +12457,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.7`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.8`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

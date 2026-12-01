@@ -365,4 +365,6 @@ for (const [id, i] of [['tnA', 0], ['tnB', 1]]) {
     el.onblur = done;
     el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } e.stopPropagation(); };
   };
+  // a click outside keeps the name typed and does nothing else; Escape keeps the name it had (popups.js, Sujan, 1 Dec 2026)
+  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: (how) => { if (how === 'esc') $(id).textContent = M.tnames[i]; $(id).blur(); } });
 }

@@ -27,6 +27,7 @@ inlined = [
     'app.css',
     'ui/size.js',
     'ui/common.js',
+    'ui/popups.js',
     'ui/folder.js',
     'ui/open.js',
     'ui/join.js',
