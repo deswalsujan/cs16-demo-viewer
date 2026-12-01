@@ -103,7 +103,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## 0.28.5 (2026-12-01)
 
-Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, "Sujan's answers"; `DECISIONS.md`), on `wip/hits-crouch-c4`, stacked on `wip/copy-file-name` (#77, 0.28.4). The draw and C4 screenshots approved; the sparks' side-by-side with his recording waits for his OK.
+Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, "Sujan's answers"; `DECISIONS.md`), on `wip/hits-crouch-c4`, stacked on `wip/copy-file-name` (#77, 0.28.4). Screenshots approved, the sparks against his recording (Sujan, 1 Dec 2026).
 
 ### Fixed
 - Pistol, SMG and shotgun hits had no shooter in demos that keep their fire events, so kill details, **Damage numbers** and "Earlier:" left them out (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, Inferno, ESWC 2010, R2 0:38, read "source unknown"). A hit left with no shooter now goes to the enemy who fired such a gun in the 0.2 s before, by the same aim rule, in the open; this runs after every wallbang decision, so none changes.
@@ -125,7 +125,7 @@ Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/lo
 ### Discussed, not changed
 - A hit or kill with no fire event still plays no shot animation in **Player's eyes**; the draw only ends by it.
 - Xash3D adds one random number to all three axes of each spark's speed, which sends them along one line; Sujan's recording shows them spraying every way, so each axis gets its own.
-- Blood and helmet sparks are drawn with the models, 0.1 s after the game draws them (Sujan, 1 Dec 2026: keep).
+- Blood and helmet sparks are drawn with the models, 0.1 s after the game draws them (Sujan, 1 Dec 2026: keep). The white glow beside the sparks at Go's −86 is Go's own gun flash: he fired in the same frame.
 
 ## 0.28.4 (2026-12-01)
 
