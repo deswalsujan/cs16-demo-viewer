@@ -32,6 +32,7 @@ c = c.replace(old, """        case 41: { // deltapacketentities
           r.bitsStart();
           const __n = r.bits(16); globalThis.__pending = __n;""")
 old = """            if (num > maxClients) trackNade(num);
+            else deathCheck(num, seq0, st);
           }
           r.bitsEnd();"""
 assert old in c, 'demo.js changed: update make_probe.py'

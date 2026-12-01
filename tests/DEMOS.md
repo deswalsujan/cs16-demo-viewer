@@ -74,6 +74,10 @@ So the viewer shows no test demo when the Half-Life folder is picked. To watch o
 
 The Windows copies of the regression set are Sujan's copies from the Mac (2 Oct 2026). The new batch was checked on Windows by listing `cstrike/*.dem` on 2 Oct 2026: all 31 demos in this table are there, none missing and none extra; listed again at the end of the session the same day, still 31. On 3 Oct 2026 the warmup-only Tuscan file was deleted on the Mac (30 demos there, listed) and by Sujan on Windows. The same day the seven POV demos went onto both machines: 37 demos on the Mac (listed), and on Windows by Sujan's word. The new batch rows were read from the demos on the Mac on 2 Oct 2026 (server and admin messages, player names); stages and scores were looked up on 2 Oct 2026 (sources in the rows); no map score was found for Sweden vs Norway or for the ESWC 2010 maps.
 
+### Reference clips (1 Dec 2026)
+
+Sujan's screen recordings of moments in his CS 1.6, kept to compare the viewer against: `~/code/cs16-data/reference-clips`, one folder per moment, each with a README.md (demo file, round, timer, whose view, ex_interp, what each clip shows, SHA-256). Not demos, not in the repo, and no test reads them. So far: `sunde-go-nuke-r5` (Sunde on Go, tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52: the helmet sparks and the wall-hit burst, four clips; Sujan, 1 Dec 2026).
+
 ### Outside the Half-Life folder
 
 Used for the skip checks of 14 Oct 2026 (CHANGELOG 0.20.0): every demo in Sujan's `~/Downloads/test-demos-2` and `~/Downloads/test demos` (both moved into `~/code/cs16-data/test-demos` on 1 Nov 2026, below) except the POV demos, a copy of the regression set ("mac old demos") and three files under 300 KB (`SK_vs_e-STRO_WCG2008-0811081859-de_train.dem`, `virtus.attax.EMII-0803072031-de_train.dem`, `SK_vs_e-STRO_WCG2008-0811081949-de_dust2.dem`, probably warmups; the two SK vs eSTRO ones were read on 23 Oct 2026: 13 s each, with two and one eSTRO players, no round marker). Events from the file and folder names only, not checked further.

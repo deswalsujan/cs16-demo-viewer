@@ -1,7 +1,7 @@
 """Every demo in DEMO_DIRS opened in two builds: each kill's tag in the Wallbangs list and the Wall damage rows, read as
 ground_truth_check.py reads them (page/regress_summary.js, page/ground_truth_kills.js), then every one that differs, by demo,
 round and timer (Sujan, 1 Dec 2026: "List every wallbang that changes, with demo, round and timer"; first run for 0.28.5's
-crouch, tests/logs/0.28.5.md, 8: 92 demos, 184 runs, 330 s).
+crouch, tests/logs/0.28.5.md, 8: 92 demos, 184 runs, 330 s). Kills are matched by round, killer, victim and gun since 0.28.6.
 Usage: python3 wallbang_diff.py <old page.html> <new page.html> <out dir>; HALF_LIFE_DIR and DEMO_DIRS as for the other
 tests; JOBS (default 6) runs at a time. The old page is a built index.html, e.g. git show origin/main:index.html > old.html.
 Writes <out dir>/raw.json and <out dir>/diff.txt. Takes several minutes: warn Sujan first (AGENTS.md)."""
@@ -42,24 +42,32 @@ finally:
 by = {}
 for b, d, r, e in results: by.setdefault(d, {})[b] = (r, e)
 json.dump({d: {b: v[0] for b, v in x.items()} for d, x in by.items()}, open(os.path.join(out, 'raw.json'), 'w'))
-lines, rows, skipped, errs = [], [], [], []
+lines, rows, skipped, errs, timers = [], [], [], [], []
 for d in demos:
     o, n = (by[d].get('old') or (None, 0)), (by[d].get('new') or (None, 0))
     if o[1] or n[1]: errs.append(f"{d}: page errors ({'old' if o[1] else ''} {'new' if n[1] else ''})")
     o, n = o[0], n[0]
     if not o or not n: skipped.append(f'{d}: no result'); continue
     if all(k['tag'] is None for k in o['kills']): skipped.append(f'{d}: no map'); continue
-    key = lambda k: (k['round'], k['timer'], k['killer'], k['victim'], k['gun'])
-    om = {}; [om.setdefault(key(k), []).append(k['tag']) for k in o['kills']]
-    nm = {}; [nm.setdefault(key(k), []).append(k['tag']) for k in n['kills']]
-    for k in sorted(set(om) | set(nm), key=lambda x: (x[0] or 0, x[1])):
+    # a kill by round, killer, victim and gun, as ground_truth_check.py finds it (a player dies once a round), so a kill whose
+    # timer moved (0.28.6: kills placed at the death) is one kill; a timer that moved shows as "0:57 -> 0:58", and a listed
+    # wallbang whose tag stayed but whose timer moved is listed under TIMERS
+    key = lambda k: (k['round'], k['killer'], k['victim'], k['gun'])
+    om = {}; [om.setdefault(key(k), []).append(k) for k in o['kills']]
+    nm = {}; [nm.setdefault(key(k), []).append(k) for k in n['kills']]
+    first = lambda x: (x[0] or 0, (om.get(x) or nm.get(x))[0]['timer'] or '')
+    for k in sorted(set(om) | set(nm), key=first):
         a, b = om.get(k, []), nm.get(k, [])
-        if a != b: lines.append(f"{d} | R{k[0]} {k[1]} | {k[2]} on {k[3]}, {k[4]} | {'/'.join(map(str, a)) or 'missing'} -> {'/'.join(map(str, b)) or 'missing'}")
+        ta, tb = [x['tag'] for x in a], [x['tag'] for x in b]
+        ma, mb = '/'.join(x['timer'] for x in a), '/'.join(x['timer'] for x in b)
+        at = ma if ma == mb or not mb else mb if not ma else f'{ma} -> {mb}'
+        if ta != tb: lines.append(f"{d} | R{k[0]} {at} | {k[1]} on {k[2]}, {k[3]} | {'/'.join(map(str, ta)) or 'missing'} -> {'/'.join(map(str, tb)) or 'missing'}")
+        elif ma != mb and any(t not in (None, 'none') for t in ta): timers.append(f"{d} | R{k[0]} {at} | {k[1]} on {k[2]}, {k[3]} | {'/'.join(map(str, ta))}")
     rk = lambda r: (r['round'], r['timer'], r['victim'])
     orr = {rk(r): r for r in o.get('rows', [])}; nrr = {rk(r): r for r in n.get('rows', [])}
     for k in sorted(set(orr) | set(nrr), key=lambda x: (x[0] or 0, x[1])):
         a, b = orr.get(k), nrr.get(k)
         fa = f"{a['total']} HP by {a['shooter']}" if a else 'none'; fb = f"{b['total']} HP by {b['shooter']}" if b else 'none'
         if fa != fb: rows.append(f"{d} | R{k[0]} {k[1]} | Wall damage on {k[2]} | {fa} -> {fb}")
-open(os.path.join(out, 'diff.txt'), 'w').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs) + '\n')
-print(f'{len(lines)} kills and {len(rows)} Wall damage rows differ; {len(skipped)} demos skipped; {len(errs)} with page errors')
+open(os.path.join(out, 'diff.txt'), 'w').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'TIMERS (listed wallbangs, same tag, timer moved)'] + timers + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs) + '\n')
+print(f'{len(lines)} kills and {len(rows)} Wall damage rows differ, {len(timers)} listed wallbangs moved timer; {len(skipped)} demos skipped; {len(errs)} with page errors')

@@ -11,32 +11,119 @@
 // (k.tPos), for the wallbang check. In that demo the gun's fire events come about 0.2 s ahead of the hits
 // they cause (neo's M4 on ave, round 22: last shot 27:43.99, hit and death sound 27:44.21, message
 // 27:44.43), so showing the kill at the shot had the kill feed say "dead" while ave still ran on 9 HP (0.15.5).
+// Since 0.28.6 (Sujan, 1 Dec 2026, item 5 of his feedback batch): a shot whose own snapshot already holds a hit sound on the
+// victim, with his death sound later, fired an earlier bullet, not the killing one, whose fire event the demo lost; the kill
+// is judged at the death sound then. Sunde on Go (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52): his only fire event,
+// 12:03.000, is the −9's, which went through the wall; the kill came a snapshot later with Go in view beside it.
+//
+// The real moment of a death from the death animation (0.28.6; Sujan, 1 Dec 2026, item 3, the narrow version): the game
+// starts the death sequence at frame 0 in the server frame of the kill, and its frame value then grows at a fixed rate in
+// server time (D.deathStarts, the reader), so the first snapshot showing it says when he died, between that snapshot and the
+// one before (on the 92 test demos 20,565 of the 20,890 death starts fall inside that gap by the server clock, to a frame). Two
+// kinds of kill the death sound can't place are moved there, the rest left as above:
+// - the message comes more than 0.05 s after the first snapshot showing the death, with no death sound to move it (52 kills
+//   on the 92 test demos, all rounds): cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57), whose message trails his
+//   head fall-back by 0.33 s of demo time, 0.6 s of server time;
+// - the death falls inside a snapshot the demo skipped: the server clock's step to the death's snapshot is more than 1.5 of
+//   the demo's usual steps, and the death came more than half a usual step before that snapshot. Edward on f0rest (same
+//   demo, R11 1:16): the server clock moves 0.185 s into the message's snapshot, the demo's 0.103 s, and f0rest died 0.156 s
+//   of server time before it, 15% of the way, in full view; at the snapshot Edward had strafed behind the train car's corner
+//   (378 kills on the 92 test demos, all rounds, most moved under 0.1 s).
+// Positions and aim are read between the two snapshots at the death's share of the server clock's step (k.tPos), and the
+// kill is shown there (k.t). The rate is the stock player models' (30 fps, DEATH_FRAMES frames, the same in all nine; a
+// model with other death sequences is read as if it had these), the frame value cut to a whole number, so a start up to one
+// frame later than the snapshot before is taken as at it, and a later one isn't trusted.
+const DEATH_FRAMES = [36, 41, 106, 56, 54, 66, 56, 66, 37, 31]; // sequences 101 to 110: death1, death2, death3, head, gutshot, left, back, right, forward, crouch_die
 function retimeKills() {
   const sn = (i) => String((D.sounds && D.sounds[i]) || '').toLowerCase();
-  const dieAt = {}, shotAt = {};
+  const dieAt = {}, hitAt = {}, shotAt = {};
   const s = D.snds || [];
-  for (let i = 0; i < s.length; i += 10) if (/player\/(die|death)/.test(sn(s[i + 1]))) (dieAt[s[i + 2]] || (dieAt[s[i + 2]] = [])).push(s[i]);
+  for (let i = 0; i < s.length; i += 10) {
+    const n = sn(s[i + 1]);
+    if (/player\/(die|death)/.test(n)) (dieAt[s[i + 2]] || (dieAt[s[i + 2]] = [])).push(s[i]);
+    else if (/player\/(bhit|headshot)/.test(n)) (hitAt[s[i + 2]] || (hitAt[s[i + 2]] = [])).push(s[i]);
+  }
   const sh = D.shots || [];
   for (let i = 0; i < sh.length; i += 4) (shotAt[sh[i + 1]] || (shotAt[sh[i + 1]] = [])).push(sh[i]);
   const S = D.stride, times = D.times;
   const idx = (t) => { let lo = 0, hi = times.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (times[m] <= t) lo = m; else hi = m - 1; } return lo; };
   const lastIn = (arr, from, to) => { let r = null; if (arr) for (const t of arr) { if (t > to) break; if (t > from) r = t; } return r; };
-  let moved = 0;
+  // the death starts by victim, and the demo's usual server-clock step between snapshots (their median)
+  const DS = D.deathStarts || [], deathOf = {}, steps = [];
+  for (let i = 0; i < DS.length; i += 9) { (deathOf[DS[i + 1]] || (deathOf[DS[i + 1]] = [])).push(i); steps.push(DS[i + 4]); }
+  steps.sort((x, y) => x - y);
+  const usual = steps.length ? steps[steps.length >> 1] : 0;
+  // a's row at the share f of the way from sample i to sample i + 1: position, aim (pitch, yaw, the shorter way round) and
+  // crouch. Across a crouch or a stand-up the origin jumps 18 units at the snapshot that shows it while the eye moves along
+  // PM_Duck's curve (killEye), so the origin and the crouch stay those of sample i
+  const lerpAng = (x, y, f) => { const d = ((y - x) % 360 + 540) % 360 - 180; return ((x + d * f) % 360 + 360) % 360; };
+  const between = (a, i, f) => {
+    const p = i * S, q = p + S;
+    if (!a || isNaN(a[p])) return null;
+    // the same side, alive or dead: the victim shows dead in the snapshot after his death when it brings the kill message
+    if (f <= 0 || q >= a.length || isNaN(a[q]) || Math.abs(a[q + 5]) !== Math.abs(a[p + 5]) || !a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
+    const same = a[q + 7] === a[p + 7];
+    return { pos: [a[p] + (a[q] - a[p]) * f, a[p + 1] + (a[q + 1] - a[p + 1]) * f, same ? a[p + 2] + (a[q + 2] - a[p + 2]) * f : a[p + 2]], ang: [lerpAng(a[p + 4], a[q + 4], f), lerpAng(a[p + 3], a[q + 3], f)], duck: a[p + 7] };
+  };
+  let moved = 0, atDeath = 0; // moved by the death sound (as up to 0.28.5), placed at the death animation (0.28.6)
   for (const k of D.kills) {
     if (k.tMsg != null) continue;
     k.tMsg = k.t;
     if (k.killer === k.victim) continue;
     const ds = lastIn(dieAt[k.victim], k.t - 1, k.t + 0.001);
-    if (ds == null || k.t - ds <= 0.05) continue;
-    const st = lastIn(shotAt[k.killer], ds - 0.3, ds + 0.001);
-    const tA = st != null ? st : ds;
-    const a = D.slots[k.killer], v = D.slots[k.victim], i = idx(tA) * S;
-    if (a && !isNaN(a[i])) { k.kpos = [a[i], a[i + 1], a[i + 2]]; k.kang = [a[i + 4], a[i + 3]]; k.kduck = a[i + 7]; }
-    if (v && !isNaN(v[i])) { k.vpos = [v[i], v[i + 1], v[i + 2]]; k.vduck = v[i + 7]; }
-    k.t = ds; k.tPos = tA; k.retimed = st != null ? 'shot' : 'sound'; moved++;
+    if (ds != null && k.t - ds > 0.05) {
+      let st = lastIn(shotAt[k.killer], ds - 0.3, ds + 0.001);
+      const a = D.slots[k.killer], v = D.slots[k.victim];
+      // item 5: that shot's snapshot already has a hit on him, and he died later: an earlier bullet's shot. The killing shot came
+      // between that snapshot and the death sound's, so the kill keeps the shot's moment too, as 0.28.5 judged it, and can
+      // only get a weaker label than there (Sujan, 1 Dec 2026, settleTwins in wallbangs.js): Spinach on pr (WeMadeFox vs ATE
+      // Gaming, Dust2, MSI Beat IT! 2010, R22 0:58) shows a sliver of pr at the door's edge at the shot, none at the death sound
+      if (st != null && ds - st > 0.001 && (hitAt[k.victim] || []).some((h) => Math.abs(h - st) < 0.001)) {
+        const j = idx(st) * S, alt = { kpos: k.kpos, kang: k.kang, kduck: k.kduck, vpos: k.vpos, vduck: k.vduck, tPos: st, retimed: 'shot', label: 'shot' };
+        if (a && !isNaN(a[j])) Object.assign(alt, { kpos: [a[j], a[j + 1], a[j + 2]], kang: [a[j + 4], a[j + 3]], kduck: a[j + 7] });
+        if (v && !isNaN(v[j])) Object.assign(alt, { vpos: [v[j], v[j + 1], v[j + 2]], vduck: v[j + 7] });
+        k.alt = alt; st = null; k.shotHit = true;
+      }
+      const tA = st != null ? st : ds;
+      const i = idx(tA) * S;
+      if (a && !isNaN(a[i])) { k.kpos = [a[i], a[i + 1], a[i + 2]]; k.kang = [a[i + 4], a[i + 3]]; k.kduck = a[i + 7]; }
+      if (v && !isNaN(v[i])) { k.vpos = [v[i], v[i + 1], v[i + 2]]; k.vduck = v[i + 7]; }
+      k.t = ds; k.tPos = tA; k.tDeathSnap = ds; k.retimed = st != null ? 'shot' : 'sound'; moved++;
+      continue;
+    }
+    // item 3: the death animation, for the two kinds above
+    let row = -1;
+    for (const r of deathOf[k.victim] || []) if (DS[r] <= k.t + 0.001 && DS[r] >= k.t - 1.5) row = r;
+    // the snapshot that shows the death, where the server's mark of the killing bullet is (markInView, 4a)
+    k.tDeathSnap = ds != null ? ds : row >= 0 ? DS[row] : k.t;
+    if (row < 0) continue;
+    const t1 = DS[row], seq = DS[row + 2], fr = DS[row + 3], gap = DS[row + 4], tp = DS[row + 5];
+    const rate = 256 * 30 / (DEATH_FRAMES[seq - 101] - 1), ago = fr / rate;
+    // not read: an animation already at its end (frame 255 says only that it started long enough ago), and a step of more
+    // than half a second, which is a skip in the recording, not a skipped snapshot (FX vs eSahara, Dust2, DreamHack Winter
+    // 2010, R10 0:33 and R11 0:57: 6.9 s and 6.6 s)
+    if (!(gap > 0) || gap > 0.5 || fr >= 255 || ago > gap + 1 / rate) continue;
+    const late = k.t - t1 > 0.05, skipped = gap > 1.5 * usual && ago > usual / 2;
+    if (!late && !skipped) continue;
+    const f = Math.max(0, Math.min(1, 1 - ago / gap)), td = tp + (t1 - tp) * f;
+    // the samples around the death (in an HLTV demo the two snapshots themselves), and the death's share between them
+    const i = idx(td + 1e-4), fi = i + 1 < times.length && times[i + 1] > times[i] ? Math.max(0, Math.min(1, (td - times[i]) / (times[i + 1] - times[i]))) : 0;
+    // and not across a skip the server clock doesn't show: findSkips' test, a player who moved over 60 units faster than
+    // 400 units a second (neo on n0thing, FX vs EG, Train, EM4 finals, R4 1:38: both 1,300 units in a step of 0.19 s)
+    const tooFast = (a) => { const p = i * S, q = p + S; if (!a || q >= a.length || isNaN(a[p]) || isNaN(a[q])) return false; const d = Math.hypot(a[q] - a[p], a[q + 1] - a[p + 1], a[q + 2] - a[p + 2]); return d > 60 && d / Math.max(gap, times[i + 1] - times[i]) > 400; };
+    if (tooFast(D.slots[k.killer]) || tooFast(D.slots[k.victim])) continue;
+    // a kill moved for a skipped snapshot keeps the message's snapshot too, as 0.28.5 judged it there: it can only get a weaker
+    // label than that (Sujan, 1 Dec 2026; settleTwins in wallbangs.js). alleN on tacky (Sweden vs Norway, Dust2, ASUS ENC 2010,
+    // R20 1:18): tacky moves 2 units in the 0.047 s back to the death, which puts him out of the finder's sight lines; at the
+    // message's snapshot 171 pixels of him show (Sujan: partial, tacky's arm in view)
+    if (!late) k.alt = { kpos: k.kpos, kang: k.kang, kduck: k.kduck, vpos: k.vpos, vduck: k.vduck, t: k.t, tPos: k.t, retimed: null, label: 'message' };
+    const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
+    if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
+    if (V) { k.vpos = V.pos; k.vduck = V.duck; }
+    k.t = td; k.tPos = td; k.tDeathSnap = t1; k.retimed = 'death'; k.deathWhy = late ? 'late' : 'skipped'; atDeath++;
   }
   D.kills.sort((x, y) => x.t - y.t);
-  D.killsRetimed = moved;
+  D.killsRetimed = moved; D.killsAtDeath = atDeath;
 }
 
 // ---------------- derive match structure ----------------

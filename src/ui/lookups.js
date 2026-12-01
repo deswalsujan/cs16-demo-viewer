@@ -135,11 +135,12 @@ function eyeOfs(a, tt, i, t) {
   }
   return 17;
 }
-// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill)
+// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill; for a kill placed
+// at the death between two snapshots, 0.28.6, his eye on the crouch's curve at that moment)
 function killEye(k) {
   const tP = k.tPos != null ? k.tPos : k.t, tt = D.times;
   let lo = 0, hi = tt.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tt[m] <= tP + 1e-4) lo = m; else hi = m - 1; }
-  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, tt[lo]);
+  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, k.retimed === 'death' ? tP : tt[lo]);
   return [k.kpos[0], k.kpos[1], k.kpos[2] + ofs];
 }
 // the eye's height for the 3D view, at time t between snapshots: s is playerState(e, t). In the stretch that ends at the
