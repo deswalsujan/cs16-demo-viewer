@@ -21,6 +21,15 @@ Lines and parts of lines from IDEAS.md's **By-eye round** that Sujan passed, wor
 ## Open follow-ups (checklist, updated 28 Oct 2026, 0.24.0)
 
 **Sujan's feedback batch of 1 Dec 2026** (moved here as each item is done; open ones in IDEAS.md under the same name)
+- [x] **PR C: wall damage on the wrong shooter, or from the open**: built in 0.28.7 (1 Dec 2026) on `wip/attacker-damage` from main after #79; its list of changed wallbangs and **Wall damage** rows accepted by Sujan the same day (`tests/logs/0.28.7.md`; the measurements before building in `tests/logs/pr-c-before-building-2026-12-01.md`).
+  - Its text in IDEAS.md when built:
+    - [ ] **PR C: wall damage on the wrong shooter, or from the open** (6, 7; Sujan, 1 Dec 2026; after B; his plan word for word in `STATE.md`, **Plan for PR B and PR C**)
+      - 6, A (keep a dying shooter's gun) and B (the aim to the server's hit point): Zeus on DsN, fnatic vs Na`Vi, Dust2, GC Shanghai 2010, R19 0:42. Before building: a ground-truth run and a sample of changed rows, mainly those through cover.
+      - 7, the cap with armour, range and silencer (sadliGENO on NEO, FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48). First a sample of the 338 armoured body hits: any two wall hits lumped together?
+      - Measured 1 Dec 2026 on a test build of 6 A+B (`tests/logs/pr-c-before-building-2026-12-01.md`): ground truth PASS; 7 kills, 72 **Wall damage** rows and 1,016 health drops change (295 through cover), a sample of 12 rows read; 280 drops lose their shooter to the 16-unit margin at the mark. Item 7: 217 hits over the cap with armour, 44 without; 173 over only the armoured one, listed; no sign of two wall hits lumped together. Sujan, 1 Dec 2026: the cap with armour ships; the 8-unit margin at the mark and a 64-unit limit for a lone shooter there measured, the ratio rule counted, then ground truth (`DECISIONS.md`). Done the same day (the log, 6): 8 units picked, ground truth PASS; Sujan confirmed 8 units, the 64-unit limit and the cap with armour (1 Dec 2026); the final build next.
+- [x] **The comment above `computeHits` says 0.15 s**: rewritten with PR C in 0.28.7 (1 Dec 2026).
+  - Its text in IDEAS.md when done:
+    - [ ] **The comment above `computeHits` says 0.15 s** (seen 1 Dec 2026 in item 6; for later): the hit finder takes enemies who fired in the 0.2 s before a hit; the comment says 0.15 s.
 - [x] **PR B: kills judged after the real moment**: built in 0.28.6 (1 Dec 2026) on `wip/kill-timing`, up to date with main after #77 and #78; its list of changed wallbangs accepted by Sujan the same day (`tests/logs/0.28.6.md`). 4b and anchoring every kill stay open in IDEAS.md.
   - Its text in IDEAS.md when built:
     - [ ] **PR B: kills judged after the real moment** (3, 4a, 5; Sujan, 1 Dec 2026; after A; his plan word for word in `STATE.md`, **Plan for PR B and PR C**)
