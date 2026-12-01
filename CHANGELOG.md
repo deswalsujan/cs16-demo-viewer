@@ -124,7 +124,7 @@ Pull request B of Sujan's picks from the quality-of-life review (`tests/logs/qol
 - A joined map's top bar (Sujan, 1 Dec 2026): the "3 files" chip by the score went; "and N more files" after the first file's name lists every name on hover and opens the Rounds tab at its top, where **Split them** is, on a click (what the chip did); the copy icon comes after it and copies every name with `.dem`, one per line, in join order, a tick for 1.5 s. The first name's hover keeps its folder. A single file's line is as in 0.28.8.
 
 ### How it was tested
-- `tests/qol_lists_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011 and Na`Vi vs SK, Inferno, ESWC 2011 joined; `popup_click_check.py` and `qol_input_check.py` pass. Release checks and the page scripts changed for the chip: `tests/logs/0.28.10.md`. Screenshots on `screenshots/0.28.10`.
+- `tests/qol_lists_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011 and Na`Vi vs SK, Inferno, ESWC 2011 joined; `popup_click_check.py` and `qol_input_check.py` pass. The eleven release checks pass (`ground_truth_check.py`: 0 mismatches, 10 known gaps). The page scripts changed for the chip, and the full log: `tests/logs/0.28.10.md`. Screenshots on `screenshots/0.28.10`.
 
 ### Discussed, not changed
 - The Kills tab still brings a new round's heading to the top during playback (Sujan, 11 Nov 2026); the 10 s hold is the Rounds list's only, as picked.
