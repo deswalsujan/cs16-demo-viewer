@@ -1106,15 +1106,17 @@ const SEEN_PX = 50, SEEN_W = 640, SEEN_H = 400, SLIVER_GAP = 32;
 let seenGen = 0;
 async function checkSeen() {
   const gen = ++seenGen;
-  if (!R3 || !MAP || !D || !M || !window.THREE || view3.map !== MAP.name) return;
+  // the weaker of two labels (settleTwins, wallbangs.js) once there are no pictures to take
+  const settled = () => { if (settleTwins()) { computeHits(); M.wbs = listedWbs(); renderPane(); drawTimeline(); } };
+  if (!R3 || !MAP || !D || !M || !window.THREE || view3.map !== MAP.name) { if (D && M) settled(); return; }
   if (!R3.rigs) R3.rigs = {};
-  const sliver = (k) => !k.wb && k.seenAim && M.liveR.some((r) => r.n === k.round) && !tooMuchDamage(k);
-  const cands = D.kills.filter((k) => (k.wb || sliver(k)) && k.seenPx == null);
-  if (!cands.length) return;
+  // the kills and the copies judged at a second moment (M.twins)
+  const cands = D.kills.concat(M.twins || []).filter((k) => seenCand(k) && k.seenPx == null);
+  if (!cands.length) { settled(); return; }
   M.seenPending = cands.length; renderPane();
   let added = 0;
   // a sliver kill listed here gets its numbers and joins its burst: computeHits again
-  const done = () => { if (gen === seenGen) { M.seenPending = 0; if (added) computeHits(); M.wbs = listedWbs(); renderPane(); drawTimeline(); } };
+  const done = () => { if (gen === seenGen) { M.seenPending = 0; if (settleTwins() || added) computeHits(); M.wbs = listedWbs(); renderPane(); drawTimeline(); } };
   // the models these victims wear, loaded first (the folder's files are read on demand)
   const names = new Set();
   for (const k of cands) { const a = D.slots[k.victim]; if (a) names.add(playerModelName(a[M.idxAt(k.tPos != null ? k.tPos : k.t) * D.stride + 8])); }

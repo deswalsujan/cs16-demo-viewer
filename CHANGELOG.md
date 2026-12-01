@@ -105,9 +105,9 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 Pull request B of Sujan's plan of 1 Dec 2026 (`STATE.md`, **Plan for PR B and PR C**; `tests/logs/feedback-2026-12-01.md`, items 3, 4 and 5), on `wip/kill-timing` brought up to date with main (#77 and #78 merged).
 
-Built: the reader keeps each death animation's start (`D.deathStarts`); `retimeKills` places a kill at the death for the 52 kills whose message trails the death animation with no death sound, and for the 381 whose death falls inside a snapshot the demo skipped (item 3, narrow), the line to the part hit standing in for an aim read across a flick; a shot whose own snapshot already has a hit on the victim isn't taken as the killing shot (item 5); the server's mark of the killing bullet in view makes a full wallbang partial (4a). Checked on cArn on starix, Edward on f0rest, Edward on Gux, pita on LuRppIS, pLASTe on Xizt and Sunde on Go.
+Built: the reader keeps each death animation's start (`D.deathStarts`); `retimeKills` places a kill at the death for the 52 kills whose message trails the death animation with no death sound, and for the 378 whose death falls inside a snapshot the demo skipped (item 3, narrow; not across a skip in the recording), the line to the part hit standing in for an aim read across a flick; a shot whose own snapshot already has a hit on the victim isn't taken as the killing shot (item 5); a kill moved for a skipped snapshot or by item 5 can only get a weaker label than 0.28.5 gave it; the server's mark of the killing bullet in view makes a full wallbang partial, for kills placed at a death sound with no fire event (4a). Sujan's decisions on the first list (1 Dec 2026, `DECISIONS.md`) are in.
 
-Left: every wallbang that changes against 0.28.5 (`tests/wallbang_diff.py`) and 4b's effect, measured, not built, on Sujan's go; his review of the list; `ground_truth_check.py` and the release checks on his go; the notes; the pull request.
+Left: the diff and ground truth again on Sujan's go; the final list to him; the release checks on his go; the notes; the pull request.
 
 ## 0.28.5 (2026-12-01)
 

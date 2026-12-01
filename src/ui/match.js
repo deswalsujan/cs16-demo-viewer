@@ -28,7 +28,7 @@
 //   the demo's usual steps, and the death came more than half a usual step before that snapshot. Edward on f0rest (same
 //   demo, R11 1:16): the server clock moves 0.185 s into the message's snapshot, the demo's 0.103 s, and f0rest died 0.156 s
 //   of server time before it, 15% of the way, in full view; at the snapshot Edward had strafed behind the train car's corner
-//   (381 kills on the 92 test demos, all rounds, most moved under 0.1 s).
+//   (378 kills on the 92 test demos, all rounds, most moved under 0.1 s).
 // Positions and aim are read between the two snapshots at the death's share of the server clock's step (k.tPos), and the
 // kill is shown there (k.t). The rate is the stock player models' (30 fps, DEATH_FRAMES frames, the same in all nine; a
 // model with other death sequences is read as if it had these), the frame value cut to a whole number, so a start up to one
@@ -73,10 +73,19 @@ function retimeKills() {
     const ds = lastIn(dieAt[k.victim], k.t - 1, k.t + 0.001);
     if (ds != null && k.t - ds > 0.05) {
       let st = lastIn(shotAt[k.killer], ds - 0.3, ds + 0.001);
-      // item 5: that shot's snapshot already has a hit on him, and he died later: an earlier bullet's shot
-      if (st != null && ds - st > 0.001 && (hitAt[k.victim] || []).some((h) => Math.abs(h - st) < 0.001)) { st = null; k.shotHit = true; }
+      const a = D.slots[k.killer], v = D.slots[k.victim];
+      // item 5: that shot's snapshot already has a hit on him, and he died later: an earlier bullet's shot. The killing shot came
+      // between that snapshot and the death sound's, so the kill keeps the shot's moment too, as 0.28.5 judged it, and can
+      // only get a weaker label than there (Sujan, 1 Dec 2026, settleTwins in wallbangs.js): Spinach on pr (WeMadeFox vs ATE
+      // Gaming, Dust2, MSI Beat IT! 2010, R22 0:58) shows a sliver of pr at the door's edge at the shot, none at the death sound
+      if (st != null && ds - st > 0.001 && (hitAt[k.victim] || []).some((h) => Math.abs(h - st) < 0.001)) {
+        const j = idx(st) * S, alt = { kpos: k.kpos, kang: k.kang, kduck: k.kduck, vpos: k.vpos, vduck: k.vduck, tPos: st, retimed: 'shot', label: 'shot' };
+        if (a && !isNaN(a[j])) Object.assign(alt, { kpos: [a[j], a[j + 1], a[j + 2]], kang: [a[j + 4], a[j + 3]], kduck: a[j + 7] });
+        if (v && !isNaN(v[j])) Object.assign(alt, { vpos: [v[j], v[j + 1], v[j + 2]], vduck: v[j + 7] });
+        k.alt = alt; st = null; k.shotHit = true;
+      }
       const tA = st != null ? st : ds;
-      const a = D.slots[k.killer], v = D.slots[k.victim], i = idx(tA) * S;
+      const i = idx(tA) * S;
       if (a && !isNaN(a[i])) { k.kpos = [a[i], a[i + 1], a[i + 2]]; k.kang = [a[i + 4], a[i + 3]]; k.kduck = a[i + 7]; }
       if (v && !isNaN(v[i])) { k.vpos = [v[i], v[i + 1], v[i + 2]]; k.vduck = v[i + 7]; }
       k.t = ds; k.tPos = tA; k.tDeathSnap = ds; k.retimed = st != null ? 'shot' : 'sound'; moved++;
@@ -103,6 +112,11 @@ function retimeKills() {
     // 400 units a second (neo on n0thing, FX vs EG, Train, EM4 finals, R4 1:38: both 1,300 units in a step of 0.19 s)
     const tooFast = (a) => { const p = i * S, q = p + S; if (!a || q >= a.length || isNaN(a[p]) || isNaN(a[q])) return false; const d = Math.hypot(a[q] - a[p], a[q + 1] - a[p + 1], a[q + 2] - a[p + 2]); return d > 60 && d / Math.max(gap, times[i + 1] - times[i]) > 400; };
     if (tooFast(D.slots[k.killer]) || tooFast(D.slots[k.victim])) continue;
+    // a kill moved for a skipped snapshot keeps the message's snapshot too, as 0.28.5 judged it there: it can only get a weaker
+    // label than that (Sujan, 1 Dec 2026; settleTwins in wallbangs.js). alleN on tacky (Sweden vs Norway, Dust2, ASUS ENC 2010,
+    // R20 1:18): tacky moves 2 units in the 0.047 s back to the death, which puts him out of the finder's sight lines; at the
+    // message's snapshot 171 pixels of him show (Sujan: partial, tacky's arm in view)
+    if (!late) k.alt = { kpos: k.kpos, kang: k.kang, kduck: k.kduck, vpos: k.vpos, vduck: k.vduck, t: k.t, tPos: k.t, retimed: null, label: 'message' };
     const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
     if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
     if (V) { k.vpos = V.pos; k.vduck = V.duck; }

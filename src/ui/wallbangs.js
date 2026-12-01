@@ -213,6 +213,27 @@ function markInView(k, eye, skip, poses) {
   }
   return any;
 }
+// a kill the picture check looks at: a wallbang candidate, or a sliver kill (part of the victim seen, the crosshair through
+// cover) in a live round that the damage rule doesn't rule out
+function seenCand(k) { return !!(k.wb || (k.seenAim && M.liveR.some((r) => r.n === k.round) && !tooMuchDamage(k))); }
+// The weaker of two labels (0.28.6; Sujan, 1 Dec 2026): a kill moved for a skipped snapshot, or by item 5 off a shot that had
+// already hit (retimeKills), is judged at its new moment and, by a copy (M.twins), where 0.28.5 judged it (the message's
+// snapshot, the shot); once the picture check is done (or can't run), it takes the weaker label, none before partial before
+// full: a full wallbang needs the victim hidden at both. k.judgedAt names the old moment when it wins. Returns whether there
+// were any.
+const TWIN_FIELDS = ['wb', 'seenAim', 'aimBefore', 'seenPx', 'markSeen', 'partLine', 'keep', 'kpos', 'kang', 'kduck', 'vpos', 'vduck', 'tPos', 'retimed'];
+function settleTwins() {
+  const tw = (M && M.twins) || []; if (!tw.length) return false;
+  computeHits(); // the damage rules on both
+  const rank = (k) => (!k.wb ? 0 : k.wb.loose ? 1 : 2);
+  for (const t of tw) {
+    const k = t.twinOf;
+    if (rank(t) < rank(k)) { for (const f of TWIN_FIELDS) k[f] = t[f]; k.judgedAt = t.label; }
+    k.resolved = true; k.twin = null;
+  }
+  M.twins = [];
+  return true;
+}
 function computeWallbangs() {
   if (!MAP || !D) return;
   const bsp = MAP.bsp;
@@ -232,7 +253,10 @@ function computeWallbangs() {
   // stay cover (Sujan, 23 Oct 2026); the picture check (checkSeen) draws their holes open, so a victim seen through
   // one reads LOOSE (Sujan, 2 Nov 2026). Invisible brushes are never cover (solidAlong in bsp.js).
   const notCover = bsp.solids.filter((s) => s.shootable).map((s) => s.model);
-  for (const k of D.kills) {
+  // a kill with a second moment to judge (k.alt, retimeKills) is judged there too, by a copy that's never shown (settleTwins)
+  M.twins = D.kills.filter((k) => k.alt && !k.resolved).map((k) => (k.twin = Object.assign({}, k, k.alt, { twinOf: k, twin: null, alt: null, burst: null, shotHit: false })));
+  const judged = D.kills.concat(M.twins);
+  for (const k of judged) {
     k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null; k.partLine = null; k.markSeen = null;
     if (!k.kpos || !k.vpos || k.killer === k.victim || NO_WB.has(k.weapon) || ONE_SURFACE.has(k.weapon)) continue;
     const vNow = [...k.vpos, k.vduck];
@@ -283,7 +307,12 @@ function computeWallbangs() {
       continue;
     }
     const hit = aim.hit;
-    k.markSeen = markInView(k, eye, skip, poses); // 4a: read where a full wallbang is decided, here and in checkSeen
+    // 4a, read where a full wallbang is decided, here and in checkSeen: only for a kill placed at a death sound with no fire event,
+    // judged after the shot with the victim posed dying (Sujan, 1 Dec 2026). The mark is where the shooter saw the victim, lag
+    // compensation in it, about 0.1 s back; on kills that arrive on time it turned 8 full wallbangs partial on the 92 test demos,
+    // PASHA on gob b among them (mousesports vs AGAiN, Inferno, ESWC 2011 final, R18 1:09; Sujan: hidden), where the labels
+    // judge the demo's positions at the shot (Sujan, 20 Nov 2026)
+    k.markSeen = k.retimed === 'sound' ? markInView(k, eye, skip, poses) : null;
     // part of him in view to the 15 points, but the crosshair line goes through cover: computeHits makes it a loose
     // wallbang when the demo's damage shows one of the killer's bullets went through a surface in the same spray
     // (Sujan, 28 Oct 2026; measured with tests/page/seen_through_cover.js), and the picture check lists it when the
@@ -295,7 +324,7 @@ function computeWallbangs() {
   }
   // a kill that lands on a skip across a round restart was judged from the next round's spawns, thousands of units
   // apart (4,000 units of "wall" for Orwall's AWP kill on coNTE, roccat vs fnatic, Inferno, R21): nothing to judge
-  for (const k of D.kills) if ((k.wb || k.seenAim || k.aimBefore) && (M.skipRestart || []).some((st) => Math.abs(st - k.t) <= 0.3)) { k.wb = null; k.seenAim = null; k.aimBefore = null; }
+  for (const k of judged) if ((k.wb || k.seenAim || k.aimBefore) && (M.skipRestart || []).some((st) => Math.abs(st - k.t) <= 0.3)) { k.wb = null; k.seenAim = null; k.aimBefore = null; }
   M.wbs = listedWbs();
   renderPane(); drawTimeline();
   // then the picture check (checkSeen, view3d.part.js), once the 3D map is built: loadMap builds it right after this
@@ -480,7 +509,8 @@ function computeHits() {
   // only; a hit matched by his aim alone counts here, since the kill confirms he was shooting at him then). Their
   // hits through a surface join the burst, so the kill shows its numbers.
   // since 0.27.4 also the kills whose aim at the shot is clear but went through cover a snapshot before (k.aimBefore, F1b)
-  for (const k of D.kills) {
+  const withTwins = D.kills.concat(M.twins || []);
+  for (const k of withTwins) {
     const base = k.seenAim || k.aimBefore;
     if (!base || (k.wb && k.wb.loose !== 'dmg') || !M.liveR.some((r) => r.n === k.round)) continue;
     const mine = proven.filter((p) => p.v === k.victim && p.s === k.killer && p.t <= k.t + 0.01 && k.t - p.t <= 2);
@@ -489,7 +519,7 @@ function computeHits() {
     const near = mine.filter((p) => k.t - p.t <= 0.501);
     if (!near.length) continue;
     k.wb = Object.assign({}, base, { loose: 'dmg', dmg: near[near.length - 1] }); k.seenPx = -2;
-    for (const p of mine) if (!cover.some((x) => x.t === p.t && x.v === p.v)) { cover.push(p); p.hit.wall = true; }
+    if (!k.twinOf) for (const p of mine) if (!cover.some((x) => x.t === p.t && x.v === p.v)) { cover.push(p); p.hit.wall = true; }
   }
   // A strict wallbang reads LOOSE when the killer's bullet on him just before the kill did the full damage of a hit in the
   // open (Sujan, 8 Nov 2026): a health drop of his with a hit sound 0.15 s or less before the kill, the killer firing in the
@@ -499,7 +529,7 @@ function computeHits() {
   // killer saw him, a moment back. Since 0.27.4 (F2) a drop the hit finder pinned on another shooter doesn't count: shad's M4A1
   // on prophe7 (BIH vs SLOVENIA, Nuke, 18 Jan 2009, R9 1:24) read LOOSE from a −30 0.09 s before that was his teammate
   // snaroGOD's, in the open; Sujan, 20 Nov 2026: a full wallbang, none of prophe7 in view.
-  for (const k of D.kills) {
+  for (const k of withTwins) {
     if (!k.wb || k.wb.loose || !k.kpos || !k.vpos || !M.liveR.some((r) => r.n === k.round)) continue;
     const tk = k.tMsg != null ? k.tMsg : k.t;
     const d = drops.filter((x) => x.e === k.victim && !x.dead && x.snd && x.snd[0][0] < tk - 0.001 && tk - x.snd[0][0] <= 0.15 && !(typeof x.from === 'number' && x.from !== k.killer)).pop();
