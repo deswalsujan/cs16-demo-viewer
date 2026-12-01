@@ -1,0 +1,18 @@
+{
+ "demo": "Finals-Map3-gptv-2611221141-css_cache.dem",
+ "sha256": "e77bce46bd3287e95c9810237d55bd5971815b8e0757db7ee5343ef1e8f09977",
+ "match": "Team Suspicious People vs Team Grimm ReaperZ, Cache, GP Tourney 2026 Phase #2 final, map 3",
+ "event": "GP Tourney 2026 Phase #2 (cstourney.online), the final, map 3, 22 Nov 2026; an HLTV demo (GP TV); known from the server's adverts, the GP plugin's join lines and the file name",
+ "map": "css_cache",
+ "teams": [
+  "SuS",
+  "g'RpZ"
+ ],
+ "teams_source": "the tags the teams' players share, as the viewer reads them ([SuS?] for Team Suspicious People, ||g'RpZ|| ~ for Team Grimm ReaperZ); no names from the GP plugin's join lines (Sujan, 2 Dec 2026). SuS listed first, as the viewer has the teams",
+ "score": {
+  "value": "16:12",
+  "live": 28,
+  "source": "Sujan, 2 Dec 2026: SuS 16:12, a result he confirms independently. SuS listed first, as the viewer has the teams"
+ },
+ "kills": []
+}

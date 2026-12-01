@@ -356,6 +356,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   let pendingEv = [];
   let scores = { T: 0, CT: 0 };
   let curRound = null;
+  const laterEnds = []; // a round's results after its first one: { t, n, winner, reason } (HLTV rounds split at a restart, below)
   let restartAt = null; // the last "#Game_will_restart_in" (a restart, sv_restart or sv_restartround), for POV demos' rounds
   let time = 0;
   let inPlayback = false;
@@ -639,7 +640,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             curRound.winner = ends[msg][0];
             curRound.reason = ends[msg][1];
             curRound.endT = time;
-          }
+          } else if (ends[msg] && curRound && inPlayback) laterEnds.push({ t: time, n: curRound.n, winner: ends[msg][0], reason: ends[msg][1] });
           if (msg === '#Bomb_Planted' && inPlayback) bomb.push({ t: time, type: 'planted', round: curRound ? curRound.n : 0 });
           if (msg === '#Game_will_restart_in' && inPlayback) { bomb.push({ t: time, type: 'restart' }); restartAt = time; }
           if (msg && msg[0] !== '#' && inPlayback) notes.push({ t: time, s: msg });
@@ -1151,6 +1152,32 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   // POV: rounds found from the round timer, and no HLTV status updates (the audience count every few seconds,
   // which only an HLTV recording carries). A short HLTV file with no round marker in it, such as SK vs eSTRO,
   // Train, WCG 2008 (`-0811081859-`, 13 s), read as POV before (23 Oct 2026).
+  // HLTV demos (Sujan, 2 Dec 2026; fix C for the GP Tourney 2026 Phase #2 final): a restart with no round marker after it,
+  // inside a round that already had its result, followed in that round by 3 or more kills and a second result, starts a
+  // round of its own at the round timer that follows the restart, as a POV demo's rounds do (0.26.28). In the final's
+  // Mirage map the restart for overtime came right after the second half's last round and overtime's first round (20
+  // kills) had no marker: up to 0.28.10 it was part of the round before, its result dropped. Kills and bomb events after
+  // the split take the new round's number.
+  if (!opts.povRounds) {
+    const rst = bomb.filter((b) => b.type === 'restart').map((b) => b.t);
+    for (let i = 0; i < rounds.length; i++) {
+      const r = rounds[i], end = r.end != null ? r.end : time;
+      if (r.endT == null) continue;
+      const tR = rst.filter((x) => x > r.endT && x < end - 2.5).pop(); if (tR == null) continue;
+      const rt = roundTimes.find((x) => x.t >= tR + 0.5 && x.t < end), s = rt ? rt.t : tR;
+      const res = laterEnds.find((e) => e.n === r.n && e.t > s);
+      if (!res || kills.filter((k) => k.round === r.n && k.t >= s && k.killer !== k.victim).length < 3) continue;
+      const sc = { T: 0, CT: 0 };
+      for (let j = 0; j < teamScores.length; j += 3) if (teamScores[j] <= s) sc[teamScores[j + 1] === 2 ? 'CT' : 'T'] = teamScores[j + 2];
+      const later = (n, t) => n > r.n || (n === r.n && t >= s);
+      for (const k of kills) if (later(k.round, k.t)) k.round++;
+      for (const b of bomb) if (b.round != null && later(b.round, b.t)) b.round++;
+      for (const e of laterEnds) if (later(e.n, e.t)) e.n++;
+      for (let j = i + 1; j < rounds.length; j++) rounds[j].n++;
+      rounds.splice(i + 1, 0, { n: r.n + 1, start: s, end: r.end, winner: res.winner, reason: res.reason, endT: res.t, scoreT: sc.T, scoreCT: sc.CT });
+      r.end = s;
+    }
+  }
   const pov = !!opts.povRounds && !hltvStatus.length;
   // What POV mode needs (0.25.0), only for a POV demo: every field above stays as in 0.24.0, so the viewer with POV
   // mode off plays any demo exactly as before (Sujan, 29 Oct 2026)
