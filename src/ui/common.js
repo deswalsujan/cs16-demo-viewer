@@ -63,6 +63,14 @@ function weaponShort(m) { if (!m) return ''; const x = /p_(\w+)\.mdl/.exec(m); r
 // ↑ and ↓ did nothing after using one; the volume slider moved instead)
 const typingIn = (el) => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit|reset|color|file)$/i.test(el.type)));
 const formControl = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT');
+// A key held with Cmd or Ctrl, or with Alt on Windows and Linux, is the browser's or the system's shortcut, never the
+// viewer's (Sujan, 2 Dec 2026, the quality-of-life review's item 4: Cmd+1 to 9 followed a player before the browser switched
+// tab, Cmd+F went full screen, Cmd+Z went back a round). AltGr, which Windows reports as Ctrl+Alt, and Option on a Mac type
+// characters such as [ and ] on many keyboards, so a key typed with them still counts.
+const browserKey = (e) => {
+  if (e.getModifierState && e.getModifierState('AltGraph')) return false;
+  return e.metaKey || e.ctrlKey || (e.altKey && hlOS() !== 'mac');
+};
 // A file picked from the folder that can't be read any more: it was deleted, moved, renamed or
 // changed on disk after the folder was chosen. The browser only lets the page read the files as they
 // were at that moment, so the fix is to choose the folder again.

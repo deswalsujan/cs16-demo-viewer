@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.9](#0289-2026-12-02) 2026-12-02: Wheel, shortcuts, clicks, kill marks
 - [0.28.8](#0288-2026-12-01) 2026-12-01: Menus close only, copy icon
 - [0.28.7](#0287-2026-12-01) 2026-12-01: Shooter by mark, damage cap
 - [0.28.6](#0286-2026-12-01) 2026-12-01: Kills timed by death animation
@@ -103,6 +104,28 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.9 (2026-12-02)
+
+Pull request A of Sujan's picks from the quality-of-life review (`tests/logs/qol-review-2026-12-01.md`; his picks of 2 Dec 2026 in `DECISIONS.md`): the input fixes, on `wip/qol-input` from main after #82, with `notes/after-0.28.8` folded in. No mockup, on his word.
+
+### Fixed
+- A wheel or touchpad scroll over the 3D view left **Player's eyes** or **Behind player** for the free camera, even a sideways two-finger swipe. The wheel now does nothing there and still flies the free camera; Help says "(free camera)" (item 1).
+- Keys held with Cmd or Ctrl also worked the viewer's own keys: Cmd/Ctrl+1 to 9 followed a player, Cmd/Ctrl+F went full screen, Cmd/Ctrl+Z went back a round, Cmd/Ctrl+H switched **See through walls**, Cmd+M muted. They're the browser's now, and so is Alt on Windows and Linux; AltGr and a Mac's Option still type the keys that need them, such as [ and ] (item 4).
+- A right-click on the timeline acted as a click (on a kill mark it watched the kill, opened the Kills tab and played), and on the 2D map it followed the player under it, each with the browser's menu on top. Both now act on the left button only; a right-click there does nothing and no menu opens (item 5).
+- A double-click on a demo row opened the demo twice; a click on a row while that same demo is opening is now ignored (item 9).
+- Enter after a mouse click on a button pressed it again (**Next round** went a round further, **Names** flipped back). A button clicked with the mouse now gives up the focus; one reached from the keyboard keeps Enter (item 11).
+- A double-click on **Delete saved files** deleted at once. The second click now counts only after about 0.5 s.
+
+### Changed
+- In **Match** a click on the timeline watches a kill only when it lands on the kill mark itself (its line, or a wallbang's diamond); a click beside it moves the playhead. 68% of the Match timeline was within the 6 px of 19 Nov 2026, so most clicks to seek watched a kill. **Round** keeps 6 px, and the tooltip 6 px in both (Sujan, 2 Dec 2026).
+
+### How it was tested
+- `tests/qol_input_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011; `popup_click_check.py` passes, updated for the 2D right-click; `folder_row_test.py` clicks **Delete saved files** twice 600 ms apart.
+- The eleven release checks pass: nine on this build, `ground_truth_check.py` and `people_check.py` on 0.28.10, which holds its code (Sujan's plan; 0 mismatches, 10 known gaps). Full log: `tests/logs/0.28.9.md`; screenshots on `screenshots/0.28.9`.
+
+### Discussed, not changed
+- Item 3, a click on a player in the free camera, parked (IDEAS.md); item 14, the wheel over the volume slider, not built (too easy to trigger by accident).
 
 ## 0.28.8 (2026-12-01)
 

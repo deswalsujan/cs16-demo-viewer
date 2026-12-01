@@ -38,7 +38,11 @@ function toScreen(x, y) { const [px, py] = w2i(x, y); return tx(px, py); }
 
 // pan and zoom
 let drag = null;
-cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+// the left button only: a right-click or a middle click on the map does nothing, the browser's own menu included (Sujan,
+// 2 Dec 2026, the quality-of-life review's item 5; up to 0.28.8 a right-click followed the player under it, or let go, with
+// the browser's menu on top)
+cv.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); });
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; view.x = drag.vx + dx; view.y = drag.vy + dy; });
 cv.addEventListener('pointerup', (e) => { cv.classList.remove('drag'); if (drag && !drag.moved) pickPlayer(e); drag = null; });
 cv.addEventListener('wheel', (e) => {

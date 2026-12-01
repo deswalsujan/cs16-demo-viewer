@@ -233,7 +233,9 @@ function renderDemoList() {
     }
     b.innerHTML = `<em>${words.length ? mark(f.name) : esc(f.name)}</em>` + (dd && dd.named ? `<span class="ndate">${date}</span>` : `<span class="fdate" title="The file's date: its name has no recording time">${date}</span>`);
     b.title = `${f.name} · ${(f.size / 1048576).toFixed(0)} MB`;
-    b.onclick = () => loadDemoFile(f);
+    // a click while this same demo is opening does nothing, so a double-click opens it once (Sujan, 2 Dec 2026, the
+    // quality-of-life review's item 9; it opened twice up to 0.28.8). The progress bar shows while it's read.
+    b.onclick = () => { if (CUR_FILE === f && !$('prog').hidden) return; loadDemoFile(f); };
     el.appendChild(b);
   }
   if (words.length && !shown) el.innerHTML = `<div class="demos-none">No demo names or dates contain ${esc(words.map((w) => '"' + w + '"').join(' and '))}.</div>`;
