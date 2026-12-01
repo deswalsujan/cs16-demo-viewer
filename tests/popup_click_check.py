@@ -161,9 +161,13 @@ try:
         pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.wait_for_timeout(150)
         clip = pg.evaluate('navigator.clipboard.readText()')
         st = V("({ ok: $('fcopy').classList.contains('ok'), tick: !$('fcopy').querySelector('rect'), name: $('fname').textContent })")
-        if shots: pg.mouse.move(5, 600); pg.wait_for_timeout(50); header.screenshot(path=os.path.join(shots, 'topbar-3-copied.png'))
         check('a click on the icon copies the name with .dem', clip == SK, clip)
         check('the icon is a tick, the name unchanged', st['ok'] and st['tick'] and st['name'] == hd['name'], st)
+        if shots:
+            # a 2x screenshot of the page can take longer than the tick's 1.5 s, so the tick is held for it
+            V("clearTimeout($('fcopy')._t); 0"); pg.mouse.move(5, 600); pg.wait_for_timeout(50)
+            header.screenshot(path=os.path.join(shots, 'topbar-3-copied.png'))
+            pg.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.wait_for_timeout(150)
         pg.wait_for_timeout(1500)
         st = V("({ ok: $('fcopy').classList.contains('ok'), copy: !!$('fcopy').querySelector('rect'), name: $('fname').textContent })")
         check('about 1.5 s later the copy icon again', not st['ok'] and st['copy'] and st['name'] == hd['name'], st)

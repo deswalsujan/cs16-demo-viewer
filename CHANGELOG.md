@@ -115,7 +115,7 @@ Sujan's brief of 1 Dec 2026 (`DECISIONS.md`; word for word in IDEAS-ARCHIVE.md, 
 - The header's file name is plain text with a copy icon right after it, in the line's grey and the size of its text (Sujan, 1 Dec 2026): a click on the icon copies the name with `.dem`, and the icon is a green tick for 1.5 s; up to 0.28.7 a click on the name copied it and the name read "Copied". The name's hover text gives it with its folder ("In Half-Life/cstrike"). Where the header is narrow the line is cut with "…" and the icon stays right after it, in the line's own room, so the score and the buttons don't move; where the line is thinner than the icon (900 px with long team names), no part of it shows.
 
 ### How it was tested
-- `tests/popup_click_check.py` (new, not a release check) on SK vs Na`Vi, Train, DreamHack Winter 2011 with its map: 69 checks pass, on three runs; every pop-up above with a left and a right click on the 3D and the 2D view, Escape, the clipboard read back, the top bar at 1440, 1100, 900 and 800 px. Screenshots on `screenshots/0.28.8`.
+- `tests/popup_click_check.py` (new, not a release check) on SK vs Na`Vi, Train, DreamHack Winter 2011 with its map: 69 checks pass, on four runs; every pop-up above with a left and a right click on the 3D and the 2D view, Escape, the clipboard read back, the top bar at 1440, 1100, 900 and 800 px. Screenshots on `screenshots/0.28.8`.
 - `start_screen_check.py`, `prefs_check.py`, `folder_row_test.py` pass; the other release checks not run (Sujan's brief). Full log: `tests/logs/0.28.8.md`.
 
 ### Discussed, not changed
