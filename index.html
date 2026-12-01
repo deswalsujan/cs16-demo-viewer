@@ -1337,6 +1337,27 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   const streaks = [];   // time, x, y, z, normal x, y, z, colour, count, speed, random speed: the sparks on a helmet headshot (TE_STREAK_SPLASH, 0.28.5)
   const brass = [];     // time, x, y, z, vx, vy, vz, yaw, model, sound type, life, entity: shells the server ejects (0.26.27)
   const puffs = [];     // smoke grenade events (createsmoke): time, kind (1 = it pops, 4 = a puff every second after), cloud centre x, y, z
+  // The first snapshot that shows a player in a death sequence (101 to 110 in the CS player models: death1 to crouch_die),
+  // for the real moment of a death (0.28.6, retimeKills). The game starts that sequence at frame 0 in the server frame of the
+  // kill (CBasePlayer::Killed, SetAnimation(PLAYER_DIE), ReGameDLL player.cpp:2360, 3104-3110), and the frame value then grows
+  // at a fixed rate in server time (StudioFrameAdvance, animating.cpp), so the frame value says how long before this
+  // snapshot he died. A row of 9: time, slot, sequence, frame, the server clock's step from the snapshot before
+  // (svc_time), that snapshot's demo time, then the next snapshot's frame and the server clock's step to it (NaN until it
+  // comes; -1 when he's out of the sequence by then), which give the rate without the model file, and the server clock
+  const deathStarts = [], deathOpen = {};
+  let snapT = null, snapSv = null; // the snapshot before: demo time and server clock
+  const DEATH_SEQ = (s) => s >= 101 && s <= 110;
+  function deathCheck(num, seq0, st) {
+    const seq = st.sequence | 0, row = deathOpen[num];
+    if (row != null && Number.isNaN(deathStarts[row + 6]) && svG != null && svG > deathStarts[row + 8]) {
+      if (seq === deathStarts[row + 2]) { deathStarts[row + 6] = st.frame || 0; deathStarts[row + 7] = svG - deathStarts[row + 8]; }
+      else deathStarts[row + 6] = -1;
+    }
+    // a player who wasn't in the snapshot before (back in view, or a new connection) isn't starting a sequence here
+    if (!inPlayback || seq0 === undefined || !DEATH_SEQ(seq) || seq0 === seq || DEATH_SEQ(seq0 | 0) || snapT == null || svG == null || snapSv == null) return;
+    deathOpen[num] = deathStarts.length;
+    deathStarts.push(time, num, seq, st.frame || 0, svG - snapSv, snapT, NaN, NaN, svG);
+  }
   let pendingEv = [];
   let scores = { T: 0, CT: 0 };
   let curRound = null;
@@ -1925,11 +1946,14 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             let base = baseline[num];
             if (r.bits(1)) base = instBaseline[r.bits(6)];
             const st = Object.assign({}, base || {});
+            const seq0 = num <= maxClients && ents[num] ? ents[num].sequence : undefined;
             readDelta(r, deltas[entType(num, custom)], st);
             next[num] = st;
+            if (num <= maxClients) deathCheck(num, seq0, st);
           }
           r.bitsEnd();
           ents = next;
+          if (inPlayback) { snapT = time; snapSv = svG; }
           for (let k = maxClients + 1; k < ents.length; k++) if (ents[k]) trackNade(k);
           for (const k in nadeEnts) if (!ents[k]) finishNade(k);
           for (const k in bombEnts) if (!ents[k]) finishBomb(k);
@@ -1948,11 +1972,14 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             if (remove) { ents[num] = undefined; if (nadeEnts[num]) finishNade(num); if (bombEnts[num]) finishBomb(num); if (c4Now[num]) c4Gone(num); continue; }
             const custom = r.bits(1);
             let st = ents[num];
+            const seq0 = st ? st.sequence : undefined;
             if (!st) { st = Object.assign({}, baseline[num] || {}); ents[num] = st; }
             readDelta(r, deltas[entType(num, custom)], st);
             if (num > maxClients) trackNade(num);
+            else deathCheck(num, seq0, st);
           }
           r.bitsEnd();
+          if (inPlayback) { snapT = time; snapSv = svG; }
           break;
         }
         case 43: { // resourcelist
@@ -2149,7 +2176,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
     times: new Float32Array(samples.t), slots,
     finalScore: { ...scores }, teamScores, models: resources.models, stride: STRIDE,
     pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), streaks: new Float32Array(streaks), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
-    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
+    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings), deathStarts: new Float32Array(deathStarts),
     ...(povData ? { povData } : {}),
   };
 }
@@ -3184,7 +3211,7 @@ function joinDemos(parts) {
     for (const k in src) { const nm = src[k]; if (byName[nm] == null) { byName[nm] = next; dst[next++] = nm; } map[k] = byName[nm]; }
     return (i) => (map[i] != null ? map[i] : i);
   };
-  const timesL = [], slotsL = {}, hpL = [], packL = [], brushEvL = [], brushPoseL = [], sndsL = [], shotsL = [], shotPunchL = [], boomsL = [], hitPointsL = [], streaksL = [], brassL = [], puffsL = [], c4L = [], c4pL = [], c4eL = [], glowsL = [], pingsL = [];
+  const timesL = [], slotsL = {}, hpL = [], packL = [], brushEvL = [], brushPoseL = [], sndsL = [], shotsL = [], shotPunchL = [], boomsL = [], hitPointsL = [], streaksL = [], brassL = [], puffsL = [], c4L = [], c4pL = [], c4eL = [], glowsL = [], pingsL = [], deathL = [];
   // POV mode (0.25.0): the parts' POV data on the joined timeline, when every part is a POV demo. recs: for each part,
   // its first sample, its number of samples and the recording player's entity there
   const povL = parts.every((P) => P.povData) ? { view: [], ownPos: [], hpInfo: [], shotOrg: [], fovs: [], ownAmmo: [], wanims: [], vmodels: [], obs: [], dmg: [], bars: [], tabs: [], fades: [], fadeStops: [], radarPos: [], radarBomb: [], attribs: [], hud: { hp: [], ap: [], helmet: [], money: [], ammox: [] }, gunAmmo: {}, recs: [] } : null;
@@ -3242,6 +3269,7 @@ function joinDemos(parts) {
     flat(P.c4ents || [], 8, (a, i) => { a[i] = sh(a[i]); }, c4eL);
     flat(P.glows || [], 8, (a, i) => { a[i] = sh(a[i]); a[i + 4] = mM(a[i + 4]); }, glowsL);
     flat(P.pings || [], 3, (a, i) => { a[i] = sh(a[i]); }, pingsL);
+    flat(P.deathStarts || [], 9, (a, i) => { a[i] = sh(a[i]); a[i + 5] = sh(a[i + 5]); }, deathL);
     for (const [a, b, v] of P.slow || []) out.slow.push([sh(a), sh(b), v]);
     for (const [a, b, g] of P.stops || []) out.stops.push([sh(a), sh(b), g]);
     if (povL) {
@@ -3283,7 +3311,7 @@ function joinDemos(parts) {
     fades: cat(povL.fades), fadeStops: cat(povL.fadeStops), radarPos: cat(povL.radarPos), radarBomb: cat(povL.radarBomb), attribs: cat(povL.attribs),
     hud: Object.assign(Object.fromEntries(Object.keys(povL.hud).map((k) => [k, cat(povL.hud[k])])), { gunAmmo: povL.gunAmmo }),
   } : null;
-  out.pack = cat(packL); out.hp = cat(hpL); out.brushEvents = cat(brushEvL); out.brushPose = cat(brushPoseL); out.snds = cat(sndsL); out.shots = cat(shotsL); out.shotPunch = cat(shotPunchL); out.booms = cat(boomsL); out.hitPoints = cat(hitPointsL); out.streaks = cat(streaksL); out.brass = cat(brassL); out.puffs = cat(puffsL); out.c4drops = cat(c4L); out.c4path = cat(c4pL); out.c4ents = cat(c4eL); out.glows = cat(glowsL); out.pings = cat(pingsL);
+  out.pack = cat(packL); out.hp = cat(hpL); out.brushEvents = cat(brushEvL); out.brushPose = cat(brushPoseL); out.snds = cat(sndsL); out.shots = cat(shotsL); out.shotPunch = cat(shotPunchL); out.booms = cat(boomsL); out.hitPoints = cat(hitPointsL); out.streaks = cat(streaksL); out.brass = cat(brassL); out.puffs = cat(puffsL); out.c4drops = cat(c4L); out.c4path = cat(c4pL); out.c4ents = cat(c4eL); out.glows = cat(glowsL); out.pings = cat(pingsL); out.deathStarts = cat(deathL);
   out.bomb.sort((a, b) => a.t - b.t);
   out.start = parts[0].start;
   out.fileName = parts[0].fileName;
@@ -4134,7 +4162,8 @@ const PUNCH_XY = new Set(['ak47', 'aug', 'deagle', 'fiveseven', 'glock18', 'm249
 const PUNCH_X = new Set(['awp', 'scout', 'g3sg1', 'sg550', 'usp']);
 function killPunch(k) {
   if (!D.shotPunch || !k.kang) return null;
-  const tP = k.tPos != null ? k.tPos : k.t, sh = D.shots;
+  // a kill placed at the death between two snapshots (0.28.6): the fire event comes with the snapshot after it
+  const tP = k.retimed === 'death' ? k.tDeathSnap : k.tPos != null ? k.tPos : k.t, sh = D.shots;
   for (let i = 0; i < sh.length; i += 4) {
     if (sh[i + 1] !== k.killer || Math.abs(sh[i] - tP) > 0.001) continue;
     const n = String(D.events[sh[i + 2]] || '').replace(/^.*\//, '').replace(/\.sc$/, '');
@@ -4165,7 +4194,8 @@ function listedWbs() { return D.kills.filter((k) => k.wb && !teamKill(k) && M.li
 // WinFakt, Train, ESWC 2011, R8 1:29: seven bullets through the wheel end by their damage, the aim through it 0.05 s before
 // the kill, 17.7 units beside him at it; Sujan, 20 Nov 2026: a partial wallbang; tests/logs/new-demos-feedback-2026-11-20.md).
 function aimInCoverBefore(k, tP) {
-  const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - 1, a = D.slots[k.killer], v = D.slots[k.victim];
+  // a kill placed at the death between two snapshots (0.28.6): the snapshot before is the one at or before it
+  const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - (k.retimed === 'death' ? 0 : 1), a = D.slots[k.killer], v = D.slots[k.victim];
   if (j < 0 || !a || !v || isNaN(a[j * S]) || isNaN(v[j * S]) || tP - times[j] > 0.16) return false;
   const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
   let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
@@ -4176,6 +4206,26 @@ function aimInCoverBefore(k, tP) {
   if (Math.hypot(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]) > 24) return false;
   const skip = brokenSet(times[j] - 0.05); for (const s of MAP.bsp.solids) if (s.shootable) skip.add(s.model);
   return solidAlong(MAP.bsp, eye, end, 2, skip, posesAt(times[j] - 0.05), 'bullet').solid > 0;
+}
+// The server's own mark where the killing bullet struck him (4a, 0.28.6; Sujan, 1 Dec 2026, item 4 of his feedback batch):
+// TraceAttack puts the blood sprite, or the helmet's sparks, at the point the bullet hit his hitbox, lag compensation already
+// in it (ReGameDLL player.cpp:722-733, 799-812; D.hitPoints), in the snapshot that shows the death. When the line from the
+// killer's eye to that mark crosses 2 units of cover or less and a point 2 units above the mark is in view, the bullet hit a
+// part of him the killer could see: the kill reads as a partial wallbang, never a full one. pita on LuRppIS (fnatic vs WinFakt,
+// Mirage, e-Stars 2011, R19 C4 0:15): the line to the blood clips half a unit of the crate's corner, the top of his head
+// over it (Sujan: the top of his head was in view). The lines are sampled every half unit. True, or null with no mark.
+function markInView(k, eye, skip, poses) {
+  const H = D.hitPoints; if (!H || !H.length || !k.vpos) return null;
+  const tD = k.tDeathSnap != null ? k.tDeathSnap : k.t;
+  let any = null;
+  for (let i = 0; i < H.length; i += 5) {
+    if (Math.abs(H[i] - tD) > 0.001) continue;
+    const m = [H[i + 1], H[i + 2], H[i + 3]];
+    if (Math.hypot(m[0] - k.vpos[0], m[1] - k.vpos[1]) > 40 || Math.abs(m[2] - k.vpos[2]) > 48) continue;
+    any = false;
+    if (solidAlong(MAP.bsp, eye, m, 0.5, skip, poses, 'bullet').solid <= 2 && solidAlong(MAP.bsp, eye, [m[0], m[1], m[2] + 2], 0.5, skip, poses).solid === 0) return true;
+  }
+  return any;
 }
 function computeWallbangs() {
   if (!MAP || !D) return;
@@ -4197,7 +4247,7 @@ function computeWallbangs() {
   // one reads LOOSE (Sujan, 2 Nov 2026). Invisible brushes are never cover (solidAlong in bsp.js).
   const notCover = bsp.solids.filter((s) => s.shootable).map((s) => s.model);
   for (const k of D.kills) {
-    k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null;
+    k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null; k.partLine = null; k.markSeen = null;
     if (!k.kpos || !k.vpos || k.killer === k.victim || NO_WB.has(k.weapon) || ONE_SURFACE.has(k.weapon)) continue;
     const vNow = [...k.vpos, k.vduck];
     const tP = k.tPos != null ? k.tPos : k.t;
@@ -4216,6 +4266,16 @@ function computeWallbangs() {
     // (Sweden vs Norway, Dust2, ASUS ENC 2010, R20 1:18; 2.6°, 4 units; Sujan: partial).
     const endP = killPunch(k) ? aimLine(k, true)[1] : null;
     if (aim.solid === 0 && endP) { const aP = solidAlong(bsp, eye, endP, 2, skip, poses, 'bullet'); if (aP.solid > 0) { end = endP; aim = aP; } }
+    // A kill placed at the death between two snapshots (retimeKills, 0.28.6) has its aim read between them, which is no aim
+    // at all across a flick: with none of the victim in view, the line to the part the kill hit (his head for a headshot, his
+    // middle otherwise) is the bullet's line when it goes through cover. cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai
+    // 2010, R29 0:57): the aim between the snapshots passes 65 units from starix's head through no cover, the line to his head
+    // through about 39 units of the wall (Sujan: a wallbang)
+    if (k.retimed === 'death' && !seen) {
+      const part = [k.vpos[0], k.vpos[1], k.vpos[2] + (k.hs ? (k.vduck ? 16 : 28) : (k.vduck ? 4 : 10))];
+      const pl = solidAlong(bsp, eye, part, 2, skip, poses, 'bullet');
+      if (pl.solid > 0) { end = part; aim = pl; k.partLine = true; }
+    }
     const mid = solidAlong(bsp, eye, [k.vpos[0], k.vpos[1], k.vpos[2] + (k.vduck ? 4 : 6)], 2, skip, poses, 'bullet');
     // crosshair had a clear line: the victim was hit in the open, unless part of him was seen, the line to his middle goes
     // through cover and the aim one snapshot before went through it (aimInCoverBefore): then the damage rule in computeHits
@@ -4237,6 +4297,7 @@ function computeWallbangs() {
       continue;
     }
     const hit = aim.hit;
+    k.markSeen = markInView(k, eye, skip, poses); // 4a: read where a full wallbang is decided, here and in checkSeen
     // part of him in view to the 15 points, but the crosshair line goes through cover: computeHits makes it a loose
     // wallbang when the demo's damage shows one of the killer's bullets went through a surface in the same spray
     // (Sujan, 28 Oct 2026; measured with tests/page/seen_through_cover.js), and the picture check lists it when the
@@ -4244,6 +4305,7 @@ function computeWallbangs() {
     // in view3d.part.js)
     if (seen) { k.seenAim = { thick: Math.round(aim.solid > 0 ? aim.solid : mid.solid), aim: Math.round(aim.solid), what: hit.some((h) => h.model !== 0) ? 'object' : 'wall', eye }; continue; }
     k.wb = { thick: Math.round(aim.solid > 0 ? aim.solid : mid.solid), aim: Math.round(aim.solid), what: hit.some((h) => h.model !== 0) ? 'object' : 'wall', eye };
+    if (k.markSeen) k.wb.loose = 'mark';
   }
   // a kill that lands on a skip across a round restart was judged from the next round's spawns, thousands of units
   // apart (4,000 units of "wall" for Orwall's AWP kill on coNTE, roccat vs fnatic, Inferno, R21): nothing to judge
@@ -4665,29 +4727,93 @@ function liveWindows(notes, partStarts) {
 // (k.tPos), for the wallbang check. In that demo the gun's fire events come about 0.2 s ahead of the hits
 // they cause (neo's M4 on ave, round 22: last shot 27:43.99, hit and death sound 27:44.21, message
 // 27:44.43), so showing the kill at the shot had the kill feed say "dead" while ave still ran on 9 HP (0.15.5).
+// Since 0.28.6 (Sujan, 1 Dec 2026, item 5 of his feedback batch): a shot whose own snapshot already holds a hit sound on the
+// victim, with his death sound later, fired an earlier bullet, not the killing one, whose fire event the demo lost; the kill
+// is judged at the death sound then. Sunde on Go (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52): his only fire event,
+// 12:03.000, is the −9's, which went through the wall; the kill came a snapshot later with Go in view beside it.
+//
+// The real moment of a death from the death animation (0.28.6; Sujan, 1 Dec 2026, item 3, the narrow version): the game
+// starts the death sequence at frame 0 in the server frame of the kill, and its frame value then grows at a fixed rate in
+// server time (D.deathStarts, the reader), so the first snapshot showing it says when he died, between that snapshot and the
+// one before (269 of 270 deaths of fnatic vs Na`Vi, Train, GC Shanghai 2010 fall inside that gap by the server clock). Two
+// kinds of kill the death sound can't place are moved there, the rest left as above:
+// - the message comes more than 0.05 s after the first snapshot showing the death, with no death sound to move it (53 kills
+//   on the 92 test demos): cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57), whose message trails his
+//   head fall-back by 0.33 s of demo time, 0.6 s of server time;
+// - the death falls inside a snapshot the demo skipped: the server clock's step to the death's snapshot is more than 1.5 of
+//   the demo's usual steps, and the death came more than half a usual step before that snapshot. Edward on f0rest (same
+//   demo, R11 1:16): the server clock moves 0.185 s into the message's snapshot, the demo's 0.103 s, and f0rest died 0.156 s
+//   of server time before it, 15% of the way, in full view; at the snapshot Edward had strafed behind the train car's corner.
+// Positions and aim are read between the two snapshots at the death's share of the server clock's step (k.tPos), and the
+// kill is shown there (k.t). The rate is the stock player models' (30 fps, DEATH_FRAMES frames, the same in all nine; a
+// model with other death sequences is read as if it had these), the frame value cut to a whole number, so a start up to one
+// frame later than the snapshot before is taken as at it, and a later one isn't trusted.
+const DEATH_FRAMES = [36, 41, 106, 56, 54, 66, 56, 66, 37, 31]; // sequences 101 to 110: death1, death2, death3, head, gutshot, left, back, right, forward, crouch_die
 function retimeKills() {
   const sn = (i) => String((D.sounds && D.sounds[i]) || '').toLowerCase();
-  const dieAt = {}, shotAt = {};
+  const dieAt = {}, hitAt = {}, shotAt = {};
   const s = D.snds || [];
-  for (let i = 0; i < s.length; i += 10) if (/player\/(die|death)/.test(sn(s[i + 1]))) (dieAt[s[i + 2]] || (dieAt[s[i + 2]] = [])).push(s[i]);
+  for (let i = 0; i < s.length; i += 10) {
+    const n = sn(s[i + 1]);
+    if (/player\/(die|death)/.test(n)) (dieAt[s[i + 2]] || (dieAt[s[i + 2]] = [])).push(s[i]);
+    else if (/player\/(bhit|headshot)/.test(n)) (hitAt[s[i + 2]] || (hitAt[s[i + 2]] = [])).push(s[i]);
+  }
   const sh = D.shots || [];
   for (let i = 0; i < sh.length; i += 4) (shotAt[sh[i + 1]] || (shotAt[sh[i + 1]] = [])).push(sh[i]);
   const S = D.stride, times = D.times;
   const idx = (t) => { let lo = 0, hi = times.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (times[m] <= t) lo = m; else hi = m - 1; } return lo; };
   const lastIn = (arr, from, to) => { let r = null; if (arr) for (const t of arr) { if (t > to) break; if (t > from) r = t; } return r; };
+  // the death starts by victim, and the demo's usual server-clock step between snapshots (their median)
+  const DS = D.deathStarts || [], deathOf = {}, steps = [];
+  for (let i = 0; i < DS.length; i += 9) { (deathOf[DS[i + 1]] || (deathOf[DS[i + 1]] = [])).push(i); steps.push(DS[i + 4]); }
+  steps.sort((x, y) => x - y);
+  const usual = steps.length ? steps[steps.length >> 1] : 0;
+  // a's row at the share f of the way from sample i to sample i + 1: position, aim (pitch, yaw, the shorter way round) and
+  // crouch. Across a crouch or a stand-up the origin jumps 18 units at the snapshot that shows it while the eye moves along
+  // PM_Duck's curve (killEye), so the origin and the crouch stay those of sample i
+  const lerpAng = (x, y, f) => { const d = ((y - x) % 360 + 540) % 360 - 180; return ((x + d * f) % 360 + 360) % 360; };
+  const between = (a, i, f) => {
+    const p = i * S, q = p + S;
+    if (!a || isNaN(a[p])) return null;
+    if (f <= 0 || q >= a.length || isNaN(a[q]) || a[q + 5] !== a[p + 5]) return { pos: [a[p], a[p + 1], a[p + 2]], ang: [a[p + 4], a[p + 3]], duck: a[p + 7] };
+    const same = a[q + 7] === a[p + 7];
+    return { pos: [a[p] + (a[q] - a[p]) * f, a[p + 1] + (a[q + 1] - a[p + 1]) * f, same ? a[p + 2] + (a[q + 2] - a[p + 2]) * f : a[p + 2]], ang: [lerpAng(a[p + 4], a[q + 4], f), lerpAng(a[p + 3], a[q + 3], f)], duck: a[p + 7] };
+  };
   let moved = 0;
   for (const k of D.kills) {
     if (k.tMsg != null) continue;
     k.tMsg = k.t;
     if (k.killer === k.victim) continue;
     const ds = lastIn(dieAt[k.victim], k.t - 1, k.t + 0.001);
-    if (ds == null || k.t - ds <= 0.05) continue;
-    const st = lastIn(shotAt[k.killer], ds - 0.3, ds + 0.001);
-    const tA = st != null ? st : ds;
-    const a = D.slots[k.killer], v = D.slots[k.victim], i = idx(tA) * S;
-    if (a && !isNaN(a[i])) { k.kpos = [a[i], a[i + 1], a[i + 2]]; k.kang = [a[i + 4], a[i + 3]]; k.kduck = a[i + 7]; }
-    if (v && !isNaN(v[i])) { k.vpos = [v[i], v[i + 1], v[i + 2]]; k.vduck = v[i + 7]; }
-    k.t = ds; k.tPos = tA; k.retimed = st != null ? 'shot' : 'sound'; moved++;
+    if (ds != null && k.t - ds > 0.05) {
+      let st = lastIn(shotAt[k.killer], ds - 0.3, ds + 0.001);
+      // item 5: that shot's snapshot already has a hit on him, and he died later: an earlier bullet's shot
+      if (st != null && ds - st > 0.001 && (hitAt[k.victim] || []).some((h) => Math.abs(h - st) < 0.001)) { st = null; k.shotHit = true; }
+      const tA = st != null ? st : ds;
+      const a = D.slots[k.killer], v = D.slots[k.victim], i = idx(tA) * S;
+      if (a && !isNaN(a[i])) { k.kpos = [a[i], a[i + 1], a[i + 2]]; k.kang = [a[i + 4], a[i + 3]]; k.kduck = a[i + 7]; }
+      if (v && !isNaN(v[i])) { k.vpos = [v[i], v[i + 1], v[i + 2]]; k.vduck = v[i + 7]; }
+      k.t = ds; k.tPos = tA; k.tDeathSnap = ds; k.retimed = st != null ? 'shot' : 'sound'; moved++;
+      continue;
+    }
+    // item 3: the death animation, for the two kinds above
+    let row = -1;
+    for (const r of deathOf[k.victim] || []) if (DS[r] <= k.t + 0.001 && DS[r] >= k.t - 1.5) row = r;
+    // the snapshot that shows the death, where the server's mark of the killing bullet is (markInView, 4a)
+    k.tDeathSnap = ds != null ? ds : row >= 0 ? DS[row] : k.t;
+    if (row < 0) continue;
+    const t1 = DS[row], seq = DS[row + 2], fr = DS[row + 3], gap = DS[row + 4], tp = DS[row + 5];
+    const rate = 256 * 30 / (DEATH_FRAMES[seq - 101] - 1), ago = fr / rate;
+    if (!(gap > 0) || ago > gap + 1 / rate) continue;
+    const late = k.t - t1 > 0.05, skipped = gap > 1.5 * usual && ago > usual / 2;
+    if (!late && !skipped) continue;
+    const f = Math.max(0, Math.min(1, 1 - ago / gap)), td = tp + (t1 - tp) * f;
+    // the samples around the death (in an HLTV demo the two snapshots themselves), and the death's share between them
+    const i = idx(td + 1e-4), fi = i + 1 < times.length && times[i + 1] > times[i] ? Math.max(0, Math.min(1, (td - times[i]) / (times[i + 1] - times[i]))) : 0;
+    const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
+    if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
+    if (V) { k.vpos = V.pos; k.vduck = V.duck; }
+    k.t = td; k.tPos = td; k.tDeathSnap = t1; k.retimed = 'death'; k.deathWhy = late ? 'late' : 'skipped'; moved++;
   }
   D.kills.sort((x, y) => x.t - y.t);
   D.killsRetimed = moved;
@@ -5390,7 +5516,8 @@ const unsureTag = (k) => (k.wb && skipNear(k.t) ? `<span class="wbtag unsure" ti
 // The words (UI review, item 3, 17 Nov 2026): Wallbang (none of him in view, STRICT WB before), Partial wallbang (part of
 // him in view, LOOSE WB before), Wall damage (hits through a wall with no kill, DAMAGE before)
 // gender-neutral, for every player (Sujan, 19 Nov 2026): the victim, the killer, they
-const LOOSE_TIP = (k) => k.wb.open ? `Partial wallbang: the killer's bullet on the victim ${k.wb.open.before.toFixed(2)} s before the kill did ${k.wb.open.dmg} HP, what the killer's gun does in the open (at least ${k.wb.open.low}), so the game hit the victim in view a moment before; the recorded positions have the victim behind cover by then` : k.wb.dmg ? `Partial wallbang: part of the victim was in view, and the demo's damage shows a bullet of the killer's went through cover just before the kill (${k.wb.dmg.dmg} HP where the killer's gun does at least ${k.wb.dmg.open} in the open)` : k.wb.sliver ? `Partial wallbang: the bullet went through cover, but part of the victim was in view from the shooter's eye: some of the finder's sight lines reach the victim, and ${k.wb.loose} pixels of them show in the check` : `Partial wallbang: the bullet went through cover, but part of the victim was in view from the shooter's eye (${k.wb.loose} pixels in the check, 50 or more counts as in view)`;
+// the server's mark of the killing bullet in view (4a, 0.28.6, markInView)
+const LOOSE_TIP = (k) => k.wb.loose === 'mark' ? 'Partial wallbang: the bullet went through cover, but the server marked where it hit the victim, and that spot was in view from the shooter\'s eye' : k.wb.open ? `Partial wallbang: the killer's bullet on the victim ${k.wb.open.before.toFixed(2)} s before the kill did ${k.wb.open.dmg} HP, what the killer's gun does in the open (at least ${k.wb.open.low}), so the game hit the victim in view a moment before; the recorded positions have the victim behind cover by then` : k.wb.dmg ? `Partial wallbang: part of the victim was in view, and the demo's damage shows a bullet of the killer's went through cover just before the kill (${k.wb.dmg.dmg} HP where the killer's gun does at least ${k.wb.dmg.open} in the open)` : k.wb.sliver ? `Partial wallbang: the bullet went through cover, but part of the victim was in view from the shooter's eye: some of the finder's sight lines reach the victim, and ${k.wb.loose} pixels of them show in the check` : `Partial wallbang: the bullet went through cover, but part of the victim was in view from the shooter's eye (${k.wb.loose} pixels in the check, 50 or more counts as in view)`;
 const looseTag = (k) => (k.wb && k.wb.loose ? `<span class="wbtag loose" title="${LOOSE_TIP(k)}">PARTIAL WALLBANG</span>` : '');
 const STRICT_TIP = 'Wallbang: the bullet went through cover and none of the victim was in view from the shooter\'s eye';
 // the Wall damage tooltip (Sujan, 20 Nov 2026; "…that didn't kill the player they hit" up to then)
@@ -5678,11 +5805,12 @@ function eyeOfs(a, tt, i, t) {
   }
   return 17;
 }
-// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill)
+// the killer's eye at the killing shot: at his position there (k.kpos, the snapshot at k.tPos or the kill; for a kill placed
+// at the death between two snapshots, 0.28.6, his eye on the crouch's curve at that moment)
 function killEye(k) {
   const tP = k.tPos != null ? k.tPos : k.t, tt = D.times;
   let lo = 0, hi = tt.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tt[m] <= tP + 1e-4) lo = m; else hi = m - 1; }
-  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, tt[lo]);
+  const ofs = k.kduck ? 12 : eyeOfs(D.slots[k.killer], tt, lo, k.retimed === 'death' ? tP : tt[lo]);
   return [k.kpos[0], k.kpos[1], k.kpos[2] + ofs];
 }
 // the eye's height for the 3D view, at time t between snapshots: s is playerState(e, t). In the stretch that ends at the
@@ -10884,7 +11012,8 @@ async function checkSeen() {
     for (const c of hidden) c.visible = true;
     r.g.visible = false;
     k.seenPx = n;
-    if (!k.wb) { if (n < SEEN_PX) { k.wb = Object.assign({}, k.seenAim, { sliver: true }, n ? { loose: n } : {}); added++; } }
+    // under SEEN_PX and 0 pixels, still partial when the server's mark of the killing bullet is in view (markInView, 4a, 0.28.6)
+    if (!k.wb) { if (n < SEEN_PX) { k.wb = Object.assign({}, k.seenAim, { sliver: true }, n ? { loose: n } : k.markSeen ? { loose: 'mark' } : {}); added++; } }
     else if (n >= SEEN_PX) k.wb.loose = n;
     await new Promise((res) => setTimeout(res, 0)); // let the page breathe between pictures
   }

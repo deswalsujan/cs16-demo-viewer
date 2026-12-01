@@ -332,6 +332,27 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   const streaks = [];   // time, x, y, z, normal x, y, z, colour, count, speed, random speed: the sparks on a helmet headshot (TE_STREAK_SPLASH, 0.28.5)
   const brass = [];     // time, x, y, z, vx, vy, vz, yaw, model, sound type, life, entity: shells the server ejects (0.26.27)
   const puffs = [];     // smoke grenade events (createsmoke): time, kind (1 = it pops, 4 = a puff every second after), cloud centre x, y, z
+  // The first snapshot that shows a player in a death sequence (101 to 110 in the CS player models: death1 to crouch_die),
+  // for the real moment of a death (0.28.6, retimeKills). The game starts that sequence at frame 0 in the server frame of the
+  // kill (CBasePlayer::Killed, SetAnimation(PLAYER_DIE), ReGameDLL player.cpp:2360, 3104-3110), and the frame value then grows
+  // at a fixed rate in server time (StudioFrameAdvance, animating.cpp), so the frame value says how long before this
+  // snapshot he died. A row of 9: time, slot, sequence, frame, the server clock's step from the snapshot before
+  // (svc_time), that snapshot's demo time, then the next snapshot's frame and the server clock's step to it (NaN until it
+  // comes; -1 when he's out of the sequence by then), which give the rate without the model file, and the server clock
+  const deathStarts = [], deathOpen = {};
+  let snapT = null, snapSv = null; // the snapshot before: demo time and server clock
+  const DEATH_SEQ = (s) => s >= 101 && s <= 110;
+  function deathCheck(num, seq0, st) {
+    const seq = st.sequence | 0, row = deathOpen[num];
+    if (row != null && Number.isNaN(deathStarts[row + 6]) && svG != null && svG > deathStarts[row + 8]) {
+      if (seq === deathStarts[row + 2]) { deathStarts[row + 6] = st.frame || 0; deathStarts[row + 7] = svG - deathStarts[row + 8]; }
+      else deathStarts[row + 6] = -1;
+    }
+    // a player who wasn't in the snapshot before (back in view, or a new connection) isn't starting a sequence here
+    if (!inPlayback || seq0 === undefined || !DEATH_SEQ(seq) || seq0 === seq || DEATH_SEQ(seq0 | 0) || snapT == null || svG == null || snapSv == null) return;
+    deathOpen[num] = deathStarts.length;
+    deathStarts.push(time, num, seq, st.frame || 0, svG - snapSv, snapT, NaN, NaN, svG);
+  }
   let pendingEv = [];
   let scores = { T: 0, CT: 0 };
   let curRound = null;
@@ -920,11 +941,14 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             let base = baseline[num];
             if (r.bits(1)) base = instBaseline[r.bits(6)];
             const st = Object.assign({}, base || {});
+            const seq0 = num <= maxClients && ents[num] ? ents[num].sequence : undefined;
             readDelta(r, deltas[entType(num, custom)], st);
             next[num] = st;
+            if (num <= maxClients) deathCheck(num, seq0, st);
           }
           r.bitsEnd();
           ents = next;
+          if (inPlayback) { snapT = time; snapSv = svG; }
           for (let k = maxClients + 1; k < ents.length; k++) if (ents[k]) trackNade(k);
           for (const k in nadeEnts) if (!ents[k]) finishNade(k);
           for (const k in bombEnts) if (!ents[k]) finishBomb(k);
@@ -943,11 +967,14 @@ export function parseDemo(buffer, onProgress, opts = {}) {
             if (remove) { ents[num] = undefined; if (nadeEnts[num]) finishNade(num); if (bombEnts[num]) finishBomb(num); if (c4Now[num]) c4Gone(num); continue; }
             const custom = r.bits(1);
             let st = ents[num];
+            const seq0 = st ? st.sequence : undefined;
             if (!st) { st = Object.assign({}, baseline[num] || {}); ents[num] = st; }
             readDelta(r, deltas[entType(num, custom)], st);
             if (num > maxClients) trackNade(num);
+            else deathCheck(num, seq0, st);
           }
           r.bitsEnd();
+          if (inPlayback) { snapT = time; snapSv = svG; }
           break;
         }
         case 43: { // resourcelist
@@ -1144,7 +1171,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
     times: new Float32Array(samples.t), slots,
     finalScore: { ...scores }, teamScores, models: resources.models, stride: STRIDE,
     pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), streaks: new Float32Array(streaks), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
-    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
+    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings), deathStarts: new Float32Array(deathStarts),
     ...(povData ? { povData } : {}),
   };
 }

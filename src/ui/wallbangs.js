@@ -148,7 +148,8 @@ const PUNCH_XY = new Set(['ak47', 'aug', 'deagle', 'fiveseven', 'glock18', 'm249
 const PUNCH_X = new Set(['awp', 'scout', 'g3sg1', 'sg550', 'usp']);
 function killPunch(k) {
   if (!D.shotPunch || !k.kang) return null;
-  const tP = k.tPos != null ? k.tPos : k.t, sh = D.shots;
+  // a kill placed at the death between two snapshots (0.28.6): the fire event comes with the snapshot after it
+  const tP = k.retimed === 'death' ? k.tDeathSnap : k.tPos != null ? k.tPos : k.t, sh = D.shots;
   for (let i = 0; i < sh.length; i += 4) {
     if (sh[i + 1] !== k.killer || Math.abs(sh[i] - tP) > 0.001) continue;
     const n = String(D.events[sh[i + 2]] || '').replace(/^.*\//, '').replace(/\.sc$/, '');
@@ -179,7 +180,8 @@ function listedWbs() { return D.kills.filter((k) => k.wb && !teamKill(k) && M.li
 // WinFakt, Train, ESWC 2011, R8 1:29: seven bullets through the wheel end by their damage, the aim through it 0.05 s before
 // the kill, 17.7 units beside him at it; Sujan, 20 Nov 2026: a partial wallbang; tests/logs/new-demos-feedback-2026-11-20.md).
 function aimInCoverBefore(k, tP) {
-  const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - 1, a = D.slots[k.killer], v = D.slots[k.victim];
+  // a kill placed at the death between two snapshots (0.28.6): the snapshot before is the one at or before it
+  const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - (k.retimed === 'death' ? 0 : 1), a = D.slots[k.killer], v = D.slots[k.victim];
   if (j < 0 || !a || !v || isNaN(a[j * S]) || isNaN(v[j * S]) || tP - times[j] > 0.16) return false;
   const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
   let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
@@ -190,6 +192,26 @@ function aimInCoverBefore(k, tP) {
   if (Math.hypot(end[0] - mid[0], end[1] - mid[1], end[2] - mid[2]) > 24) return false;
   const skip = brokenSet(times[j] - 0.05); for (const s of MAP.bsp.solids) if (s.shootable) skip.add(s.model);
   return solidAlong(MAP.bsp, eye, end, 2, skip, posesAt(times[j] - 0.05), 'bullet').solid > 0;
+}
+// The server's own mark where the killing bullet struck him (4a, 0.28.6; Sujan, 1 Dec 2026, item 4 of his feedback batch):
+// TraceAttack puts the blood sprite, or the helmet's sparks, at the point the bullet hit his hitbox, lag compensation already
+// in it (ReGameDLL player.cpp:722-733, 799-812; D.hitPoints), in the snapshot that shows the death. When the line from the
+// killer's eye to that mark crosses 2 units of cover or less and a point 2 units above the mark is in view, the bullet hit a
+// part of him the killer could see: the kill reads as a partial wallbang, never a full one. pita on LuRppIS (fnatic vs WinFakt,
+// Mirage, e-Stars 2011, R19 C4 0:15): the line to the blood clips half a unit of the crate's corner, the top of his head
+// over it (Sujan: the top of his head was in view). The lines are sampled every half unit. True, or null with no mark.
+function markInView(k, eye, skip, poses) {
+  const H = D.hitPoints; if (!H || !H.length || !k.vpos) return null;
+  const tD = k.tDeathSnap != null ? k.tDeathSnap : k.t;
+  let any = null;
+  for (let i = 0; i < H.length; i += 5) {
+    if (Math.abs(H[i] - tD) > 0.001) continue;
+    const m = [H[i + 1], H[i + 2], H[i + 3]];
+    if (Math.hypot(m[0] - k.vpos[0], m[1] - k.vpos[1]) > 40 || Math.abs(m[2] - k.vpos[2]) > 48) continue;
+    any = false;
+    if (solidAlong(MAP.bsp, eye, m, 0.5, skip, poses, 'bullet').solid <= 2 && solidAlong(MAP.bsp, eye, [m[0], m[1], m[2] + 2], 0.5, skip, poses).solid === 0) return true;
+  }
+  return any;
 }
 function computeWallbangs() {
   if (!MAP || !D) return;
@@ -211,7 +233,7 @@ function computeWallbangs() {
   // one reads LOOSE (Sujan, 2 Nov 2026). Invisible brushes are never cover (solidAlong in bsp.js).
   const notCover = bsp.solids.filter((s) => s.shootable).map((s) => s.model);
   for (const k of D.kills) {
-    k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null;
+    k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null; k.partLine = null; k.markSeen = null;
     if (!k.kpos || !k.vpos || k.killer === k.victim || NO_WB.has(k.weapon) || ONE_SURFACE.has(k.weapon)) continue;
     const vNow = [...k.vpos, k.vduck];
     const tP = k.tPos != null ? k.tPos : k.t;
@@ -230,6 +252,16 @@ function computeWallbangs() {
     // (Sweden vs Norway, Dust2, ASUS ENC 2010, R20 1:18; 2.6°, 4 units; Sujan: partial).
     const endP = killPunch(k) ? aimLine(k, true)[1] : null;
     if (aim.solid === 0 && endP) { const aP = solidAlong(bsp, eye, endP, 2, skip, poses, 'bullet'); if (aP.solid > 0) { end = endP; aim = aP; } }
+    // A kill placed at the death between two snapshots (retimeKills, 0.28.6) has its aim read between them, which is no aim
+    // at all across a flick: with none of the victim in view, the line to the part the kill hit (his head for a headshot, his
+    // middle otherwise) is the bullet's line when it goes through cover. cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai
+    // 2010, R29 0:57): the aim between the snapshots passes 65 units from starix's head through no cover, the line to his head
+    // through about 39 units of the wall (Sujan: a wallbang)
+    if (k.retimed === 'death' && !seen) {
+      const part = [k.vpos[0], k.vpos[1], k.vpos[2] + (k.hs ? (k.vduck ? 16 : 28) : (k.vduck ? 4 : 10))];
+      const pl = solidAlong(bsp, eye, part, 2, skip, poses, 'bullet');
+      if (pl.solid > 0) { end = part; aim = pl; k.partLine = true; }
+    }
     const mid = solidAlong(bsp, eye, [k.vpos[0], k.vpos[1], k.vpos[2] + (k.vduck ? 4 : 6)], 2, skip, poses, 'bullet');
     // crosshair had a clear line: the victim was hit in the open, unless part of him was seen, the line to his middle goes
     // through cover and the aim one snapshot before went through it (aimInCoverBefore): then the damage rule in computeHits
@@ -251,6 +283,7 @@ function computeWallbangs() {
       continue;
     }
     const hit = aim.hit;
+    k.markSeen = markInView(k, eye, skip, poses); // 4a: read where a full wallbang is decided, here and in checkSeen
     // part of him in view to the 15 points, but the crosshair line goes through cover: computeHits makes it a loose
     // wallbang when the demo's damage shows one of the killer's bullets went through a surface in the same spray
     // (Sujan, 28 Oct 2026; measured with tests/page/seen_through_cover.js), and the picture check lists it when the
@@ -258,6 +291,7 @@ function computeWallbangs() {
     // in view3d.part.js)
     if (seen) { k.seenAim = { thick: Math.round(aim.solid > 0 ? aim.solid : mid.solid), aim: Math.round(aim.solid), what: hit.some((h) => h.model !== 0) ? 'object' : 'wall', eye }; continue; }
     k.wb = { thick: Math.round(aim.solid > 0 ? aim.solid : mid.solid), aim: Math.round(aim.solid), what: hit.some((h) => h.model !== 0) ? 'object' : 'wall', eye };
+    if (k.markSeen) k.wb.loose = 'mark';
   }
   // a kill that lands on a skip across a round restart was judged from the next round's spawns, thousands of units
   // apart (4,000 units of "wall" for Orwall's AWP kill on coNTE, roccat vs fnatic, Inferno, R21): nothing to judge

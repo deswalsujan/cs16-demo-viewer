@@ -1163,7 +1163,8 @@ async function checkSeen() {
     for (const c of hidden) c.visible = true;
     r.g.visible = false;
     k.seenPx = n;
-    if (!k.wb) { if (n < SEEN_PX) { k.wb = Object.assign({}, k.seenAim, { sliver: true }, n ? { loose: n } : {}); added++; } }
+    // under SEEN_PX and 0 pixels, still partial when the server's mark of the killing bullet is in view (markInView, 4a, 0.28.6)
+    if (!k.wb) { if (n < SEEN_PX) { k.wb = Object.assign({}, k.seenAim, { sliver: true }, n ? { loose: n } : k.markSeen ? { loose: 'mark' } : {}); added++; } }
     else if (n >= SEEN_PX) k.wb.loose = n;
     await new Promise((res) => setTimeout(res, 0)); // let the page breathe between pictures
   }
