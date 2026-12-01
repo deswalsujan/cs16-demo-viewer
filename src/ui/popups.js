@@ -10,7 +10,7 @@ const popup = (p) => POPUPS.push(p);
 // the open select, from Chrome and Edge's :open (133 and later; a browser without it never matches). The browser may have
 // shut the list before the press reaches the page, so a list seen open in the last 150 ms counts too (PICK.seen); picking
 // from the list ends that at once
-const PICK = { seen: 0, raf: 0 };
+const PICK = { seen: -Infinity, raf: 0 }; // seen: never, until a list is open (0 would be the page's first moment)
 const openPicker = () => { try { return document.querySelector('select:open'); } catch (e) { return null; } };
 function pickWatch() {
   if (PICK.raf) return;
@@ -22,7 +22,7 @@ function pickWatch() {
   PICK.raf = requestAnimationFrame(tick);
 }
 document.addEventListener('focusin', (e) => { if (e.target.tagName === 'SELECT') pickWatch(); });
-document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') PICK.seen = 0; }, true);
+document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') PICK.seen = -Infinity; }, true);
 // the swallowed press: its release, and the click, right-click or double-click it makes, go nowhere (Windows sends the
 // right-click's contextmenu after the release, a Mac with the press); it ends at the next press or key, or 400 ms after
 // the release
@@ -33,7 +33,7 @@ window.addEventListener('pointerdown', (e) => {
   const t = e.target, sel = openPicker();
   let shut = false;
   // the swallowed press would leave Chromium's own list open, so it's shut here (a select's list closes when it loses focus)
-  if (sel ? !sel.contains(t) : performance.now() - PICK.seen < 150 && t !== document.activeElement) { if (sel) sel.blur(); PICK.seen = 0; shut = true; }
+  if (sel ? !sel.contains(t) : performance.now() - PICK.seen < 150 && t !== document.activeElement) { if (sel) sel.blur(); PICK.seen = -Infinity; shut = true; }
   else for (const p of POPUPS) if (p.open() && !p.inside(t)) { p.close('outside'); shut = true; }
   if (!shut) { if (t.tagName === 'SELECT') pickWatch(); return; }
   eat(e);

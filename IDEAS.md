@@ -146,6 +146,9 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - Done, in the archive (1 Dec 2026, tests only): **A known gap read differently once in a full ground-truth run**; the cause and the fix in `tests/logs/verdict-stable-2026-12-01.md`.
 - Done, in the archive (0.28.7, 1 Dec 2026): **The comment above `computeHits` says 0.15 s**.
 
+**Seen while building 0.28.8** (1 Dec 2026; for later)
+- [ ] **The top bar's buttons wrap at 900 px** (Sujan, 1 Dec 2026, on #82; not new: 0.28.7 the same, so not fixed in 0.28.8): SK vs Na`Vi, Train, DreamHack Winter 2011 at 900 px, **Full screen** and **Open another demo** on a second row; up to 915 px with mousesports, past 1000 px with two long team names (`tests/logs/0.28.8.md`, 5; `screenshots/0.28.8`).
+
 **Sujan's four items of 28 Nov 2026** (after #75 merged; Claude's report: `tests/logs/scope-reload-scores-2026-11-28.md`; nothing built until he approves)
 - Done, in the archive (0.28.3, 28 Nov 2026): **The AWP scope after a quick-switch the demo doesn't show**, **His own gun's sounds in POV mode** and **The score as the game showed it**; their by-eye checks are in the **By-eye round**.
 - Done (28 Nov 2026): the Glock's burst sound, no change (Sujan; `DECISIONS.md`).
