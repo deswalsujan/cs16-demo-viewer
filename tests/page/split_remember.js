@@ -13,7 +13,8 @@
   const old2 = D;
   splitJoined();
   await until(() => D !== old2 && D && !D.parts && D.fileName === names[1] && M && M.liveR.length && M.liveR.every((r) => r.part == null));
-  const split = { file: D.fileName, chipHidden: $('partsChip').hidden, remembered: [ls.get('join:' + names[0]), ls.get('join:' + names[1])] };
+  await new Promise((r) => setTimeout(r, 1000)); // the header is drawn once the file's overview is read (onDemo)
+  const split = { file: D.fileName, moreGone: !$('fmore'), remembered: [ls.get('join:' + names[0]), ls.get('join:' + names[1])] };
   const old3 = D;
   loadDemoFile(p2);
   await until(() => D !== old3 && D && D.fileName === names[1] && M);

@@ -25,7 +25,7 @@ const FLASH_MS = 750;
 const files = { overviews: {}, demos: [], maps: {}, wads: {}, mdl: {}, snd: {}, sentences: null, materials: null, lang: null, hud: { txt: null, spr: {} }, fx: {} }; // from folder pick
 let M = null;            // derived match data
 // Theatre mode state (see the Theatre mode section)
-const TH = { on: false, before: false, hint: false, timers: {}, idle: null, drag: false, x: -1, y: -1 };
+const TH = { on: false, before: false, hint: false, note: null, timers: {}, idle: null, drag: false, x: -1, y: -1 };
 
 // ---------------- storage (per-browser convenience) ----------------
 const idb = {

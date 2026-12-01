@@ -122,7 +122,7 @@ const killState = (k) => (k === pickedKill ? ' pick' : Math.abs(k.t - T) < 2 ? '
 // press and a release on the same row, so a row replaced in between lost the click: it took two or three
 // tries (Sujan, 14 Oct 2026). Now the tint moves in place (paneMarks), and a rebuild that comes while a mouse
 // button is held down on the panel waits until it's released and the click has gone through.
-const PANE = { held: false, later: false, keep: false };
+const PANE = { held: false, later: false, keep: false, rowAt: -Infinity };
 $('pane').addEventListener('pointerdown', () => { PANE.held = true; });
 const paneRelease = () => {
   if (!PANE.held) return;
@@ -140,6 +140,27 @@ function paneMarks() {
     el.classList.toggle('pick', k === pickedKill); el.classList.toggle('pass', k !== pickedKill && Math.abs(k.t - T) < 2);
   });
 }
+// A click on a row of the Kills or Wallbangs list keeps that row where it was under the mouse while the list is drawn again:
+// the kill picked before closes its details above it, and the list moved up under the mouse, so the next click hit the
+// clicked kill's own details (Sujan, 2 Dec 2026, the quality-of-life review's item 2). Near the list's top it can't scroll far
+// enough up, and the row still moves; there a double-click's second press, landing on the next row or a hit line of the
+// details, is ignored (dblAfterRow), so it doesn't watch another kill or pause the demo at that bullet.
+const dblAfterRow = (e) => e.detail > 1 && performance.now() - PANE.rowAt < 500;
+function keepRowPlace(el, sel, redraw) {
+  const P = $('pane'), top0 = el.getBoundingClientRect().top;
+  PANE.rowAt = performance.now();
+  redraw();
+  const row = P.querySelector(sel);
+  if (row) P.scrollTop += row.getBoundingClientRect().top - top0;
+}
+// The Rounds list is left where it is while the mouse is over it and for 10 s after it was scrolled by hand: at each new round,
+// and at each jump, it went back to the round playing (Sujan, 2 Dec 2026, the quality-of-life review's item 6). By hand: the
+// wheel, a touchpad, a press on its scroll bar (on the list itself, not a row), or a scrolling key with the list focused.
+const PANE_HAND = { at: -Infinity };
+for (const t of ['wheel', 'touchmove']) $('pane').addEventListener(t, () => { PANE_HAND.at = performance.now(); }, { passive: true });
+$('pane').addEventListener('pointerdown', (e) => { if (e.target === $('pane')) PANE_HAND.at = performance.now(); });
+$('pane').addEventListener('keydown', (e) => { if (/^(PageUp|PageDown|Home|End)$/.test(e.key)) PANE_HAND.at = performance.now(); });
+const roundsListHeld = () => $('pane').matches(':hover') || performance.now() - PANE_HAND.at < 10000;
 function renderPane() {
   if (!D) return;
   if (PANE.held) { PANE.later = true; return; }
@@ -285,17 +306,21 @@ function renderPane() {
       try { navigator.clipboard.writeText(wbCopyText()).then(ok, () => { b.textContent = 'Copy failed'; }); } catch { b.textContent = 'Copy failed'; }
     };
     if ($('wbSel')) $('wbSel').onchange = (e) => { wbFilter = e.target.value; renderPane(); };
-    p.querySelectorAll('[data-hb]').forEach((el) => el.onclick = () => {
+    p.querySelectorAll('[data-hb]').forEach((el) => el.onclick = (e) => {
+      if (dblAfterRow(e)) return;
       const b = M.bursts[+el.dataset.hb]; if (!b) return;
       pickedBurst = b; pickedKill = null; selected = b.main;
-      seek(b.start - 3); playing = true; setPlayIcon();
-      if (viewMode !== '2d') setCam('eyes', true);
-      renderPane();
+      keepRowPlace(el, `[data-hb="${el.dataset.hb}"]`, () => {
+        seek(b.start - 3); playing = true; setPlayIcon();
+        if (viewMode !== '2d') setCam('eyes', true);
+        renderPane();
+      });
     });
-    p.querySelectorAll('[data-wb]').forEach((el) => el.onclick = () => {
+    p.querySelectorAll('[data-wb]').forEach((el) => el.onclick = (e) => {
+      if (dblAfterRow(e)) return;
       const k = D.kills[+el.dataset.ki];
       wbFocus = k; pickedKill = k; pickedBurst = null;
-      watchKill(k, 3); renderPane();
+      keepRowPlace(el, `[data-wb][data-ki="${el.dataset.ki}"]`, () => { watchKill(k, 3); renderPane(); });
     });
   } else {
     const buckets = [['all', 'Total'], ['t', 'T side'], ['ct', 'CT side']].concat(M.hasOT ? [['ot', 'Overtime']] : []);
@@ -323,7 +348,8 @@ function renderPane() {
     p.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { statBucket = b.dataset.b; renderPane(); });
   }
   p.querySelectorAll('[data-t]').forEach((el) => el.onclick = () => { seek(+el.dataset.t); });
-  p.querySelectorAll('[data-kill]').forEach((el) => el.onclick = () => {
+  p.querySelectorAll('[data-kill]').forEach((el) => el.onclick = (e) => {
+    if (dblAfterRow(e)) return;
     // by the kill's place in the list, not its time: kills in the same snapshot share a time, and the first of them
     // was picked (FX vs Lions, Nuke, DreamHack Winter 2010, R20 C4 0:05: NEO's wallbang showed KUB3N's view; Sujan,
     // 24 Oct 2026). The Wallbangs list only looked right because one of them was a wallbang.
@@ -334,10 +360,11 @@ function renderPane() {
     // where it is, even when the kill is in another round (Sujan, 11 Nov 2026; up to 0.26.29 the round change it caused
     // threw POV mode's list back to its top)
     PANE.keep = tab === 'kills';
-    try { watchKill(k, 4); renderPane(); } finally { PANE.keep = false; }
+    try { keepRowPlace(el, `[data-kill][data-ki="${el.dataset.ki}"]`, () => { watchKill(k, 4); renderPane(); }); } finally { PANE.keep = false; }
   });
   p.querySelectorAll('details.kpre').forEach((d) => d.ontoggle = () => { KD_EARLY = d.open ? +d.closest('.kdet').dataset.kd : null; });
-  p.querySelectorAll('[data-bt]').forEach((el) => el.onclick = () => {
+  p.querySelectorAll('[data-bt]').forEach((el) => el.onclick = (e) => {
+    if (dblAfterRow(e)) return;
     const k = D.kills[+el.closest('.kdet').dataset.kd]; if (!k) return;
     selected = k.killer; playing = false; setPlayIcon();
     // just past it, so its damage number and the kill feed show; in 3D a further LAG3 (0.1 s), since the 3D view draws the
@@ -360,11 +387,14 @@ for (const [id, i] of [['tnA', 0], ['tnB', 1]]) {
   $(id).onclick = () => {
     const el = $(id);
     el.contentEditable = 'true'; el.focus();
-    const range = document.createRange(); range.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+    // the caret after the name, nothing selected, so a key pressed for playback adds a letter where it replaced the whole
+    // name (Sujan, 2 Dec 2026, the quality-of-life review's item 10: a click on Natus Vincere, then X, saved "x")
+    const range = document.createRange(); range.selectNodeContents(el); range.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
     const done = () => { el.contentEditable = 'false'; const v = el.textContent.trim().slice(0, 30); if (v) M.tnames[i] = v; el.textContent = M.tnames[i]; ls.set('names:' + demoKey(), M.tnames); renderPane(); };
     el.onblur = done;
     el.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } e.stopPropagation(); };
   };
-  // a click outside keeps the name typed and does nothing else; Escape keeps the name it had (popups.js, Sujan, 1 Dec 2026)
-  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: (how) => { if (how === 'esc') $(id).textContent = M.tnames[i]; $(id).blur(); } });
+  // a click outside does nothing else (popups.js, Sujan, 1 Dec 2026) and, as Escape, keeps the name it had; Enter or Tab saves
+  // (Sujan, 2 Dec 2026, the quality-of-life review's item 10; up to 0.28.9 a click outside saved what was typed)
+  popup({ open: () => $(id).isContentEditable, inside: (el) => $(id).contains(el), close: () => { $(id).textContent = M.tnames[i]; $(id).blur(); } });
 }

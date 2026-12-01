@@ -7,5 +7,5 @@
   document.querySelector('.tabs button[data-tab="rounds"]').click();
   const m = document.querySelector('.partmark'); if (m) { m.scrollIntoView({ block: 'center' }); $('pane').scrollTop -= 60; }
   const last = M.liveR[M.liveR.length - 1];
-  return { parts: D.parts.map((p) => p.fileName), chip: $('partsChip').textContent, meta: $('meta').textContent, score: last.scoreAfter.join(':'), teams: M.tnames, remembered: ls.get('join:' + D.parts[1].fileName), summary, marker: m && m.innerText };
+  return { parts: D.parts.map((p) => p.fileName), more: $('fmore') ? $('fmore').textContent : null, meta: $('meta').textContent, score: last.scoreAfter.join(':'), teams: M.tnames, remembered: ls.get('join:' + D.parts[1].fileName), summary, marker: m && m.innerText };
 })()

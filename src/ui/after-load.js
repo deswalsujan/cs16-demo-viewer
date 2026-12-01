@@ -70,16 +70,22 @@ async function onDemo() {
   // the demo type before them all, "HLTV demo" or "POV demo", so it's always in view (Sujan, 19 Nov 2026)
   // a copy icon right after the file name copies it (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7, from 0.28.4;
   // fileNameCopy): the line's text is cut with "…" where the header is narrow and the icon stays after it, in the line's own
-  // room, so it moves nothing else; a joined map's "and N more files" comes after the icon
-  const fname = D.parts ? D.parts[0].fileName : D.fileName;
+  // room, so it moves nothing else. A joined map (Sujan, 2 Dec 2026, decided in the quality-of-life review's brief): its first
+  // file's name, then "and N more files", which lists every name on hover and opens the Rounds tab at its top (where Split
+  // them is) on a click, then the copy icon, which copies every name in join order, one per line; the "N files" chip by the
+  // score, which did that click up to 0.28.9, went
+  const names = D.parts ? D.parts.map((p) => p.fileName) : [D.fileName], fname = names[0];
+  const copyTip = names.length > 1 ? 'Copy the file names' : 'Copy the file name';
   $('meta').classList.add('file');
   $('meta').innerHTML = `<span class="mtx"><b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname">${esc(fname)}</span></span>`
-    + `<button class="fcopy" id="fcopy" type="button" title="Copy the file name" aria-label="Copy the file name">${COPY_SVG}</button>` + (D.parts ? `<span class="mmore">and ${plural(D.parts.length - 1, 'more file')}</span>` : '');
-  $('meta').title = D.parts ? D.parts.map((p) => p.fileName).join(', then ') : D.fileName;
-  fileNameCopy($('fname'), $('fcopy'), fname);
-  const chip = $('partsChip');
-  chip.onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
-  chip.hidden = !D.parts; if (D.parts) { chip.textContent = `${D.parts.length} files`; chip.title = 'One map joined from ' + D.parts.map((p) => p.fileName).join(', then ') + '. Rounds tab: Split them to undo.'; }
+    + (D.parts ? `<button class="mmore" id="fmore" type="button">and ${plural(D.parts.length - 1, 'more file')}</button>` : '')
+    + `<button class="fcopy" id="fcopy" type="button" title="${copyTip}" aria-label="${copyTip}">${COPY_SVG}</button>`;
+  $('meta').title = names.join('\n');
+  fileNameCopy($('fname'), $('fcopy'), names, copyTip);
+  if (D.parts) {
+    $('fmore').title = names.join('\n') + '\n\nClick for the Rounds tab, where Split them undoes the join.';
+    $('fmore').onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
+  }
   $('score').hidden = false; $('legend').hidden = false; $('heatbar').hidden = false; $('rclock').hidden = false;
   $('tnA').textContent = M.tnames[0]; $('tnB').textContent = M.tnames[1];
   heat = null; $('hmMode').value = 'off'; heatControls();
@@ -114,16 +120,16 @@ function afterOverview(ok, quiet) {
 // text names that folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder.
 const COPY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
 const TICK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
-function fileNameCopy(nameEl, b, name) {
-  const f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
+function fileNameCopy(nameEl, b, names, tip) {
+  const name = names[0], f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
   const dir = rel.split('/').slice(0, -1).join(hlOS() === 'win' ? '\\' : '/');
   nameEl.title = name + (dir ? `\nIn ${dir}` : '');
-  const text = /\.dem$/i.test(name) ? name : name + '.dem';
+  const text = names.map((n) => (/\.dem$/i.test(n) ? n : n + '.dem')).join('\n');
   b.onclick = () => {
     const done = (ok) => {
       b.innerHTML = ok ? TICK_SVG : COPY_SVG; b.classList.toggle('ok', ok); b.classList.toggle('bad', !ok);
-      b.title = ok ? 'Copied' : "Couldn't copy the file name"; b.setAttribute('aria-label', b.title);
-      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = 'Copy the file name'; b.setAttribute('aria-label', b.title); }, 1500);
+      b.title = ok ? 'Copied' : `Couldn't copy the file name${names.length > 1 ? 's' : ''}`; b.setAttribute('aria-label', b.title);
+      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = tip; b.setAttribute('aria-label', tip); }, 1500);
     };
     try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   };
@@ -157,6 +163,9 @@ function closeDemo() {
   applyOffers();
 }
 function showLoad(v) {
+  // the start screen gives up the focus when it goes (Enter in the search, 0.28.10, left it in the hidden box, where every
+  // key of the viewer's went)
+  if (!v && $('load').contains(document.activeElement)) document.activeElement.blur();
   $('load').hidden = !v;
   // only the start steps while it's up (UI review, item 1); the side panel and the bottom bar come back with a demo, so
   // the canvases take their new sizes at once, before onDemo draws the timeline into them

@@ -1,7 +1,15 @@
 // ---------------- file loading ----------------
 $('btnFolder').onclick = () => pickFolder();
 $('btnDemo').onclick = () => $('fDemo').click();
-$('btnOpen').onclick = () => { showLoad($('load').hidden); };
+// Open another demo: the keys go to the search, its words selected so typing replaces them (Sujan, 2 Dec 2026, the quality-of-
+// life review's item 7: the focus stayed on this button, by then Back to the demo, so Space or Enter went straight back and
+// typing went nowhere); Escape in the search clears it, and with it empty goes back to the demo
+const DQ = { mark: -1 }; // the demo list's row marked with ↓ and ↑ from the search (see demoMark)
+$('btnOpen').onclick = () => {
+  const open = $('load').hidden;
+  showLoad(open);
+  if (open && !$('demoFind').hidden) { $('demoQ').focus(); $('demoQ').select(); }
+};
 // up to 5 demos at once (the Join batch, Sujan, 19 Nov 2026): one opens as before, two to five open the Join card (openPicked)
 $('fDemo').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; openPicked(list); };
 $('fFolder').onchange = (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) hlPicked(list); };
@@ -209,6 +217,7 @@ function dateWord(w, dd) {
 }
 function renderDemoList() {
   const el = $('demoList');
+  DQ.mark = -1;
   el.innerHTML = '';
   const words = $('demoQ').value.toLowerCase().split(/\s+/).filter(Boolean);
   const mark = (name) => {
@@ -244,7 +253,24 @@ function renderDemoList() {
   $('demoQx').hidden = !words.length;
 }
 $('demoQ').oninput = () => { renderDemoList(); $('demoList').scrollTop = 0; };
-$('demoQ').onkeydown = (e) => { if (e.key === 'Escape' && $('demoQ').value) { e.preventDefault(); e.stopPropagation(); $('demoQ').value = ''; renderDemoList(); } };
+// Enter opens the first demo listed, or the one marked with ↓ and ↑, which move through the list while the keys stay in the
+// search (Sujan, 2 Dec 2026, the quality-of-life review's item 8: Enter opened nothing, even with one match); DQ.mark is the
+// marked row's place, -1 for none, back to none each time the list is drawn (renderDemoList)
+function demoMark(i) {
+  const rows = [...$('demoList').querySelectorAll(':scope > button')];
+  DQ.mark = rows.length ? Math.max(-1, Math.min(rows.length - 1, i)) : -1;
+  rows.forEach((b, j) => b.classList.toggle('kmark', j === DQ.mark));
+  if (DQ.mark >= 0) rows[DQ.mark].scrollIntoView({ block: 'nearest' });
+}
+$('demoQ').onkeydown = (e) => {
+  if (e.key === 'Escape' && $('demoQ').value) { e.preventDefault(); e.stopPropagation(); $('demoQ').value = ''; renderDemoList(); }
+  else if (e.key === 'Escape' && D && !$('load').hidden) { e.preventDefault(); e.stopPropagation(); showLoad(false); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); demoMark(DQ.mark + (e.key === 'ArrowDown' ? 1 : -1)); }
+  else if (e.key === 'Enter') {
+    const rows = $('demoList').querySelectorAll(':scope > button'), b = rows[DQ.mark >= 0 ? DQ.mark : 0];
+    if (b) { e.preventDefault(); b.click(); }
+  }
+};
 $('demoQx').onclick = () => { $('demoQ').value = ''; renderDemoList(); $('demoQ').focus(); };
 // Take demos that can't be read any more off the list, and bring the folder row's count up to date.
 function dropDemos(gone) {
