@@ -952,8 +952,9 @@ with sync_playwright() as p:
               kt['off']['bands'] == kt['live'] + 1 and kt['off']['nc'] == 1 and (kt['off']['cur'] or '').startswith('Not counted') and (kt['off']['second'] or '').startswith('Round 1')
               and kt['on']['bands'] == kt['shown'] and kt['on']['nc'] == kt['shown'] - kt['live'] and (kt['on']['cur'] or '').startswith('Not counted'), str(kt))
         # a thinner header (UI review, item 14): the map and the length first, the file name last and in full on hover, not cut
-        # at 1512 px; no spectator count (the Tab scoreboard's footer has it); the demo type before them all (Sujan, 19 Nov 2026)
-        hd = JS8("(() => { const m = $('meta'); return { text: m.textContent, kind: (m.querySelector('.dkind') || {}).textContent || null, title: m.title, cut: m.scrollWidth > m.clientWidth, viewers: !!$('viewers') }; })()")
+        # at 1512 px; no spectator count (the Tab scoreboard's footer has it); the demo type before them all (Sujan, 19 Nov 2026);
+        # since 0.28.8 the line's text is cut in a box of its own (.mtx) with the copy icon after it, so that box is measured
+        hd = JS8("(() => { const m = $('meta'); return { text: m.textContent, kind: (m.querySelector('.dkind') || {}).textContent || null, title: m.title, cut: ((t) => t.scrollWidth > t.clientWidth)(m.querySelector('.mtx') || m), viewers: !!$('viewers') }; })()")
         check('the header at 1512x982: "HLTV demo · de_train · 103:25 · " then the file name, not cut, in full on hover; no spectator count',
               hd == {'text': f'HLTV demo · de_train · 103:25 · {SK}', 'kind': 'HLTV demo', 'title': SK, 'cut': False, 'viewers': False}, str(hd))
         # a kill with no player killer follows the victim (Sujan, 19 Nov 2026; such a click followed no one up to then): Delpan's

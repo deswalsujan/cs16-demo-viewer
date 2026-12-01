@@ -37,8 +37,7 @@ for (const s of SPEEDS) {
   b.onclick = () => { setSpeed(s); speedOpen(false); }; spEl.appendChild(b);
 }
 $('bSpeed').onclick = (e) => { e.stopPropagation(); speedOpen(spEl.hidden); };
-document.addEventListener('pointerdown', (e) => { if (!spEl.hidden && !e.target.closest('.spwrap')) speedOpen(false); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !spEl.hidden) { e.stopPropagation(); speedOpen(false); $('bSpeed').focus(); } }, true);
+popup({ open: () => !spEl.hidden, inside: (el) => !!el.closest('.spwrap'), close: (how) => { speedOpen(false); if (how === 'esc') $('bSpeed').focus(); } });
 function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classList.toggle('on', SPEEDS[i] === s)); $('bSpeed').textContent = 'Speed ' + s + '×'; $('bSpeed').classList.toggle('on', s !== 1); }
 
 // the shortcuts list works everywhere, including the start screen
@@ -91,6 +90,8 @@ $('bHelpStart').onclick = () => toggleKeys(true); // the start screen's Help lin
 $('bKeysClose').onclick = () => toggleKeys(false);
 $('bKeysX').onclick = () => toggleKeys(false);
 $('keys').onclick = (e) => { if (e.target === $('keys')) toggleKeys(false); };
+// a click outside the Help card, over the view or anywhere else on the page, only closes it (popups.js, Sujan, 1 Dec 2026)
+popup({ open: () => !$('keys').hidden, inside: (el) => !!el.closest('.keys-card'), close: () => toggleKeys(false) });
 // players in scoreboard order: team 1 then team 2, by slot
 // players (people, not slots) in scoreboard order: team 1 then team 2
 function playerOrder() { return M ? [...M.teams[0], ...M.teams[1]] : []; }

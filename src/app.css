@@ -66,10 +66,22 @@ button { cursor: pointer; }
 .brand span { color: var(--sand); }
 .meta { flex: 1 1 0; color: var(--muted); font-family: var(--f-body); font-size: calc(12px * var(--ui)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta .dkind { color: var(--fg); font-weight: 600; } /* the demo type, first in the file line (Sujan, 19 Nov 2026) */
-/* the file name, which copies itself on a click (Sujan, 1 Dec 2026, 0.28.4): inline text in the line, so the line is cut with "…" as before */
-.meta .fname { cursor: pointer; }
-.meta .fname:hover, .meta .fname:focus-visible { color: var(--fg); text-decoration: underline dotted; text-underline-offset: calc(2px * var(--ui)); outline: none; }
-.meta .fname.ok { color: var(--good); text-decoration: none; }
+/* a copy icon right after the file name (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7): the line's text is cut
+   with "…" and the icon stays after it, inside the line's own room, so a narrow header moves nothing else; the icon in the
+   line's grey, the size of its text, a tick in green for a moment once copied */
+.meta.file { display: flex; align-items: center; container-type: inline-size; }
+.meta.file .mtx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta.file .mmore { flex: none; white-space: nowrap; }
+.meta .fcopy { flex: none; display: inline-flex; align-items: center; justify-content: center; width: calc(20px * var(--ui)); height: calc(20px * var(--ui)); margin: 0 calc(2px * var(--ui)); padding: 0; background: none; border: 1px solid transparent; border-radius: calc(4px * var(--ui)); color: var(--muted); cursor: pointer; }
+.meta .fcopy:hover { color: var(--fg); border-color: var(--line); background: var(--panel-2); }
+.meta .fcopy:focus-visible { color: var(--fg); outline-offset: calc(-2px * var(--ui)); }
+.meta .fcopy svg { width: calc(13px * var(--ui)); height: calc(13px * var(--ui)); fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.meta .fcopy.ok, .meta .fcopy.ok:hover { color: var(--good); }
+.meta .fcopy.ok svg { stroke-width: 1.8; }
+.meta .fcopy.bad, .meta .fcopy.bad:hover { color: var(--t); }
+/* a header so narrow that the line is thinner than the icon (900 px with long team names) shows no part of one; the units are
+   the line's own text size, so this follows Interface size */
+@container (max-width: 2em) { .meta .fcopy { display: none; } }
 .score { display: flex; align-items: center; gap: calc(10px * var(--ui)); font-family: var(--f-display); font-weight: 700; }
 .score .tn { font-size: calc(14px * var(--ui)); max-width: calc(160px * var(--ui)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px dashed transparent; }
 .score .tn:hover { border-bottom-color: var(--faint); }

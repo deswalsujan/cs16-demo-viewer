@@ -68,11 +68,15 @@ async function onDemo() {
   // a thinner header (UI review, item 14, 17 Nov 2026): the map and the length first, the file name last, where the line may
   // cut it, and in full on hover (up to then the file name came second, and at 1512 px the length was cut off after it);
   // the demo type before them all, "HLTV demo" or "POV demo", so it's always in view (Sujan, 19 Nov 2026)
-  // the file name copies itself on a click (Sujan, 1 Dec 2026, 0.28.4; fileNameButton)
+  // a copy icon right after the file name copies it (Sujan, 1 Dec 2026; a click on the name itself up to 0.28.7, from 0.28.4;
+  // fileNameCopy): the line's text is cut with "…" where the header is narrow and the icon stays after it, in the line's own
+  // room, so it moves nothing else; a joined map's "and N more files" comes after the icon
   const fname = D.parts ? D.parts[0].fileName : D.fileName;
-  $('meta').innerHTML = `<b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname" role="button" tabindex="0">${esc(fname)}</span>` + (D.parts ? ` and ${plural(D.parts.length - 1, 'more file')}` : '');
+  $('meta').classList.add('file');
+  $('meta').innerHTML = `<span class="mtx"><b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname">${esc(fname)}</span></span>`
+    + `<button class="fcopy" id="fcopy" type="button" title="Copy the file name" aria-label="Copy the file name">${COPY_SVG}</button>` + (D.parts ? `<span class="mmore">and ${plural(D.parts.length - 1, 'more file')}</span>` : '');
   $('meta').title = D.parts ? D.parts.map((p) => p.fileName).join(', then ') : D.fileName;
-  fileNameButton($('fname'), fname);
+  fileNameCopy($('fname'), $('fcopy'), fname);
   const chip = $('partsChip');
   chip.onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
   chip.hidden = !D.parts; if (D.parts) { chip.textContent = `${D.parts.length} files`; chip.title = 'One map joined from ' + D.parts.map((p) => p.fileName).join(', then ') + '. Rounds tab: Split them to undo.'; }
@@ -103,23 +107,26 @@ function afterOverview(ok, quiet) {
   }
   heat = null; fitView();
 }
-// The file name in the header copies itself, ".dem" included, on a click or Enter, and reads "Copied" for a moment, as Copy
-// list does (Sujan, 1 Dec 2026). It stays text in the line (a button would be a box of its own, and the line couldn't end
-// in "…" where it's cut). A web page can't open Finder or Explorer, and the browser gives it no full path; a demo from the
-// folder pick knows its folder from the picked folder's name down (Half-Life\cstrike\demos), so the hover text names that
-// folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder, so it names none.
-function fileNameButton(b, name) {
+// The copy icon after the file name in the header copies the name, ".dem" included, and turns into a tick for 1.5 s, as the
+// start screen's copy icons say "Copied" (Sujan, 1 Dec 2026; up to 0.28.7 a click on the name copied it and the name read
+// "Copied"). The name is plain text. A web page can't open Finder or Explorer, and the browser gives it no full path; a demo
+// from the folder pick knows its folder from the picked folder's name down (Half-Life\cstrike\demos), so the name's hover
+// text names that folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder.
+const COPY_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>';
+const TICK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>';
+function fileNameCopy(nameEl, b, name) {
   const f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
   const dir = rel.split('/').slice(0, -1).join(hlOS() === 'win' ? '\\' : '/');
-  b.title = `${name}\n${dir ? `In ${dir}\n` : ''}Click to copy the file name`;
+  nameEl.title = name + (dir ? `\nIn ${dir}` : '');
   const text = /\.dem$/i.test(name) ? name : name + '.dem';
   b.onclick = () => {
-    const done = (msg, ok) => { b.textContent = msg; b.classList.toggle('ok', ok); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = name; b.classList.remove('ok'); }, 1500); };
-    try { navigator.clipboard.writeText(text).then(() => done('Copied', true), () => done('Copy failed', false)); } catch (e) { done('Copy failed', false); }
+    const done = (ok) => {
+      b.innerHTML = ok ? TICK_SVG : COPY_SVG; b.classList.toggle('ok', ok); b.classList.toggle('bad', !ok);
+      b.title = ok ? 'Copied' : "Couldn't copy the file name"; b.setAttribute('aria-label', b.title);
+      clearTimeout(b._t); b._t = setTimeout(() => { b.innerHTML = COPY_SVG; b.classList.remove('ok', 'bad'); b.title = 'Copy the file name'; b.setAttribute('aria-label', b.title); }, 1500);
+    };
+    try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   };
-  b.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); b.onclick(); } };
-  // Tab onto a name the line has cut scrolls the line to it; back to its start when the focus leaves
-  b.onblur = () => { b.parentNode.scrollLeft = 0; };
 }
 let toastTimer = null;
 function toast(t, ms = 9000) {
@@ -139,7 +146,7 @@ function closeDemo() {
   sndPreload++; // stops a sound preload that's still running for this demo
   resetForNewDemo(); clear3d(); closeSummary(); if ($('joinCard')) closeJoinCard();
   D = null; M = null; MAP = null; OV = null; T = 0; prevT = null; pickedKill = null; pickedBurst = null; heat = null;
-  $('meta').textContent = 'CS 1.6 HLTV and POV demos, played in your browser'; $('meta').title = '';
+  $('meta').classList.remove('file'); $('meta').textContent = 'CS 1.6 HLTV and POV demos, played in your browser'; $('meta').title = '';
   for (const id of ['score', 'legend', 'heatbar', 'rclock', 'cam3', 'status3', 'pov', 'sb']) $(id).hidden = true;
   $('feed').innerHTML = '';
   $('pane').innerHTML = '<div class="opt">Rounds, kills and player stats appear here once a demo is open.</div>';

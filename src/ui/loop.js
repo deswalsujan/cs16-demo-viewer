@@ -44,11 +44,11 @@ setControls(false);
 const tcShow = () => { $('tgModels').classList.toggle('on', opts.teamColours); $('tgModels').textContent = opts.teamColours ? 'On' : 'Off'; };
 $('tgModels').onclick = () => { opts.teamColours = !opts.teamColours; tcShow(); ls.set('teamColours', opts.teamColours); };
 if (ls.get('teamColours') === true) { opts.teamColours = true; tcShow(); }
-// View settings (0.18.1): opens under its button; a click outside it or Esc closes it
+// View settings (0.18.1): opens under its button; a click outside it or Esc closes it, and that click does nothing else
+// (popups.js, Sujan, 1 Dec 2026)
 const vsetOpen = (on) => { $('vsetPanel').hidden = !on; $('bVset').setAttribute('aria-expanded', on ? 'true' : 'false'); };
 $('bVset').onclick = (e) => { e.stopPropagation(); vsetOpen($('vsetPanel').hidden); };
-document.addEventListener('pointerdown', (e) => { if (!$('vsetPanel').hidden && !e.target.closest('.vset')) vsetOpen(false); }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('vsetPanel').hidden) { e.stopPropagation(); vsetOpen(false); $('bVset').focus(); } }, true);
+popup({ open: () => !$('vsetPanel').hidden, inside: (el) => !!el.closest('.vset'), close: (how) => { vsetOpen(false); if (how === 'esc') $('bVset').focus(); } });
 ls.set('models', null); // the old "Player models" switch is gone (0.11.0): forget its setting
 ls.set('smoothAim', null); // Smooth aim was removed in 0.10.0: forget the old setting
 $('q3').value = ['auto', 'high', 'low'].includes(ls.get('quality')) ? ls.get('quality') : 'auto';
