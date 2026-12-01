@@ -102,6 +102,14 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
 
+## In progress: pull request C, attacker and damage (`wip/attacker-damage`)
+
+Pull request C of Sujan's plan of 1 Dec 2026 (`STATE.md`, **Plan for PR B and PR C**; `tests/logs/feedback-2026-12-01.md`, items 6 and 7), from main after #79.
+
+Built, as a test build (marked TEST BUILD in `computeHits`): 6 A, a shooter who dies in the hit's snapshot keeps the gun of the snapshot before; 6 B, the pick measures each shooter's aim to the server's mark of the bullet (blood or a helmet's sparks, of the kind the hit sound shows), at the hit's snapshot and the one before. `tests/page/hits_dump.js` and `HITS=1` in `tests/wallbang_diff.py` list every health drop whose shooter or cover changes. Measured on Sujan's go: the diff against 0.28.6 and `ground_truth_check.py` (PASS), and item 7's cap with and without armour on the same run (`tests/logs/pr-c-before-building-2026-12-01.md`).
+
+Left: Sujan's review of the sample and his two decisions (B's 16-unit margin at the mark; which cap ships); then the final build of 6 and 7, the list of every wallbang and **Wall damage** row that changes, a warning before each ground-truth run, the eleven release checks, the notes, the pull request.
+
 ## 0.28.6 (2026-12-01)
 
 Pull request B of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, items 3, 4 and 5; `DECISIONS.md`), on `wip/kill-timing`, brought up to date with main after #77 (0.28.4) and #78 (0.28.5). Every wallbang it changes was listed for Sujan and accepted before the pull request (`tests/logs/0.28.6.md`, 5).

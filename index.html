@@ -4416,6 +4416,44 @@ function computeHits() {
     const off = Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along);
     return { eye, dir, along, off, tgt };
   };
+  // TEST BUILD, PR C item 6 B (not approved): where the server marked the bullet on him (blood or a helmet's sparks,
+  // D.hitPoints, lag compensation already in it; none on an armoured body hit), the aim is measured to that mark instead
+  // of the estimate of his head or middle, from the shooter's eye and crosshair at the hit's snapshot and the one before
+  // (when the bullet left), the nearer of the two
+  const HP = D.hitPoints || [], markAt = {};
+  for (let k = 0; k < HP.length; k += 5) (markAt[Math.round(HP[k] * 1000)] || (markAt[Math.round(HP[k] * 1000)] = [])).push(k);
+  // a mark of the kind his hit sound shows: sparks (size -1) for a helmet, blood for a bare head or flesh, none for an
+  // armoured body (kevlar), so a drop doesn't take the mark of another bullet in the same snapshot
+  const marksOn = (e, hs, vp) => {
+    const out = [];
+    for (const [t, , cls] of hs) for (let r = -1; r <= 1; r++) for (const k of markAt[Math.round(t * 1000) + r] || []) {
+      if (Math.abs(HP[k] - t) > 0.001 || cls === 'kevlar' || (cls === 'helmet') !== (HP[k + 4] === -1)) continue;
+      const m = [HP[k + 1], HP[k + 2], HP[k + 3]];
+      if (Math.hypot(m[0] - vp[0], m[1] - vp[1]) <= 40 && Math.abs(m[2] - vp[2]) <= 48 && !out.some((x) => x[0] === m[0] && x[1] === m[1] && x[2] === m[2])) out.push(m);
+    }
+    return out;
+  };
+  const markOff = (a, i, marks) => {
+    let best = Infinity;
+    for (const j of [i, i - 1]) {
+      if (j < 0 || isNaN(a[j * S])) continue;
+      const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
+      let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
+      const pitch = -raw * 3 * Math.PI / 180, yaw = a[j * S + 3] * Math.PI / 180;
+      const dir = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)];
+      for (const m of marks) {
+        const rel = [m[0] - eye[0], m[1] - eye[1], m[2] - eye[2]], along = rel[0] * dir[0] + rel[1] * dir[1] + rel[2] * dir[2];
+        if (along > 0) best = Math.min(best, Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along));
+      }
+    }
+    return best;
+  };
+  // the candidate's offset for the pick: to the mark when there is one, else to the estimate as before
+  const pickOff = (c, a, i, marks) => { c.offEst = c.off; if (marks.length) { const m = markOff(a, i, marks); if (m < Infinity) { c.off = m; c.byMark = true; } } return c; };
+  // TEST BUILD, PR C item 6 A (not approved): a player who dies in the hit's snapshot has no gun model there (the game
+  // clears it in Killed, ReGameDLL player.cpp:1898), so he keeps the gun of the snapshot before
+  const DS = D.deathStarts || [], diesAt = {};
+  for (let k = 0; k < DS.length; k += 9) (diesAt[DS[k + 1]] || (diesAt[DS[k + 1]] = [])).push(DS[k]);
   const cover = [], proven = [];
   // Each health drop is paired with its hit sound (26 Oct 2026). The sound comes at the moment of the hit; in some demos
   // the health follows it by a tenth of a second or more, several readings at once (tyloo vs mTw, Nuke, e-Stars Seoul
@@ -4448,14 +4486,14 @@ function computeHits() {
     let zTop = vp[2]; for (let j = i; j >= 0 && times[j] >= th - 1; j--) if (!isNaN(v[j * S + 2])) zTop = Math.max(zTop, v[j * S + 2]);
     if (zTop - vp[2] >= 100 && (i >= 2 ? v[(i - 2) * S + 2] : vp[2]) - vp[2] >= 20) { d.from = 'fall'; note(d, 'fall'); continue; }
     if (booms.some(([t, x, y, z]) => th - t >= -0.05 && th - t < 0.4 && Math.hypot(x - vp[0], y - vp[1], z - vp[2]) < 450)) { d.from = 'grenade'; note(d, 'grenade'); continue; }
-    const vt = team(d.e, i), cands = [], seen = new Set();
+    const vt = team(d.e, i), cands = [], seen = new Set(), marks = marksOn(d.e, hs, vp);
     for (const e in shots) {
       const se = +e; if (se === d.e) continue;
       let li = -1; shots[se].forEach((t, j) => { if (t >= th - 0.2 && t <= th + 0.001) li = j; }); if (li < 0) continue;
       const gun = gunAt[se][li]; if (ONE_SURFACE.has(gun) || /knife|grenade|flash|smoke/.test(gun)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[i * S]) || team(se, i) === vt) continue;
       const c = aimAt(a, i, vp, head, vduck); if (c.along <= 0) continue;
-      cands.push(Object.assign(c, { e: se, gun, shot: true })); seen.add(se);
+      cands.push(Object.assign(pickOff(c, a, i, marks), { e: se, gun, shot: true })); seen.add(se);
     }
     // enemies whose fire events the demo left out still count when they aim at him (26 Oct 2026: Go's spray on zonic,
     // tyloo vs mTw, Nuke, R15, has one fire event in two seconds, so GoodRifle, 76 units off, got his headshot)
@@ -4468,18 +4506,23 @@ function computeHits() {
       const se = +e; if (se === d.e || seen.has(se)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[i * S]) || !(a[i * S + 5] > 0) || team(se, i) === vt || team(se, i) == null) continue;
       // the held gun's model, p_mp5.mdl for the MP5, whose fire event is mp5n (evGun above): ONE_SURFACE names it mp5navy
-      const gun = weaponShort(D.models[a[i * S + 6]]).replace(/^mp5$/, 'mp5navy'); if (!MAX_DMG[gun] && !ONE_SURFACE.has(gun)) continue;
+      let gun = weaponShort(D.models[a[i * S + 6]]).replace(/^mp5$/, 'mp5navy');
+      let dying = false;
+      if (!gun && i > 0 && (diesAt[se] || []).some((t) => Math.abs(t - times[i]) <= 0.001)) { gun = weaponShort(D.models[a[(i - 1) * S + 6]]).replace(/^mp5$/, 'mp5navy'); dying = true; } // 6 A
+      if (!MAX_DMG[gun] && !ONE_SURFACE.has(gun)) continue;
       if (firesKept) continue;
-      const c = aimAt(a, i, vp, head, vduck); if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false }));
+      const c = aimAt(a, i, vp, head, vduck); if (c.along > 0) pickOff(c, a, i, marks);
+      if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false, dying }));
     }
-    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt }; continue; }
+    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt, marks }; continue; }
     cands.sort((x, y) => x.off - y.off);
     const c = cands[0];
     // the only enemy near his line may aim a little wider when the demo has his shot (aim is recorded about ten times a second)
-    if (c.off > (cands.length === 1 && c.shot ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { note(d, `unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
+    if (c.off > (cands.length === 1 && c.shot ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { d.unk = cands.slice(0, 2).map((x) => [x.e, x.off, !!x.byMark]); note(d, `unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
     // pinned on one shooter: kept for kill details and Damage numbers (0.26.16), in the order of the demo's health
     // readings; wall turns true below when the hit goes into cover, so the wallbang results don't change
-    const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
+    const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false,
+      pk: { off: c.off, est: c.offEst, mark: !!c.byMark, shot: c.shot, dying: !!c.dying, next: cands[1] ? [cands[1].e, cands[1].off] : null } }; // pk: TEST BUILD, for the PR C dump
     d.from = c.e;
     if (ONE_SURFACE.has(c.gun)) { note(d, `open, one-surface gun ${c.gun} by ${c.e}`); continue; } // can't have gone through a wall (F3b)
     // less damage than his gun does in the open at that distance, for that hit sound: only a surface explains it
@@ -4602,7 +4645,7 @@ function computeHits() {
       let li = -1; shots[se].forEach((t, j) => { if (t >= z.th - 0.2 && t <= z.th + 0.001) li = j; }); if (li < 0) continue;
       const gun = gunAt[se][li]; if (!ONE_SURFACE.has(gun)) continue;
       const a = D.slots[se]; if (!a || isNaN(a[z.i * S]) || team(se, z.i) === z.vt) continue;
-      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(c, { e: se, gun }));
+      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(pickOff(c, a, z.i, z.marks), { e: se, gun }));
     }
     if (!cands.length) continue;
     cands.sort((x, y) => x.off - y.off);
