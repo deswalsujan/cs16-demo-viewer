@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.6](#0286-2026-12-01) 2026-12-01: Kills timed by death animation
 - [0.28.5](#0285-2026-12-01) 2026-12-01: Pistol hits, crouch, C4, sparks
 - [0.28.4](#0284-2026-12-01) 2026-12-01: File name copies on click
 - [0.28.3](#0283-2026-11-28) 2026-11-28: Scope, POV gun sounds, scores
@@ -101,13 +102,29 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
 
-## In progress: pull request B, kill timing (0.28.6, `wip/kill-timing`)
+## 0.28.6 (2026-12-01)
 
-Pull request B of Sujan's plan of 1 Dec 2026 (`STATE.md`, **Plan for PR B and PR C**; `tests/logs/feedback-2026-12-01.md`, items 3, 4 and 5), on `wip/kill-timing` brought up to date with main (#77 and #78 merged).
+Pull request B of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/logs/feedback-2026-12-01.md`, items 3, 4 and 5; `DECISIONS.md`), on `wip/kill-timing`, brought up to date with main after #77 (0.28.4) and #78 (0.28.5). Every wallbang it changes was listed for Sujan and accepted before the pull request (`tests/logs/0.28.6.md`, 5).
 
-Built: the reader keeps each death animation's start (`D.deathStarts`); `retimeKills` places a kill at the death for the 52 kills whose message trails the death animation with no death sound, and for the 378 whose death falls inside a snapshot the demo skipped (item 3, narrow; not across a skip in the recording), the line to the part hit standing in for an aim read across a flick; a shot whose own snapshot already has a hit on the victim isn't taken as the killing shot (item 5); a kill moved for a skipped snapshot or by item 5 can only get a weaker label than 0.28.5 gave it; the server's mark of the killing bullet in view makes a full wallbang partial, for kills placed at a death sound with no fire event (4a). Sujan's decisions on the first list (1 Dec 2026, `DECISIONS.md`) are in.
+### Fixed
+- A kill whose message comes late with no death sound to move it was judged where everyone stood when the message arrived: cArn on starix (fnatic vs Na`Vi, Train, Global Challenge Shanghai 2010, R29), 0.6 s of server time after starix died, with cArn turned away by then. The viewer now reads the moment of a death from the victim's death animation (how far into it the first snapshot after shows him) and places such a kill there; starix stays a **Wallbang**, judged on the line to his head, and the kill reads 0:58, not 0:57.
+- A death inside a snapshot the demo skipped was judged at the next snapshot: Edward on f0rest (same demo, R11 1:16) read **Wallbang**, but f0rest was in full view when he died, 0.156 s of server time earlier; such a kill is now placed at the death too, and is no longer listed.
+- A late kill was moved back to the killer's last shot even when that shot's own snapshot already held a hit on the victim, so that shot fired an earlier bullet: Sunde on Go (tyloo vs mTw, Nuke, e-Stars Seoul 2009, R5 0:52) read **Wallbang** from the −9 shot through the wall. It's now judged at the death sound, and is no longer listed.
+- A full wallbang judged at a death sound with no fire event reads **Partial wallbang** when the server's mark of the killing bullet (its blood or a helmet's sparks) was in view from the killer's eye: pita on LuRppIS (fnatic vs WinFakt, Mirage, e-Stars 2011, R19 C4 0:15), the top of his head over the crate.
 
-Left: the diff and ground truth again on Sujan's go; the final list to him; the release checks on his go; the notes; the pull request.
+### Changed
+- A kill moved for a skipped snapshot or off a shot that had already hit can only get a weaker label than where 0.28.5 judged it (Sujan, 1 Dec 2026): alleN on tacky (Sweden vs Norway, Dust2, ASUS ENC 2010, R20 1:18) stays **Partial wallbang**, Spinach on pr (WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010, R22 0:58) partial by damage.
+
+### How it was tested
+- The reader alone on the 92 test demos: 52 kills placed at the death for a late message, 378 for a skipped snapshot, 119 off a shot that had already hit; 20,565 of the 20,890 death starts fall inside their snapshot step.
+- `tests/wallbang_diff.py` against 0.28.5 on every test demo: 9 kills change, no **Wall damage** row; the list accepted by Sujan. Screenshots of pLASTe on Xizt and Spinach on pr on `screenshots/0.28.6`.
+- The eleven release checks on Sujan's go: see the full log, `tests/logs/0.28.6.md`.
+
+### Discussed, not changed
+- Judging every kill at its death: Edward on Gux (fnatic vs Na`Vi, Train, Global Challenge Shanghai 2010, R6 0:57), in an ordinary snapshot step, stays **Wallbang**, a known case for then (Sujan, 1 Dec 2026).
+- Judging both snapshots around a shot of unknown time (4b): measured, not built; seven kills would get a weaker label, pita on LuRppIS among them, against what Sujan saw (IDEAS.md).
+- The server's mark on kills that arrive on time: it carries lag compensation, where the shooter saw the victim about 0.1 s back, so there it turned 8 full wallbangs partial, PASHA on gob b among them (mousesports vs AGAiN, Inferno, ESWC 2011 final, R18 1:09; Sujan: hidden). Kept to kills placed at a death sound.
+- REAL on alleN (Sweden vs Norway, Dust2, ASUS ENC 2010, R25 0:46): Sujan said partial; 0.28.6 doesn't list it (`tests/logs/0.28.6.md`, 6). Not changed.
 
 ## 0.28.5 (2026-12-01)
 
