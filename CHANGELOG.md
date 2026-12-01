@@ -146,7 +146,8 @@ Pull request A of Sujan's picks from the quality-of-life review (`tests/logs/qol
 - In **Match** a click on the timeline watches a kill only when it lands on the kill mark itself (its line, or a wallbang's diamond); a click beside it moves the playhead. 68% of the Match timeline was within the 6 px of 19 Nov 2026, so most clicks to seek watched a kill. **Round** keeps 6 px, and the tooltip 6 px in both (Sujan, 2 Dec 2026).
 
 ### How it was tested
-- `tests/qol_input_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011; `popup_click_check.py` passes, updated for the 2D right-click. Release checks: see `tests/logs/0.28.9.md`.
+- `tests/qol_input_check.py` (new, not a release check) passes on SK vs Na`Vi, Train, DreamHack Winter 2011; `popup_click_check.py` passes, updated for the 2D right-click; `folder_row_test.py` clicks **Delete saved files** twice 600 ms apart.
+- The eleven release checks pass: nine on this build, `ground_truth_check.py` and `people_check.py` on 0.28.10, which holds its code (Sujan's plan; 0 mismatches, 10 known gaps). Full log: `tests/logs/0.28.9.md`; screenshots on `screenshots/0.28.9`.
 
 ### Discussed, not changed
 - Item 3, a click on a player in the free camera, parked (IDEAS.md); item 14, the wheel over the volume slider, not built (too easy to trigger by accident).
