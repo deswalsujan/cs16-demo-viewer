@@ -109,7 +109,7 @@ Phase 2 of Sujan's feedback batch of 1 Dec 2026, built at once with his go ("can
 
 ### How it was tested
 - Chromium at 1440x900 on SK vs Na`Vi, Train, DreamHack Winter 2011: the click put `sk-vs-navi-dhwinter2011-1111261019-de_train.dem` on the clipboard (read back), "Copied" for 1.5 s, then the name again; the header at 1100 and 1200 px the same as 0.28.3's. Screenshots on `screenshots/0.28.4`.
-- `start_screen_check.py`, `prefs_check.py` and `folder_row_test.py` pass (30 of 30). Full log: `tests/logs/0.28.4.md`.
+- The eleven release checks pass on Sujan's go, on the 92 test demos (the four of his feedback batch of 1 Dec 2026 added): `ground_truth_check.py` 0 mismatches, `people_check.py` 98 of 98. Full log: `tests/logs/0.28.4.md`.
 
 ### Discussed, not changed
 - A web page can't open Finder or Explorer, so there's no button that shows the file in its folder. The browser doesn't give a page the full path either, only the picked folder's own name and the folders under it, so the hover text starts at "Half-Life". A demo opened with **Open .dem from elsewhere** or dropped on the page comes with no folder, so its hover text names none.
