@@ -65,7 +65,7 @@ function retimeKills() {
     const same = a[q + 7] === a[p + 7];
     return { pos: [a[p] + (a[q] - a[p]) * f, a[p + 1] + (a[q + 1] - a[p + 1]) * f, same ? a[p + 2] + (a[q + 2] - a[p + 2]) * f : a[p + 2]], ang: [lerpAng(a[p + 4], a[q + 4], f), lerpAng(a[p + 3], a[q + 3], f)], duck: a[p + 7] };
   };
-  let moved = 0;
+  let moved = 0, atDeath = 0; // moved by the death sound (as up to 0.28.5), placed at the death animation (0.28.6)
   for (const k of D.kills) {
     if (k.tMsg != null) continue;
     k.tMsg = k.t;
@@ -120,10 +120,10 @@ function retimeKills() {
     const A = between(D.slots[k.killer], i, fi), V = between(D.slots[k.victim], i, fi);
     if (A) { k.kpos = A.pos; k.kang = A.ang; k.kduck = A.duck; }
     if (V) { k.vpos = V.pos; k.vduck = V.duck; }
-    k.t = td; k.tPos = td; k.tDeathSnap = t1; k.retimed = 'death'; k.deathWhy = late ? 'late' : 'skipped'; moved++;
+    k.t = td; k.tPos = td; k.tDeathSnap = t1; k.retimed = 'death'; k.deathWhy = late ? 'late' : 'skipped'; atDeath++;
   }
   D.kills.sort((x, y) => x.t - y.t);
-  D.killsRetimed = moved;
+  D.killsRetimed = moved; D.killsAtDeath = atDeath;
 }
 
 // ---------------- derive match structure ----------------

@@ -21,6 +21,23 @@ Lines and parts of lines from IDEAS.md's **By-eye round** that Sujan passed, wor
 ## Open follow-ups (checklist, updated 28 Oct 2026, 0.24.0)
 
 **Sujan's feedback batch of 1 Dec 2026** (moved here as each item is done; open ones in IDEAS.md under the same name)
+- [x] **PR B: kills judged after the real moment**: built in 0.28.6 (1 Dec 2026) on `wip/kill-timing`, up to date with main after #77 and #78; its list of changed wallbangs accepted by Sujan the same day (`tests/logs/0.28.6.md`). 4b and anchoring every kill stay open in IDEAS.md.
+  - Its text in IDEAS.md when built:
+    - [ ] **PR B: kills judged after the real moment** (3, 4a, 5; Sujan, 1 Dec 2026; after A; his plan word for word in `STATE.md`, **Plan for PR B and PR C**)
+      - 3, the narrow version: anchor on the death animation for the 41 kills the current rule misses and deaths inside a skipped snapshot (more than half a snapshot before the message); the death-sound rule stays the fallback; the aim for flicks handled so cArn on starix (fnatic vs Na`Vi, Train, GC Shanghai 2010, R29 0:57) stays a wallbang; Edward on f0rest (R11 1:16) and Edward on Gux (R6 0:57) reported.
+        - Built on `wip/kill-timing` (0.28.6): 52 late messages and 381 deaths inside a skipped snapshot, both conditions as Sujan confirmed (1 Dec 2026: the step into the death's snapshot more than 1.5 usual steps, the death more than half a usual step before it). Edward on Gux isn't caught (a normal 0.104 s step, the death 0.098 s before the snapshot): a known case, to revisit when anchoring every kill is decided (`LIMITS.md`).
+      - 4a, the server's hit mark (pita on LuRppIS, fnatic vs WinFakt, Mirage, e-Stars 2011, R19 C4 0:15); a screenshot of pLASTe on Xizt (R12 0:13, same demo).
+        - Narrowed (Sujan, 1 Dec 2026): only for kills placed at a death sound with no fire event; as first built it turned 9 full wallbangs partial on the 92 test demos, PASHA on gob b (mousesports vs AGAiN, Inferno, ESWC 2011 final, R18 1:09; Sujan: hidden) among them, since the mark carries lag compensation.
+      - 5, `retimeKills` skips a shot whose snapshot already holds a hit on the victim (Sunde on Go).
+        - Weaker-only (Sujan, 1 Dec 2026, after the screenshots of Spinach on pr, WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010, R22 0:58: a sliver of pr at the door's edge at the shot, none at the death sound, so not clear-cut): a kill item 5 moves, and one moved for a skipped snapshot (alleN on tacky, Sweden vs Norway, Dust2, ASUS ENC 2010, R20 1:18), can only get a weaker label than 0.28.5 gave it. Spinach on pr stays partial by damage, accepted (Sujan, 1 Dec 2026).
+      - Not 4b (both snapshots) for now: its effect on the wallbang list measured and reported.
+        - Measured 1 Dec 2026, not built (Sujan, 1 Dec 2026: record the seven kills): each kill placed at a death sound with no fire event judged at the snapshot before as well, the weaker label kept (a test page outside the build against PR B, 92 test demos, 162 s); none is in `tests/expected/`. 4b would turn pita on LuRppIS from **Partial wallbang** to not listed, which disagrees with what Sujan saw (the top of his head in view):
+          - fnatic vs WinFakt, Mirage, e-Stars 2011: R12 0:13, pLASTe on Xizt, **Wallbang** → not listed (Xizt in full view at the snapshot before, `screenshots/0.28.6`); R19 C4 0:15, pita on LuRppIS, **Partial wallbang** → not listed; R22 C4 0:22, BASiC on pita, **Wallbang** → not listed.
+          - emuLate vs Amazing Gaming, Dust2, WCG 2007 Grand Final semi-final: R6 1:27, R!Go- on starix, partial by damage → not listed.
+          - fnatic vs Na`Vi, Dust2, Global Challenge Shanghai 2010: R21 1:11, ceh9 on DsN, **Partial wallbang** → not listed.
+          - SK vs WinFakt, Mirage, IEM6 New York 2011 final: R5 1:13, face on JiGetus, **Wallbang** → not listed.
+          - WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010: R22 0:58, Spinach on pr, **Wallbang** (PR B before the weaker-only rule for item 5) → partial by damage.
+      - Every wallbang that changes listed with demo, round and timer; a warning before the ground-truth run.
 - [x] **PR A: pistol hits, the crouch's eye, the dropped C4, helmet sparks, the draw**: built in 0.28.5 (1 Dec 2026) on `wip/hits-crouch-c4`, stacked on #77; approved by Sujan the same day (`tests/logs/0.28.5.md`).
   - Its text in IDEAS.md when built:
     - [ ] **PR A: pistol hits, the crouch's eye, the dropped C4, helmet sparks, the draw** (Sujan, 1 Dec 2026; after 0.28.4)

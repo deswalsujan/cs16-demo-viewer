@@ -118,7 +118,7 @@ Pull request B of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/lo
 ### How it was tested
 - The reader alone on the 92 test demos: 52 kills placed at the death for a late message, 378 for a skipped snapshot, 119 off a shot that had already hit; 20,565 of the 20,890 death starts fall inside their snapshot step.
 - `tests/wallbang_diff.py` against 0.28.5 on every test demo: 9 kills change, no **Wall damage** row; the list accepted by Sujan. Screenshots of pLASTe on Xizt and Spinach on pr on `screenshots/0.28.6`.
-- The eleven release checks on Sujan's go: see the full log, `tests/logs/0.28.6.md`.
+- The eleven release checks pass on Sujan's go (`ground_truth_check.py` 0 mismatches, 10 known gaps; `late_kill_timing_check.py` after its count of moved kills was kept to the death sound's). Full log: `tests/logs/0.28.6.md`.
 
 ### Discussed, not changed
 - Judging every kill at its death: Edward on Gux (fnatic vs Na`Vi, Train, Global Challenge Shanghai 2010, R6 0:57), in an ordinary snapshot step, stays **Wallbang**, a known case for then (Sujan, 1 Dec 2026).
