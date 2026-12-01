@@ -95,9 +95,11 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 - [ ] The scope after a quick-switch (0.28.3), on the Mac in Chrome: SK vs Na`Vi, Train, DreamHack Winter 2011 (`sk-vs-navi-dhwinter2011-1111261019-de_train.dem`, with **Open .dem from elsewhere**), **Player's eyes** on markeloff: from his 1:04 kill in R25 no scope while he runs (1x up to 0.28.2), his 0:56 shot from 1x, and from his 0:46 shot to his death at 0:27 no scope (2x up to 0.28.2); at R11 1:12 to 1:01, Delpan's six AWP shots each from the scope that came back by itself.
 - [ ] The score (0.28.3), on the Mac in Chrome: the same demo, **Player's eyes** on anyone, Tab held: R16 1:35 the header SK Gaming 10 : 5 Natus Vincere, the top bar and Tab CT 0 : T 0; R31 1:34 15 : 15 and CT 0 : T 0; R32 1:41 16 : 15 and CT 1 : T 0; outside Theatre mode the header's score stays while the bars are up.
 - [ ] His gun's sounds in **POV mode** (0.28.3), on the Mac in Chrome, sound on, each with **Open .dem from elsewhere**: Match 2's T file (`match-2_de_mirage_32[Ts]_27-03-2025_14.23.27.dem`, public server, 27 Mar 2025), R1 0:56 to 0:53, his Glock's reload heard (clip out, clip in, slide), and at R1 0:48 the AK-47's bolt as he draws it; Match 5 (`match-5-[PuB]_M-[de_nuke32]_D-[08_25_2021]_T-[22_09].dem`), R16 1:44, the M4A1's silencer going on; each as his game plays it.
+- [ ] The file name copies on a click (0.28.4), on the Mac in Chrome: open any demo from the Half-Life folder, point at the file name in the header: it turns white and its hover text says "In Half-Life/cstrike" (or the folder it's in) and "Click to copy the file name"; click it: "Copied" for a moment, then the name, and the name with `.dem` pastes anywhere; a demo opened with **Open .dem from elsewhere**: the hover text names no folder.
 
 **Windows**
 - [x] The HUD's text at the screen's size and the spectator count (0.28.2), on Windows: as on the Mac above. Done: Sujan, Chrome on his Windows PC, 28 Nov 2026 ("the viewer works fine in Chrome on my PC").
+- [ ] The file name copies on a click (0.28.4), in Chrome or Edge on Windows: as on the Mac above, the folder in the hover text with backslashes ("In Half-Life\cstrike").
 - [ ] Several demos picked at once (0.27.3), in Chrome or Edge, in Windows' own file dialog: as on the Mac above, with Ctrl-click.
 - [ ] The demo list's dates (0.27.4), in Chrome or Edge on Windows: as on the Mac above, the dates in the same "23 Oct 2011" form and the grey date's tooltip.
 - [ ] The start screen on Windows (0.27.0), in Chrome or Edge: the "Windows:" path in a code-style box, its copy icon copying `C:\Program Files (x86)\Steam\steamapps\common\Half-Life`, no Cmd+Shift+G line; step 1's text lined up with step 2's; any demo: the bottom bar's group centred, **Help** at the right edge.
@@ -112,6 +114,28 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 ## Open follow-ups (checklist, updated 11 Nov 2026, 0.26.29)
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
+
+**Sujan's feedback batch of 1 Dec 2026** (eight items reported, nothing built from the report until Sujan has reviewed it in a claude.ai chat; Claude's report: `tests/logs/feedback-2026-12-01.md`, pictures on `screenshots/feedback-2026-12-01`; his checks in his game: `~/Downloads/cs16-review-2026-12-01.zip`, a and b; `DECISIONS.md`)
+- Done, in the archive (0.28.4, 1 Dec 2026): **The file name copies on a click**; its by-eye checks are in the **By-eye round**.
+- Reported, no change proposed: 1a, the victim at Burning vs FairFrag R2 0:38 is NTEP (0.27.1 split the three "Player" connections; 0.28.3 is right); 1c, ioRek's flashbangs are in round 1, in the demo and drawn.
+- [ ] **Pistol, SMG and shotgun hits have no shooter** (1b)
+  - Status: reported. Where a demo keeps fire events, `computeHits` never pins a hit from a gun in `ONE_SURFACE`, so kill details, **Damage numbers** and "Earlier:" lose them (Diodel's −15 and −60 on NTEP, Burning vs FairFrag, R2 0:38); 5,329 of 41,710 survived hits on the 88 test demos, all rounds.
+  - Next step: Sujan's review. Fix proposed: a pass of their own, for kill details and **Damage numbers** only; and the "HP lost before this fight" line.
+  - Decided so far: nothing yet.
+- [ ] **Kills judged after the real moment** (2, 3a, 3b, 4, 5)
+  - Status: reported. A death inside a snapshot the demo skipped (Edward on f0rest, fnatic vs Na`Vi, Train, GC Shanghai 2010, R11 1:16: in view); a late message with no death sound (cArn on starix, R29 0:57: a wallbang, judged 0.6 s late); a kill judged a snapshot after the shot (pita on LuRppIS, fnatic vs WinFakt, Mirage, R19 C4 0:15: his head's top in view); the −9's shot taken as the killing shot (Sunde on Go, tyloo vs mTw, Nuke, R5 0:52); the crouch's eye height not modelled (mal on tK, Lunatic-Hai vs wNv, Inferno, 2006, R12 0:55: a wallbang).
+  - Next step: Sujan's review and his check a. Fixes proposed: anchor kills on the death animation; the server's hit mark; both snapshots around the shot; the crouch's eye.
+  - Decided so far: nothing yet.
+- [ ] **Wall damage on the wrong shooter, or from the open** (6, 7)
+  - Status: reported. A shooter who dies in the hit's snapshot isn't a candidate (Zeus on DsN, fnatic vs Na`Vi, Dust2, GC Shanghai 2010, R19 0:42, given to ceh9); the wall cap leaves out armour and range (sadliGENO on NEO, FX vs eSahara, Dust2, DreamHack Winter 2010, R25 0:48: 75 is a helmet shot in the open).
+  - Next step: Sujan's review and his check b (optional). Fixes proposed: keep a dying shooter's gun; the aim to the server's hit point; a cap with armour and range.
+  - Decided so far: nothing yet.
+- [ ] **The dropped C4 in 3D** (8)
+  - Status: reported. The 3D view never draws a dropped bomb (`models/w_backpack.mdl`); the 2D radar does, from `D.c4drops`.
+  - Next step: Sujan: now, or with **Batch B: map effects**.
+  - Decided so far: nothing yet.
+- [ ] **The four new demos of 1 Dec 2026 as test demos?** Lunatic-Hai vs wNv, Inferno, 2006; fnatic vs Na`Vi, Train and Dust2, GC Shanghai 2010; fnatic vs WinFakt, Mirage, e-Stars 2011 (`~/Downloads/new-demos`). Sujan's call, as on 20 and 23 Nov 2026.
+- [ ] **The comment above `computeHits` says 0.15 s** (seen 1 Dec 2026 in item 6; for later): the hit finder takes enemies who fired in the 0.2 s before a hit; the comment says 0.15 s.
 
 **Sujan's four items of 28 Nov 2026** (after #75 merged; Claude's report: `tests/logs/scope-reload-scores-2026-11-28.md`; nothing built until he approves)
 - Done, in the archive (0.28.3, 28 Nov 2026): **The AWP scope after a quick-switch the demo doesn't show**, **His own gun's sounds in POV mode** and **The score as the game showed it**; their by-eye checks are in the **By-eye round**.
