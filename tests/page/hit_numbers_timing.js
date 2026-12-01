@@ -8,7 +8,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const t0 = Date.now();
   while (!(MAP && M && M.bursts && M.wbs && MAP.name === D.mapName.toLowerCase() && R3 && view3.map === MAP.name) && Date.now() - t0 < 200000) await wait(500);
-  while ((M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null)) && Date.now() - t0 < 400000) await wait(500);
+  while ((M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null)) && Date.now() - t0 < 400000) await wait(500);
   setView('3d'); await wait(1000);
   const nm = (e) => (M.pl[e] ? M.pl[e].name : '?');
   const at = (k) => { const r = M.rounds.find((x) => x.n === k.round); return `R${r ? r.ln : '?'} ${clockText(k.t)}`; };

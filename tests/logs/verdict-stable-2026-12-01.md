@@ -44,8 +44,18 @@ The viewer's verdict is the same on every run: **Wallbang**, from 0 pixels, abou
 - `ground_truth_check.py`, `wallbang_diff.py` and `holdout_score.py` read through `regress_summary.js`. Only a demo whose picture-check candidates are all sliver kills can read differently, so far this one.
 - 13 other page scripts in `tests/page/` wait on `M.seenPending` too, and so do `demo_search_check.py` and `panel_click_check.py`; not looked at yet.
 
-## 5. The fix proposed (not built)
+## 5. The fix proposed
 
 - `regress_summary.js`: also wait while any picture-check candidate, the twins included, has no pixel count yet: `D.kills.concat(M.twins || []).some((k) => seenCand(k) && k.seenPx == null)`, so a sliver kill keeps the test waiting until it's checked.
 - The same in the other scripts and checks that read wallbang labels, after looking at each.
 - Checked with the same 30 runs at six at once (under a minute, all must read **Wallbang**), then one `ground_truth_check.py` run (about 2 minutes).
+
+## 6. The fix and its two checks (Sujan's go, 1 Dec 2026)
+
+Tests only; the viewer unchanged (still the 0.28.7 build). On `wip/verdict-stable`, brought up to date with main after #80 merged.
+
+- The wait: while any picture-check candidate, the copies judged at a second moment included, has no pixel count yet, `D.kills.concat(M.twins || []).some((k) => seenCand(k) && k.seenPx == null)` (a build without `seenCand` keeps the old condition, a listed wallbang with no pixel count). In `regress_summary.js` and the 12 other page scripts that waited on `M.seenPending`, and in `demo_search_check.py`'s five waits, which read wallbang labels and **Wall damage** rows after them (three waited on `M.seenPending` alone). `panel_click_check.py` left as it is: it reads no labels, and already aims again if a picture check starts late.
+- The 30 runs, six at once, on Tezz on zet's file: 30 of 30 **Wallbang**, the picture check finished at every reading, no page errors (30 s).
+- `ground_truth_check.py`: PASS, 246 kills and 52 scores and K-D on 64 demos, 0 mismatches, the same 10 known gaps, Tezz on zet **Wallbang** (2 min 8 s, no slower).
+- Not run: `demo_search_check.py` itself (about 200 s); its new wait is the same expression as `regress_summary.js`'s, checked above, and it runs with the next release's checks.
+

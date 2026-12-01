@@ -840,7 +840,7 @@ with sync_playwright() as p:
         JS7 = lambda c: pg7.evaluate('(c) => __v(c)', c)
         JS7(f"loadDemoFile(files.demos.find((f) => f.name === {SN!r}))")
         pg7.wait_for_function('__v("!!(D && M && MAP && R3 && view3.map === MAP.name && M.bursts)")', timeout=120000)
-        pg7.wait_for_function('__v("!M.seenPending")', timeout=120000); pg7.wait_for_timeout(500)
+        pg7.wait_for_function('__v("!M.seenPending && !D.kills.concat(M.twins || []).some((k) => (typeof seenCand === \'function\' ? seenCand(k) : k.wb) && k.seenPx == null)")', timeout=120000); pg7.wait_for_timeout(500)
         w = JS7(r"""(() => { closeSummary(); const lnOf = (t) => { const r = roundAt(t); return r && r.live ? r.ln : null; };
           const k = D.kills.find((x) => lnOf(x.t) === 11 && nameAt(x.killer, x.t) === 'Edward-FoCuS' && nameAt(x.victim, x.t) === 'Gux');
           tab = 'wb'; renderPane();
@@ -1052,7 +1052,7 @@ with sync_playwright() as p:
         JS9 = lambda c: pg9.evaluate('(c) => __v(c)', c)
         JS9(f"loadDemoFile(files.demos.find((f) => f.name === {NF!r}))")
         pg9.wait_for_function('__v("!!(D && M && MAP && R3 && view3.map === MAP.name && M.bursts)")', timeout=120000)
-        pg9.wait_for_function('__v("!M.seenPending")', timeout=120000); pg9.wait_for_timeout(500)
+        pg9.wait_for_function('__v("!M.seenPending && !D.kills.concat(M.twins || []).some((k) => (typeof seenCand === \'function\' ? seenCand(k) : k.wb) && k.seenPx == null)")', timeout=120000); pg9.wait_for_timeout(500)
         w = JS9(r"""(() => { closeSummary(); const lnOf = (t) => { const r = roundAt(t); return r && r.live ? r.ln : null; };
           const h = (M.hits || []).find((x) => lnOf(x.t) === 14 && nameAt(x.s, x.t) === 'dsn' && nameAt(x.v, x.t) === 'Edward-FoCuS' && x.dmg === 82);
           tab = 'wb'; renderPane();
@@ -1083,7 +1083,7 @@ with sync_playwright() as p:
         JS10 = lambda c: pg10.evaluate('(c) => __v(c)', c)
         JS10(f"loadDemoFile(files.demos.find((f) => f.name === {SA!r}))")
         pg10.wait_for_function('__v("!!(D && M && MAP && R3 && view3.map === MAP.name && M.bursts)")', timeout=120000)
-        pg10.wait_for_function('__v("!M.seenPending")', timeout=120000); pg10.wait_for_timeout(500)
+        pg10.wait_for_function('__v("!M.seenPending && !D.kills.concat(M.twins || []).some((k) => (typeof seenCand === \'function\' ? seenCand(k) : k.wb) && k.seenPx == null)")', timeout=120000); pg10.wait_for_timeout(500)
         JS10("closeSummary()")
         n = JS10('M.tnames.slice()')
         check('SK vs AGAiN, Arbalet Cup Europe 2009: the header reads AGAiN and SK Gaming ("AGAiN ArbaletEU" up to 0.26.24)', sorted(n) == ['AGAiN', 'SK Gaming'], str(n))
@@ -1123,7 +1123,7 @@ with sync_playwright() as p:
         JS11 = lambda c: pg11.evaluate('(c) => __v(c)', c)
         JS11(f"loadDemoFile(files.demos.find((f) => f.name === {SE!r}))")
         pg11.wait_for_function('__v("!!(D && M && MAP && R3 && view3.map === MAP.name && M.bursts)")', timeout=120000)
-        pg11.wait_for_function('__v("!M.seenPending && !D.kills.some((k) => k.wb && k.seenPx == null)")', timeout=120000); pg11.wait_for_timeout(500)
+        pg11.wait_for_function('__v("!M.seenPending && !D.kills.concat(M.twins || []).some((k) => (typeof seenCand === \'function\' ? seenCand(k) : k.wb) && k.seenPx == null)")', timeout=120000); pg11.wait_for_timeout(500)
         w = JS11(r"""(() => { closeSummary(); const lnOf = (k) => { const r = M.rounds.find((x) => x.n === k.round); return r ? r.ln : null; };
           const find = (kn, vn, w, ln) => D.kills.find((k) => k.weapon === w && lnOf(k) === ln && new RegExp(kn).test(nameAt(k.killer, k.t)) && new RegExp(vn).test(nameAt(k.victim, k.t)));
           const st = (k) => k ? { at: `R${lnOf(k)} ${killClock(k.t)}`, wb: k.wb ? (k.wb.loose ? 'loose' : 'strict') : null, listed: M.wbs.includes(k) } : null;
@@ -1231,7 +1231,7 @@ with sync_playwright() as p:
         JS14 = lambda c: pg14.evaluate('(c) => __v(c)', c)
         JS14(f"loadDemoFile(files.demos.find((f) => f.name === {BF!r}))")
         pg14.wait_for_function('__v("!!(D && M && MAP && R3 && view3.map === MAP.name && M.bursts)")', timeout=120000)
-        pg14.wait_for_function('__v("!M.seenPending && !D.kills.some((k) => k.wb && k.seenPx == null)")', timeout=120000); pg14.wait_for_timeout(500)
+        pg14.wait_for_function('__v("!M.seenPending && !D.kills.concat(M.twins || []).some((k) => (typeof seenCand === \'function\' ? seenCand(k) : k.wb) && k.seenPx == null)")', timeout=120000); pg14.wait_for_timeout(500)
         jump = lambda view: JS14(r"""(async () => { closeSummary(); setView('%s', false); const w = (ms) => new Promise((r) => setTimeout(r, ms));
           const k = D.kills.find((x) => { const r = M.rounds.find((y) => y.n === x.round); return r && r.ln === 21 && killClock(x.t) === '0:39' && /FLEX0R/.test(nameAt(x.killer, x.t)); });
           T = k.t - 2; playing = false; pickedKill = k; tab = 'kills'; renderPane(); await w(300);
