@@ -227,7 +227,8 @@ with sync_playwright() as p:
         kd = JS(r"""(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           const k = window.__kd = D.kills.find((x) => Math.abs(x.t - D.start - 2790.34) < 0.05);
           selected = k.killer; setCam('eyes', true); playing = false; T = k.t + 0.03; pickedKill = k; tab = 'kills'; renderPane(); await w(300);
-          // since the UI review (item 11): "Earlier:" folded into "N HP lost before this fight", its list read with the line shut
+          // since the UI review (item 11): "Earlier:" folded into "N HP lost before this fight", its list read with the line shut;
+          // "before ceh9 32-33y's first hit" since 0.28.5 (Sujan, 1 Dec 2026)
           const read = () => { const b = document.querySelector('.kdet'); if (!b) return null; const p = b.querySelector('.kpre');
             return [b.querySelector('.ksum').innerText.trim(), p ? `${p.querySelector('summary').innerText.trim()} [${p.open ? 'open' : 'shut'}] ${p.querySelector('.kpl').textContent.trim()}` : ''].concat([...b.querySelectorAll('.kb')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()))
               .concat([[...b.querySelectorAll('.est')].map((e) => e.title).join(), b.querySelector('.knote').innerText.trim()]); };
@@ -235,7 +236,7 @@ with sync_playwright() as p:
           document.querySelectorAll('.kdet .kb')[1].click(); await w(300);
           const jump = { t: +(T - D.start).toFixed(2), paused: !playing, eyes: cam3.mode === 'eyes' && selected === k.killer };
           return { kills, wb, jump }; })()""")
-        want = ['5 hits · 4 through a wall · 93 HP in 0.30 s', '7 HP lost before this fight [shut] Earlier: −7 from a grenade at 0:45.', '1 −30 chest or arm* · in the open 0.30 s before',
+        want = ['5 hits · 4 through a wall · 93 HP in 0.30 s', '7 HP lost before ceh9 32-33y\'s first hit [shut] Earlier: −7 from a grenade at 0:45.', '1 −30 chest or arm* · in the open 0.30 s before',
                 '2 −17 body · through a wall 0.30 s before', '3 −17 body · through a wall 0.21 s before', '4 −17 body · through a wall 0.11 s before', '5 −12HS head · through a wall kill',
                 'Estimated from the damage: the demo says only head or body', '−12 HS: the health the victim had left.']
         check('kill details: the picked kill in the Kills list opens to one line per bullet, the "Earlier:" line and the order of the demo', kd['kills'] == want, ' | '.join(kd['kills'] or ['no box']))
@@ -249,10 +250,11 @@ with sync_playwright() as p:
         # listed bullets; as first built it counted only those before edzie's first and read "−42, source unknown".
         cf = JS(r"""(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           const k = D.kills.find((x) => Math.abs(x.t - D.start - 2667.38) < 0.05); T = k.t + 0.03; pickedKill = k; renderPane(); await w(300);
-          const p = document.querySelector('.kdet .kpre'), out = p ? p.querySelector('.kpl').textContent.trim() : null;
+          const p = document.querySelector('.kdet .kpre'), out = p ? p.querySelector('summary').textContent.trim() + ' | ' + p.querySelector('.kpl').textContent.trim() : null;
           pickedKill = __kd; T = __kd.t + 0.03; renderPane(); await w(200); return out; })()""")
-        check('kill details: "Earlier:" names a crossfire hit between the killer\'s bullets (starix on face, R23 1:18), "source unknown" only with its time',
-              cf == 'Earlier: −12 from a grenade at 1:25, −8 from a grenade at 1:23, −13 from a grenade at 1:23, −21 from starix at 1:19, −21 at 1:19, source unknown.', repr(cf))
+        # since 0.28.5 the line says apart what others took after the killer's first bullet (Sujan, 1 Dec 2026)
+        check('kill details: "Earlier:" names a crossfire hit between the killer\'s bullets (starix on face, R23 1:18), "source unknown" only with its time; the line splits before and after edzie\'s first hit',
+              cf == '33 HP lost before edzie\'s first hit, 42 HP to others after it | Earlier: −12 from a grenade at 1:25, −8 from a grenade at 1:23, −13 from a grenade at 1:23, −21 from starix at 1:19, −21 at 1:19, source unknown.', repr(cf))
         # the floating numbers, read from the label canvas: white for a hit in the open, orange through a wall, the red skull
         px = r"""(async (mode, van) => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           if (mode) $('dn3').value = mode; if (van != null) setVanilla(van); // Vanilla after: it turns the numbers off

@@ -161,7 +161,7 @@ function killPunch(k) {
 // the killer's crosshair line at the shot, from his eye to the victim's distance: [eye, end]; withPunch: the bullet's line,
 // the killing shot's punch added (killPunch), when his fire event has it
 function aimLine(k, withPunch) {
-  const eye = [k.kpos[0], k.kpos[1], k.kpos[2] + (k.kduck ? 12 : 17)];
+  const eye = killEye(k); // the crouch's eye too (0.28.5, eyeOfs in lookups.js)
   let raw = k.kang ? k.kang[0] : 0; if (raw > 180) raw -= 360;
   const pu = withPunch ? killPunch(k) : null;
   const pitch = (-raw * 3 + (pu ? pu[0] : 0)) * Math.PI / 180, yaw = ((k.kang ? k.kang[1] : 0) + (pu ? pu[1] : 0)) * Math.PI / 180;
@@ -181,7 +181,7 @@ function listedWbs() { return D.kills.filter((k) => k.wb && !teamKill(k) && M.li
 function aimInCoverBefore(k, tP) {
   const S = D.stride, times = D.times, j = M.idxAt(tP + 1e-4) - 1, a = D.slots[k.killer], v = D.slots[k.victim];
   if (j < 0 || !a || !v || isNaN(a[j * S]) || isNaN(v[j * S]) || tP - times[j] > 0.16) return false;
-  const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + (a[j * S + 7] ? 12 : 17)];
+  const eye = [a[j * S], a[j * S + 1], a[j * S + 2] + eyeOfs(a, times, j, times[j])];
   let raw = a[j * S + 4]; if (raw > 180) raw -= 360;
   const pitch = -raw * 3 * Math.PI / 180, yaw = a[j * S + 3] * Math.PI / 180;
   const vp = [v[j * S], v[j * S + 1], v[j * S + 2]], dist = Math.hypot(vp[0] - eye[0], vp[1] - eye[1], vp[2] - eye[2]);
@@ -205,7 +205,6 @@ function computeWallbangs() {
     for (const z of zs) for (const sd of [-12, 0, 12]) if (solidAlong(bsp, eye, [v[0] + px * sd, v[1] + py * sd, v[2] + z], 2, skip, poses).solid === 0) return true;
     return false;
   };
-  const eyeOf = (p) => [p[0], p[1], p[2] + (p[3] ? 12 : 17)];
   // Not cover: what bullets break (Nuke's vents and upper windows; a kill through them isn't a wallbang, Sujan,
   // 23 Oct 2026). Glass that doesn't break (Nuke's sliding doors at the lower site) and fences, grates and ladders
   // stay cover (Sujan, 23 Oct 2026); the picture check (checkSeen) draws their holes open, so a victim seen through
@@ -214,11 +213,11 @@ function computeWallbangs() {
   for (const k of D.kills) {
     k.wb = null; k.seenPx = null; k.seenAim = null; k.keep = null; k.aimBefore = null;
     if (!k.kpos || !k.vpos || k.killer === k.victim || NO_WB.has(k.weapon) || ONE_SURFACE.has(k.weapon)) continue;
-    const kNow = [...k.kpos, k.kduck], vNow = [...k.vpos, k.vduck];
+    const vNow = [...k.vpos, k.vduck];
     const tP = k.tPos != null ? k.tPos : k.t;
     skip = brokenSet(tP - 0.05); for (const m of notCover) skip.add(m);
     poses = posesAt(tP - 0.05);
-    const seen = bodyVisible(eyeOf(kNow), vNow);
+    const seen = bodyVisible(killEye(k), vNow);
     if (!seen && tooMuchDamage(k)) continue;
     let [eye, end] = aimLine(k);
     // the crosshair line goes through what a bullet hits (the 15 points above are sight lines)
@@ -330,7 +329,7 @@ function computeHits() {
   }
   const hpBefore = (e, t) => { let h = 100; const rn = roundOf(t); for (const [tt, v] of hpLog[e] || []) { if (tt > t + 1e-4) break; if (v > 0 && roundOf(tt) === rn) h = v; } return h; };
   const aimAt = (a, i, vp, head, vduck) => {
-    const eye = [a[i * S], a[i * S + 1], a[i * S + 2] + (a[i * S + 7] ? 12 : 17)];
+    const eye = [a[i * S], a[i * S + 1], a[i * S + 2] + eyeOfs(a, times, i, times[i])];
     let raw = a[i * S + 4]; if (raw > 180) raw -= 360;
     const pitch = -raw * 3 * Math.PI / 180, yaw = a[i * S + 3] * Math.PI / 180;
     const dir = [Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), -Math.sin(pitch)];
@@ -340,7 +339,7 @@ function computeHits() {
     const off = Math.hypot(rel[0] - dir[0] * along, rel[1] - dir[1] * along, rel[2] - dir[2] * along);
     return { eye, dir, along, off, tgt };
   };
-  const cover = [], proven = [], all = [];
+  const cover = [], proven = [];
   // Each health drop is paired with its hit sound (26 Oct 2026). The sound comes at the moment of the hit; in some demos
   // the health follows it by a tenth of a second or more, several readings at once (tyloo vs mTw, Nuke, e-Stars Seoul
   // 2009, R15: zonic's 58 to 48, 38 and 0 arrive 0.1 to 0.33 s after their hit sounds; NoA vs Pentagram, Train 2006,
@@ -396,7 +395,7 @@ function computeHits() {
       if (firesKept) continue;
       const c = aimAt(a, i, vp, head, vduck); if (c.along > 0 && c.off <= 32) cands.push(Object.assign(c, { e: se, gun, shot: false }));
     }
-    if (!cands.length) { note(d, 'no shooter'); continue; }
+    if (!cands.length) { note(d, 'no shooter'); d.alone = { i, th, vp, head, vduck, vt }; continue; }
     cands.sort((x, y) => x.off - y.off);
     const c = cands[0];
     // the only enemy near his line may aim a little wider when the demo has his shot (aim is recorded about ten times a second)
@@ -404,7 +403,7 @@ function computeHits() {
     // pinned on one shooter: kept for kill details and Damage numbers (0.26.16), in the order of the demo's health
     // readings; wall turns true below when the hit goes into cover, so the wallbang results don't change
     const hr = d.hit = { t: th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head, gun: c.gun, snd: hs.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
-    d.from = c.e; all.push(hr);
+    d.from = c.e;
     if (ONE_SURFACE.has(c.gun)) { note(d, `open, one-surface gun ${c.gun} by ${c.e}`); continue; } // can't have gone through a wall (F3b)
     // less damage than his gun does in the open at that distance, for that hit sound: only a surface explains it
     // (level 2 by damage, Sujan 28 Oct 2026). Not when a teammate of the victim fired and aimed near him (team damage
@@ -510,9 +509,34 @@ function computeHits() {
   }
   M.bursts.sort((x, y) => x.start - y.start);
   for (const b of M.bursts) (M.hitByV[b.v] || (M.hitByV[b.v] = [])).push(b);
+  // Pistols, SMGs and shotguns, for kill details and Damage numbers only (0.28.5; Sujan, 1 Dec 2026, item 1b of
+  // tests/logs/feedback-2026-12-01.md). Where the demo keeps its fire events, the pass above never pins a hit from a gun in
+  // ONE_SURFACE (their fire events don't compete, and enemies merely aiming count only where fire events are lost), so
+  // Diodel's −15 and −60 on NTEP (Burning vs FairFrag, Inferno, ESWC 2010, R2 0:38), with his USP firing in the same frames,
+  // read "source unknown". Here a drop no shooter was found for goes to the enemy who fired such a gun in the 0.2 s before,
+  // by the same aim rule (64 units, 96 when he's the only one, 16 clear of the next), in the open, since such a bullet stops
+  // at the first surface. It runs after every wallbang decision above, so none of them changes.
+  for (const d of drops) {
+    const z = d.alone; if (!z || d.hit) continue;
+    const cands = [];
+    for (const e in shots) {
+      const se = +e; if (se === d.e) continue;
+      let li = -1; shots[se].forEach((t, j) => { if (t >= z.th - 0.2 && t <= z.th + 0.001) li = j; }); if (li < 0) continue;
+      const gun = gunAt[se][li]; if (!ONE_SURFACE.has(gun)) continue;
+      const a = D.slots[se]; if (!a || isNaN(a[z.i * S]) || team(se, z.i) === z.vt) continue;
+      const c = aimAt(a, z.i, z.vp, z.head, z.vduck); if (c.along > 0) cands.push(Object.assign(c, { e: se, gun }));
+    }
+    if (!cands.length) continue;
+    cands.sort((x, y) => x.off - y.off);
+    const c = cands[0];
+    if (c.off > (cands.length === 1 ? 96 : 64) || (cands[1] && cands[1].off - c.off < 16)) { note(d, `one-surface pass: unknown ${cands.slice(0, 2).map((x) => x.e + ':' + Math.round(x.off)).join(' ')}`); continue; }
+    d.hit = { t: z.th, tHp: d.t, v: d.e, s: c.e, dmg: d.dmg, head: z.head, gun: c.gun, snd: d.snd.map((h) => h[2]), dist: Math.hypot(c.tgt[0] - c.eye[0], c.tgt[1] - c.eye[1], c.tgt[2] - c.eye[2]), wall: false };
+    d.from = c.e; note(d, `one-surface pass: open, ${c.gun} by ${c.e} off ${Math.round(c.off)}`);
+  }
   // kill details and Damage numbers (0.26.16): every hit pinned on one shooter, the live rounds' health drops with
-  // where each came from (a shooter, a grenade, a fall, or not known), and the health a player had before a moment
-  M.hits = all; M.drops = drops.filter((d) => !d.dead && live(d.t)); M.hpBefore = hpBefore;
+  // where each came from (a shooter, a grenade, a fall, or not known), and the health a player had before a moment;
+  // in the order of the health readings (the pass above adds its hits in place)
+  M.hits = drops.filter((d) => d.hit).map((d) => d.hit); M.drops = drops.filter((d) => !d.dead && live(d.t)); M.hpBefore = hpBefore;
   renderPane(); drawTimeline();
 }
 // the other shooters in a burst go on a line of their own under the damage, so a long name isn't cut off (Sujan,
@@ -576,10 +600,14 @@ function earlierDamage(k, list) {
   const r = M.rounds.find((x) => x.n === k.round), kt = k.tMsg != null ? k.tMsg : k.t;
   // the killing drop isn't in M.drops (he's dead after it), so nothing at the kill or after it can be counted twice
   const other = (M.drops || []).filter((d) => d.e === k.victim && r && d.t >= r.start - 1e-3 && d.t <= kt + 0.05 && !(d.hit && list.includes(d.hit)));
+  // after: the drop came after the killer's first listed bullet (a crossfire), for the line "33 HP lost before edzie's first
+  // hit, 42 HP to others after it" (0.28.5; Sujan, 1 Dec 2026)
+  const first = list.length ? list[0].t : kt;
   const items = other.map((d) => {
     const when = killClock(d.t); // on a skip across a restart, on the clock of the round before it (0:14, not freeze 0:10)
-    if (typeof d.from === 'number') return { dmg: d.dmg, from: labelAt(d.from, d.t), when };
-    return { dmg: d.dmg, from: d.from === 'grenade' ? 'a grenade' : d.from === 'fall' ? 'a fall' : null, when };
+    const after = (d.snd ? d.snd[0][0] : d.t) > first + 1e-3;
+    if (typeof d.from === 'number') return { dmg: d.dmg, from: labelAt(d.from, d.t), when, after };
+    return { dmg: d.dmg, from: d.from === 'grenade' ? 'a grenade' : d.from === 'fall' ? 'a fall' : null, when, after };
   });
   const rest = lost - other.reduce((a, d) => a + d.dmg, 0);
   if (rest > 0) items.push({ dmg: rest, from: null, when: null });

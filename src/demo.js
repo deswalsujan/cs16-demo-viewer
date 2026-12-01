@@ -329,6 +329,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   const corpses = [];   // { t, start, model, pos, yaw, seq, team, e }
   const booms = [];     // time, x, y, z (grenade and C4 explosions)
   const hitPoints = []; // time, x, y, z, size: where a bullet hit a player, as the server marked it (0.26.26)
+  const streaks = [];   // time, x, y, z, normal x, y, z, colour, count, speed, random speed: the sparks on a helmet headshot (TE_STREAK_SPLASH, 0.28.5)
   const brass = [];     // time, x, y, z, vx, vy, vz, yaw, model, sound type, life, entity: shells the server ejects (0.26.27)
   const puffs = [];     // smoke grenade events (createsmoke): time, kind (1 = it pops, 4 = a puff every second after), cloud centre x, y, z
   let pendingEv = [];
@@ -352,6 +353,7 @@ export function parseDemo(buffer, onProgress, opts = {}) {
   // changes, so a bomb lying still is kept from its last update until the object is removed (0.18.0).
   const bombEnts = {}; // ent index -> {t0, x, y, z}
   const c4drops = []; // time dropped, time gone, x, y, z
+  const c4path = []; // time dropped (the row in c4drops), time, x, y, z, yaw: every update of a dropped C4, for its flight and where it lies (0.28.5)
   // The planted bomb (models/w_c4.mdl), as the game draws it (the 3D batch, item 2; tests/logs/c4-blink-2026-11-20.md):
   // a row each time it changes, time, x, y, z, pitch, yaw, roll, on (1 drawn; 0 gone, as a defuse removes it, or hidden,
   // as the explosion sets EF_NODRAW). It falls and lands about 0.2 s after the plant, 17 to 22 units below BombDrop's spot.
@@ -464,6 +466,8 @@ export function parseDemo(buffer, onProgress, opts = {}) {
       const b = bombEnts[num];
       if (!b) bombEnts[num] = { t0: time, x: st['origin[0]'], y: st['origin[1]'], z: st['origin[2]'] };
       else { b.x = st['origin[0]']; b.y = st['origin[1]']; b.z = st['origin[2]']; }
+      const bb = bombEnts[num], row = [st['origin[0]'] || 0, st['origin[1]'] || 0, st['origin[2]'] || 0, st['angles[1]'] || 0];
+      if (inPlayback && (!bb.row || row.some((v, k) => v !== bb.row[k]))) { bb.row = row; c4path.push(bb.t0, time, ...row); }
     } else if (bombEnts[num]) finishBomb(num);
     if (m.includes('w_c4')) c4Row(num, [time, st['origin[0]'] || 0, st['origin[1]'] || 0, st['origin[2]'] || 0, st['angles[0]'] || 0, st['angles[1]'] || 0, st['angles[2]'] || 0, (st.effects || 0) & 128 ? 0 : 1]);
     else if (c4Now[num]) c4Gone(num);
@@ -860,7 +864,12 @@ export function parseDemo(buffer, onProgress, opts = {}) {
           else if (t === 115 || t === 25) {
             const x = r.s() / 8, y = r.s() / 8, z = r.s() / 8;
             if (t === 115) { r.skip(5); const size = r.ub(); if (inPlayback) hitPoints.push(time, x, y, z, size); }
-            else { r.skip(13); if (inPlayback) hitPoints.push(time, x, y, z, -1); }
+            else {
+              // the sparks' own numbers too (0.28.5): the surface's normal, the colour, the count, the speed and the random
+              // speed (ReGameDLL's TraceAttack sends 5, 22, 25 and 65), for the 3D view to draw them as the engine does
+              const dx = r.s() / 8, dy = r.s() / 8, dz = r.s() / 8, col = r.ub(), cnt = r.s(), spd = r.s(), rnd = r.s();
+              if (inPlayback) { hitPoints.push(time, x, y, z, -1); streaks.push(time, x, y, z, dx, dy, dz, col, cnt, spd, rnd); }
+            }
           }
           // the planted bomb's blink (the 3D batch, item 2): TE_GLOWSPRITE, ReGameDLL ggrenade.cpp C4Think; drawn as Xash3D's
           // cl_tent.c reads it (R_TempSprite, kRenderGlow, kRenderFxNoDissipation, FTENT_FADEOUT)
@@ -1134,8 +1143,8 @@ export function parseDemo(buffer, onProgress, opts = {}) {
     occupants, brushEvents: new Float32Array(brushEvents), brushPose: new Float32Array(brushPose), viewers: hltvStatus, notes,
     times: new Float32Array(samples.t), slots,
     finalScore: { ...scores }, teamScores, models: resources.models, stride: STRIDE,
-    pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
-    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
+    pmodels, sounds: resources.sounds, events: resources.events, snds: new Float32Array(snds), shots: new Float32Array(shots), shotPunch: new Float32Array(shotPunch), booms: new Float32Array(booms), hitPoints: new Float32Array(hitPoints), streaks: new Float32Array(streaks), brass: new Float32Array(brass), puffs: new Float32Array(puffs), radio, radioText, centre, corpses,
+    errors, errSamples, health, c4drops: new Float32Array(c4drops), c4path: new Float32Array(c4path), c4ents: new Float32Array(c4ents), glows: new Float32Array(glows), slow, stops, pings: new Float32Array(pings),
     ...(povData ? { povData } : {}),
   };
 }
