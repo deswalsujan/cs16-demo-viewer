@@ -298,9 +298,10 @@ const KNOWN_TEAMS = {
   // "SKWEDEN" at WCG 2008 (SK vs eSTRO), ATE Gaming's "A+e.gaming |" (WeMadeFox vs ATE Gaming, Dust2, MSI Beat IT! 2010)
   mymtw: 'mTw', skweden: 'SK Gaming', aegaming: 'ATE Gaming',
   // Sujan, 2 Dec 2026: TyLoo and its second team, the players' "tyloo" and "[TYLOORAW." (Global Challenge Shanghai 2010);
-  // TyLoo as EsportsEarnings writes it, TyLoo.RAW as Sujan asked (EsportsEarnings writes "Tyloo.raw"). Both entries are
+  // TyLoo as EsportsEarnings writes it, TyLoo.raw with .raw as EsportsEarnings and HLTV.org's news write it (Sujan,
+  // 2 Dec 2026). Both entries are
   // needed: with tyloo alone, TYLOORAW would read TyLoo (a known team's name of 4 letters or more at a tag's start)
-  tyloo: 'TyLoo', tylooraw: 'TyLoo.RAW',
+  tyloo: 'TyLoo', tylooraw: 'TyLoo.raw',
 };
 const norm = (x) => (x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 // a web address in a clan tag: a part ending in a dot and a top-level domain ("dt.REASPEL.se", "mymTw.com"); such a tag isn't
@@ -425,7 +426,7 @@ function buildPose() {
 }
 // where every mover is at time t (only the ones the demo has recorded; the rest stay as the map file has them).
 // smooth (the 3D view's drawing, Sujan, 2 Dec 2026): blended between the snapshot before t and the one after, as players
-// are, so a door no longer steps at the demo's snapshot rate (about 9 a second in TyLoo.RAW vs wNv, Nuke, Global
+// are, so a door no longer steps at the demo's snapshot rate (about 9 a second in TyLoo.raw vs wNv, Nuke, Global
 // Challenge Shanghai 2010); the game blends brush models too (Xash3D's CL_InterpolateModel, cl_bmodelinterp 1). The
 // position goes in a straight line, the angles the short way round; no blend across a skip in the recording (more than
 // 0.5 s between snapshots) or a jump no mover makes in one snapshot (more than 64 units or 45 degrees: a door put back at

@@ -647,14 +647,14 @@ function derive() {
       for (const a in best) if (best[a] >= Math.max(3, Math.ceil(names.length * 0.6)) && (!top || a.length > top.length)) top = a;
       if (!top) return null;
       // (Sujan, 2 Dec 2026, from where the tags sit in the 206 teams of the test demos and five new ones) an opening bracket
-      // at the very start that doesn't close inside the shared start is the bracket around tag and name: TyLoo.RAW's
+      // at the very start that doesn't close inside the shared start is the bracket around tag and name: TyLoo.raw's
       // "[TYLOORAW.VIRGO]" (Global Challenge Shanghai 2010) and fnatic's "[fnaticMSI.Xizt]" (DreamHack Summer 2011) read
       // TYLOORAW and fnaticMSI; up to 0.28.10 cleanTag cut the tag at that bracket, leaving nothing
       let raw = top.trim();
       if (pre && /^[[({]/.test(raw) && !/[\])}]/.test(raw.slice(1))) raw = raw.slice(1);
       const tag = cleanTag(raw);
       // the end the names share is a team only when it's a known team ("@mymTw.com" reads mTw): in every other team it's a
-      // sponsor or a note (" /A/", "ZOWiE", "[rip.cyx]"), and TyLoo.RAW's "]misscyx" read "misscyx" up to 0.28.10
+      // sponsor or a note (" /A/", "ZOWiE", "[rip.cyx]"), and TyLoo.raw's "]misscyx" read "misscyx" up to 0.28.10
       if (!pre && !knownTeam(tag)) return null;
       return tag;
     };
