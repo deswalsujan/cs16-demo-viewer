@@ -68,8 +68,11 @@ async function onDemo() {
   // a thinner header (UI review, item 14, 17 Nov 2026): the map and the length first, the file name last, where the line may
   // cut it, and in full on hover (up to then the file name came second, and at 1512 px the length was cut off after it);
   // the demo type before them all, "HLTV demo" or "POV demo", so it's always in view (Sujan, 19 Nov 2026)
-  $('meta').innerHTML = `<b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ` + esc(D.parts ? `${D.mapName} · ${fmt(D.end - D.start)} · ${D.parts[0].fileName} and ${plural(D.parts.length - 1, 'more file')}` : `${D.mapName} · ${fmt(D.end - D.start)} · ${D.fileName}`);
+  // the file name copies itself on a click (Sujan, 1 Dec 2026, 0.28.4; fileNameButton)
+  const fname = D.parts ? D.parts[0].fileName : D.fileName;
+  $('meta').innerHTML = `<b class="dkind">${D.pov ? 'POV demo' : 'HLTV demo'}</b> · ${esc(`${D.mapName} · ${fmt(D.end - D.start)}`)} · <span class="fname" id="fname" role="button" tabindex="0">${esc(fname)}</span>` + (D.parts ? ` and ${plural(D.parts.length - 1, 'more file')}` : '');
   $('meta').title = D.parts ? D.parts.map((p) => p.fileName).join(', then ') : D.fileName;
+  fileNameButton($('fname'), fname);
   const chip = $('partsChip');
   chip.onclick = () => { const b = document.querySelector('.tabs button[data-tab="rounds"]'); if (b) b.click(); $('pane').scrollTop = 0; };
   chip.hidden = !D.parts; if (D.parts) { chip.textContent = `${D.parts.length} files`; chip.title = 'One map joined from ' + D.parts.map((p) => p.fileName).join(', then ') + '. Rounds tab: Split them to undo.'; }
@@ -99,6 +102,24 @@ function afterOverview(ok, quiet) {
     toast(`No overview found for ${D.mapName}. Showing positions on a plain grid. Drop overviews/${D.mapName}.bmp and .txt here to add it.`);
   }
   heat = null; fitView();
+}
+// The file name in the header copies itself, ".dem" included, on a click or Enter, and reads "Copied" for a moment, as Copy
+// list does (Sujan, 1 Dec 2026). It stays text in the line (a button would be a box of its own, and the line couldn't end
+// in "…" where it's cut). A web page can't open Finder or Explorer, and the browser gives it no full path; a demo from the
+// folder pick knows its folder from the picked folder's name down (Half-Life\cstrike\demos), so the hover text names that
+// folder. One opened another way (Open .dem from elsewhere, or dropped on the page) carries no folder, so it names none.
+function fileNameButton(b, name) {
+  const f = fileByName(name), rel = (f && f.webkitRelativePath) || '';
+  const dir = rel.split('/').slice(0, -1).join(hlOS() === 'win' ? '\\' : '/');
+  b.title = `${name}\n${dir ? `In ${dir}\n` : ''}Click to copy the file name`;
+  const text = /\.dem$/i.test(name) ? name : name + '.dem';
+  b.onclick = () => {
+    const done = (msg, ok) => { b.textContent = msg; b.classList.toggle('ok', ok); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = name; b.classList.remove('ok'); }, 1500); };
+    try { navigator.clipboard.writeText(text).then(() => done('Copied', true), () => done('Copy failed', false)); } catch (e) { done('Copy failed', false); }
+  };
+  b.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); b.onclick(); } };
+  // Tab onto a name the line has cut scrolls the line to it; back to its start when the focus leaves
+  b.onblur = () => { b.parentNode.scrollLeft = 0; };
 }
 let toastTimer = null;
 function toast(t, ms = 9000) {
