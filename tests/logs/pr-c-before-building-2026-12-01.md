@@ -367,3 +367,82 @@ The report's 351 (338 of them armoured body hits) came from the Node rebuild on 
 | tyloo vs mTw, Nuke, e-Stars Seoul 2009 | R21 1:19 | mTw.Mindfactory \| ave → tyloo Bingyuan 'Go' Li | M4A1, 629 u | −21 kevlar | 16.3 / 23.3 | no | 1.2 points |
 | tyloo vs mTw, Nuke, e-Stars Seoul 2009 | R23 0:55 | mTw.Mindfactory \| ave → tyloo Xi '2q' Wang | M4A1, 729 u | −21 kevlar | 16.1 / 23.0 | yes | 1.0 points |
 | tyloo vs mTw, Nuke, e-Stars Seoul 2009 | R23 0:55 | tyloo Xi '2q' Wang → mTw.Mindfactory \| ave | AK-47, 730 u | −26 kevlar | 20.3 / 26.2 | yes | 0.1 points |
+
+## 6. The margin run (Sujan's go, 1 Dec 2026)
+
+The variant, still marked TEST BUILD (`unclear` in `computeHits`): measured to the mark, the nearest shooter more than 64 u off is source unknown even when he's the only candidate (96 u before, for a lone shooter who fired), and a next candidate within 8 u of him makes it unknown when the next is measured to the mark too (16 u otherwise, as before). The same in 0.28.5's pass for pistols, SMGs and shotguns. `tests/wallbang_diff.py` now takes saved results (`OLD_RAW`, `NEW_RAW`), so the run opened only the variant: 92 runs, 2 min 49 s, against main's results from section 2; against the first test build, offline. The ratio rule was counted from the run's offsets (the candidates are the same under every rule; only the decision differs): at the mark, the nearer wins when his offset is under half the next one's, with the same 64 u limit. 4 drops sit exactly at 8.0 or 64.0 u in the dump's one decimal; the build's own decision stands for them.
+
+**Counts** (12,497 health drops in live rounds whose nearest shooter is measured to the mark):
+
+| | 16 u (first test build) | 8 u (variant) | Ratio |
+|---|---|---|---|
+| A shooter picked | 11,389 | 11,683 | 11,698 |
+| Not 0.28.6's pick (another shooter, or one where it had none, or none where it had one) | 1,021 | 1,135 | 1,225 |
+| Another named shooter than 0.28.6's | 52 | 98 | 79 |
+
+The 8 u and ratio rules differ on 299 drops and never pick different players: 157 picked by the ratio only (the nearer crosshair 2.9 u from the mark at the median; in 101 both crosshairs within 10 u of it, two players aiming at the same spot), 142 by 8 u only (the nearer 21 u at the median, the next 1.7 times as far and 11 u further; 52 of them through cover). 39 pairs that clear 16 u fail the ratio.
+
+**Lone shooters at the mark:** 9,838 picks, 708 of them over 32 u: 552 between 32 and 64 u (still picked), 92 between 64 and 96 u (picked in the first test build, source unknown now; 65 of them through cover), 64 over 96 u (unknown in both).
+
+**The named cases:**
+
+| Hit | Offsets from the mark | 0.28.6 | 16 u | 8 u | Ratio | Row in the variant |
+|---|---|---|---|---|---|---|
+| on starix (mTw vs Na`Vi, Tuscan, ESWC 2010 semi-final, R9 1:24), −49 helmet | trace 4.9, Sunde 15.5 | trace | unknown | trace | trace | 87 HP by trace, as in 0.28.6 (38 in the first test build) |
+| on jigetu (Na`Vi vs WinFakt, Train, ESWC 2011, R2 1:09), −55 helmet | Zeus 8.4, ceh9 17.1 | Zeus | unknown | Zeus | Zeus (8.4 is under 8.55) | 55 HP by Zeus, as in 0.28.6 (none in the first test build) |
+| on GeT_RiGhT (Sweden vs Norway, Dust2, ASUS ENC 2010, R17 C4 0:21), −20 and −26 flesh | RashiE 4.6, KORN 13.5 | KORN | unknown | RashiE | RashiE | none: RashiE's hits are in the open (0.28.6: 46 HP by KORN) |
+| on allen (mousesports vs SK, Nuke, Extreme Masters II, R22 1:45), −49 helmet | cyx 91.6, alone | none | cyx | unknown | unknown | none (49 HP by cyx in the first test build) |
+
+**Kills:** against 0.28.6, 11 change: the 7 of section 3 and these 4, which are also the 4 that change against the first test build. None is in `tests/expected/`.
+
+| Demo | Round, timer | Kill | First test build → variant | Why |
+|---|---|---|---|---|
+| Team Belgium vs France, Tuscan, ClanBase NationsCup XII | R15 1:07 | MAMAMJ3RRRRRR! on APOLLO, M4A1 | not listed → partial by damage | the −11 (flesh) just before goes to him, 6.8 u from the blood against mSx's 15, through a surface |
+| Sweden vs Poland, Dust2, 8 Apr 2009 | R3 1:24 | kuben on allen, AK-47 | not listed → partial by damage | the −20 (flesh) goes to kuben, 2.8 u against pasha's 15.9, through a surface |
+| k1ck vs eq, Nuke, DreamHack Winter 2011 | R21 1:13 | DECE on fox, AK-47 | **Partial wallbang** → **Wallbang** | the −52, −16 and −16 on fox just before go to his teammate Darky, in the open (the −52 0.8 u from the blood against DECE's 11.4); that bullet in the open made the kill partial, and since 0.27.4 a hit pinned on another shooter doesn't count for it |
+| WeMadeFox vs Ravens, Nuke, EM4 finals | R23 1:32 | bail on Snappi, AK-47 | not listed → partial by damage | the −64 (head) goes to bail, 6.7 u against solo's 15, through a surface |
+
+**Ground truth on the variant:** PASS, 246 kills and 52 scores and K-D on 64 demos, 0 mismatches, the same 10 known gaps, 0 skipped (2 min 12 s).
+
+**Claude's pick: 8 u.** It was measured end to end (kills, rows, ground truth); the ratio's own picks are mostly two crosshairs within a few units of the mark, where source unknown is the honest answer.
+
+### Every **Wall damage** row that changes, first test build → variant (36)
+
+| Demo | Round, timer | On | First test build → variant |
+|---|---|---|---|
+| Na\`Vi vs WinFakt, Train, ESWC 2011 | R2 1:09 | WinFakt jigetu s'_' | none → 55 HP by Na\`Vi Zeus /A/ |
+| mousesports vs AGAiN, Inferno, ESWC 2011 final | R24 1:18 | AGAiN NEO[t] | 36 HP by mousesports \| gob b → none |
+| Lunatic-Hai vs wNv, Inferno, 1 Jul 2006 | R18 1:21 | wNv mikk _intel | 40 HP by Lunatic-hai mal[bh] → none |
+| Burning vs FairFrag, Inferno, ESWC 2010 | R5 1:19 | FAiRFRAG\|CosMo/M/ | 48 HP by BURNING! NTEP redcore.fr → none |
+| Burning vs FairFrag, Inferno, ESWC 2010 | R9 1:23 | FAiRFRAG\|HaRts | 44 HP by BURNING! SIXER qpad.se → none |
+| Burning vs FairFrag, Inferno, ESWC 2010 | R18 0:52 | BURNING! Rara Qpad.se | 81 HP by FAiRFRAG\|HaRts → 41 HP by FAiRFRAG\|HaRts |
+| Na\`Vi vs SK, Inferno, ESWC 2011, file 1110241609 | R18 C4 0:10 | Na\`Vi EdwardwOw~ | 64 HP by SK.RobbaN → none |
+| Sweden vs Ukraine, Train, ClanBase NationsCup XI | R15 1:21 | [Ukraine] - LMBT~R~3A HEHbKY! | 59 HP by SWEDEN\|RobbaN → 70 HP by SWEDEN\|RobbaN |
+| Sweden vs Poland, Dust2, 8 Apr 2009 | R5 1:31 | SWEDEN threat [ hehu ] | 36 HP by POLSKA kuben → none |
+| FX vs SK, Inferno, IEM5 | R6 1:31 | Frag eXecutors taz | 56 HP by SK.GeT_RiGhT → none |
+| SK vs eSTRO, Dust2, WCG 2008, file 0811081950 | R7 1:36 | KOREA.eSTRO : hee | none → 61 HP by SKWEDEN allen <3 Sophie |
+| compLexity vs WeMadeFox, Nuke, IEM4 World Championship | R9 0:27 | coL.Irukandji | 37 HP by WemadeFOX : bail → 76 HP by WemadeFOX : bail |
+| compLexity vs WeMadeFox, Nuke, IEM4 World Championship | R27 1:25 | coL.Irukandji | 57 HP by WemadeFOX : bail → 45 HP by WemadeFOX : bail |
+| SK vs Na\`Vi, Dust2, IEM4 World Championship | R5 1:01 | Zeus | 49 HP by walle → none |
+| Na\`Vi vs fnatic, Train, IEM4 World Championship final | R10 1:03 | Edward-FoCuS | 36 HP by f0rest → none |
+| Na\`Vi vs fnatic, Tuscan, Adepto BH Open 2011 final | R9 1:35 | fnatic.MSi Xizt.teg | 60 HP by Na\`Vi iOANN4[a] <3 BiH → none |
+| emuLate vs Amazing Gaming, Dust2, WCG 2007 Grand Final semi-final | R5 C4 0:20 | A-gaming.weissds | 50 HP by emL-mSx- → 75 HP by emL-mSx- |
+| fnatic vs Moscow Five, Nuke, DreamHack Summer 2011 | R21 1:10 | [fnaticMSI.cArn] | none → 48 HP by M5 xek |
+| FX vs eSahara, Nuke, DreamHack Winter 2010 | R3 0:38 | Frag eXecutors LoordB | none → 42 HP by ESAHARA.net sadliGENO |
+| FX vs eSahara, Nuke, DreamHack Winter 2010 | R22 0:48 | Frag eXecutors PASHA[t] | 45 HP by ESAHARA.net sadliGENO → none |
+| FX vs Lions, Nuke, DreamHack Winter 2010 | R22 1:17 | LIONS THREAT * KASPERSKY | 48 HP by Frag eXecutors NEO[t] → none |
+| FX vs mTw, Inferno, Xperia Play 2011, file 1104240025 | R12 1:01 | Frag eXecutors NEO[t] | none → 49 HP by trace@mymTw.com |
+| k1ck vs eq, Nuke, DreamHack Winter 2011 | R13 0:53 | K1CK spekz | none → 48 HP by -Eq- DECE[A] * |
+| mousesports vs SK, Nuke, Extreme Masters II | R21 1:39 | mousesports \| Tixo | 44 HP by SK\|allen[TTFU] → none |
+| mousesports vs SK, Nuke, Extreme Masters II | R22 1:45 | SK\|allen[TTFU] | 49 HP by mousesports \| cyx → none |
+| mousesports vs SK, Nuke, Extreme Masters II | R29 1:16 | mousesports \| Tixo | 39 HP by SK\|RobbaN[TTFU] → none |
+| mTw vs Lions, Nuke, DreamHack Summer 2011 | R23 1:28 | LIONS FYRR73 ' QPAD | 88 HP by mTw \| ave → 72 HP by mTw \| ave |
+| mTw vs Na\`Vi, Tuscan, ESWC 2010 semi-final, file 1007031530 | R9 1:25 | Na\`Vi starix /A/ | 38 HP by mTw.Mindfactory \| traceFFFFFFFF → 87 HP by mTw.Mindfactory \| traceFFFFFFFF |
+| mTw vs MYM, Dust2, EM3 Global Finals 2009 | R6 0:59 | MEET TAZ, YOUR MAKER | 39 HP by mTw \| zonic → 51 HP by mTw \| zonic |
+| mTw vs MYM, Dust2, EM3 Global Finals 2009 | R27 1:48 | mTw \| zonic | 73 HP by MEET NEO, YOUR MAKER → none |
+| MYM vs fnatic, Train, probably CPL Winter 2006 final | R8 1:18 | fnatic.Archi *Bday 19! | none → 52 HP by MYM\|prb www.meetyourmakers.com |
+| Na\`Vi vs FX, Train, SEC 2011 final | R5 C4 0:05 | Loord | none → 85 HP by Na\`Vi Zeus /A/ <3 ( 8 ) |
+| WeMadeFox vs Ravens, Nuke, EM4 finals, file 1003031026 | R3 C4 0:20 | Ravens.BERRY * SteelSeries | 43 HP by WemadeFOX : solo → 63 HP by WemadeFOX : solo |
+| SK vs Na\`Vi, Train, DreamHack Winter 2011 | R48 1:24 | SK.Delpan <3 Johan Wedel | 39 HP by Na\`Vi starix → none |
+| Virtus.pro vs aTTaX, Inferno, Extreme Masters II, file 0803072033 | R11 1:19 | Virtus.pro > Viktor F. <Sally^> | 80 HP by ALTERNATE aTTaX \| ROMAN R. → none |
+| Virtus.pro vs aTTaX, Inferno, Extreme Masters II, file 0803072033 | R11 1:20 | Virtus.pro > Viktor F. <Sally^> | none → 96 HP by ALTERNATE aTTaX \| ROMAN R. |

@@ -29,7 +29,7 @@
         from: typeof d.from === 'number' ? nm(d.from, th) : d.from || null };
       if (d.hit) {
         const pk = d.hit.pk || {};
-        Object.assign(o, { wall: d.hit.wall, gun: d.hit.gun, dist: Math.round(d.hit.dist), pk: { off: +(pk.off || 0).toFixed(1), est: pk.est != null ? +pk.est.toFixed(1) : null, mark: !!pk.mark, shot: pk.shot, dying: !!pk.dying, next: pk.next ? [nm(pk.next[0], th), +pk.next[1].toFixed(1)] : null } });
+        Object.assign(o, { wall: d.hit.wall, gun: d.hit.gun, dist: Math.round(d.hit.dist), pk: { off: +(pk.off || 0).toFixed(1), est: pk.est != null ? +pk.est.toFixed(1) : null, mark: !!pk.mark, shot: pk.shot, dying: !!pk.dying, n: pk.n, next: pk.next ? [nm(pk.next[0], th), +pk.next[1].toFixed(1), !!pk.next[2]] : null } });
         if (d.hit.wall) o.ctx = ctx(d, th);
       }
       if (d.unk) o.unk = d.unk.map(([e, off, mk]) => [nm(e, th), +off.toFixed(1), mk]);

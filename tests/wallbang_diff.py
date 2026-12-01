@@ -5,7 +5,9 @@ crouch, tests/logs/0.28.5.md, 8: 92 demos, 184 runs, 330 s). Kills are matched b
 Usage: python3 wallbang_diff.py <old page.html> <new page.html> <out dir>; HALF_LIFE_DIR and DEMO_DIRS as for the other
 tests; JOBS (default 6) runs at a time. The old page is a built index.html, e.g. git show origin/main:index.html > old.html.
 Writes <out dir>/raw.json and <out dir>/diff.txt. Takes several minutes: warn Sujan first (AGENTS.md).
-HITS=1 also runs page/hits_dump.js and lists every health drop whose shooter or cover changes (PR C, 1 Dec 2026)."""
+HITS=1 also runs page/hits_dump.js and lists every health drop whose shooter or cover changes (PR C, 1 Dec 2026).
+OLD_RAW=<raw.json>[:old|new] takes the old build's results from an earlier run's raw.json instead of opening the old page
+(half the runs), and NEW_RAW the same for the new build; with both, nothing is opened (the page arguments are then ignored)."""
 import os, sys, json, shutil, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 TESTS = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TESTS)
@@ -36,7 +38,13 @@ def run(job):
         if isinstance(d, dict) and 'hits' in d: hits = d['hits']
     if res is not None and hits is not None: res['hits'] = hits
     return build, demo, res, ('PAGE ERRORS:' in o)
-jobs = [(b, p, d) for d in demos for b, p in (('old', old), ('new', new))]
+saved = {}
+for b in ('old', 'new'):
+    spec = os.environ.get(b.upper() + '_RAW')
+    if spec:
+        path, _, key = spec.partition(':')
+        saved[b] = {d: v.get(key or b) for d, v in json.load(open(path)).items()}
+jobs = [(b, p, d) for d in demos for b, p in (('old', old), ('new', new)) if b not in saved]
 print(f'{len(demos)} demos, {len(jobs)} runs', flush=True)
 try:
     with ThreadPoolExecutor(int(os.environ.get('JOBS', 6))) as ex:
@@ -45,6 +53,8 @@ finally:
     shutil.rmtree(work, ignore_errors=True)
 by = {}
 for b, d, r, e in results: by.setdefault(d, {})[b] = (r, e)
+for b, x in saved.items():
+    for d in demos: by.setdefault(d, {})[b] = (x.get(d), False)
 json.dump({d: {b: v[0] for b, v in x.items()} for d, x in by.items()}, open(os.path.join(out, 'raw.json'), 'w'))
 lines, rows, skipped, errs, timers, hitl = [], [], [], [], [], []
 for d in demos:
