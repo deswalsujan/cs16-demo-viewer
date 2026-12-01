@@ -119,11 +119,12 @@ Sujan's feedback on five new demos (`tests/logs/new-demos-feedback-2026-12-02.md
 - A team kill's icon in the 3D kill feed was green (0.28.0, read from Half-Life's death.cpp). In CS 1.6 it stays orange: the green is only for the weapon "d_teammate", which Half-Life's teamplay sends and CS 1.6's server never does (ReGameDLL's DeathNotice sends the real weapon; cs16-client the same). Orange for every kill; the Kills list's TK tag stays (`src/hud.js`).
 
 ### Changed
+- The five new demos are test demos (97), and the GP Tourney final's map 3 is in `tests/expected/` as SuS 16:12 (Sujan's result, 2 Dec 2026).
 - Known teams: tyloo reads TyLoo and tylooraw TyLoo.raw (Sujan, 2 Dec 2026: TyLoo as EsportsEarnings writes it, .raw as EsportsEarnings and HLTV.org's news write it). tyloo vs mTw, Nuke, e-Stars Seoul 2009 reads TyLoo where it read tyloo.
 
 ### How it was tested
 - Page scripts on this build and 0.28.10: the three finals' scores and rounds, the TyLoo headers and Kills lists, Nuke's door at a third and two thirds of a snapshot (−22.25, −24.04, −25.83 against 0.28.10's −22.25 throughout), the team kill's icon. Every header and short name of the 92 test demos, the 5 new ones and the 6 joined maps against 0.28.10: 3 headers and 10 short names change, all listed in `tests/logs/0.28.11.md`.
-- Conditions A and B match no test demo, HLTV or POV, by the reader; `people_check.py` passes on the five new demos (19 s).
+- Conditions A and B match no test demo, HLTV or POV, by the reader. The eleven release checks pass, the five new demos among the test demos (97) and map 3 in `tests/expected/` (`ground_truth_check.py`: 0 mismatches, 10 known gaps); `compare_all.sh` against 0.28.10: 90 of 97 identical, the 7 others only as listed in the log.
 
 ### Discussed, not changed
 - The GP plugin's join lines name the teams in full ("connected from Team Grimm ReaperZ"); the header keeps the tags, SuS and g'RpZ (Sujan, 2 Dec 2026).
