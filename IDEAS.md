@@ -130,6 +130,12 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
+**Sujan's feedback on five new demos, 2 Dec 2026** (four items reported, nothing built until his go; Claude's report: `tests/logs/new-demos-feedback-2026-12-02.md`; the demos stay in `~/Downloads/new-demos` until he says whether they become test demos)
+- [ ] **Team names: a tag in a bracket around tag and name** (TyLoo.RAW's "[TYLOORAW.VIRGO]", Global Challenge Shanghai 2010, read "misscyx" and Team 2), with the short names' leftover bracket ("VIRGO]", "cArn]"): the rule proposed from where the tags sit in all 206 teams; two headers change, both new demos. **Sujan** decides, and whether tyloo and tylooraw go into the known teams.
+- [ ] **Doors and lifts blended between snapshots in 3D** (Nuke's doors step at the demo's 9 snapshots a second; every map with movers): the fix proposed. **Sujan** decides.
+- [ ] **The Finals demos' rounds** (GP Tourney 2026 Phase #2 final, SuS vs g'RpZ, three maps where 8 or 9 rounds count): time-out restarts and restarts with no round marker break the restart guess; a three-part fix proposed, matching no test demo by the reader's counts; about 10 minutes of checks for the build. **Sujan** decides.
+- [ ] **The kill feed's icons: orange for every kill** (the green team-kill icon of 0.28.0 isn't CS 1.6's: confirmed in the HL SDK, cs16-client and ReGameDLL): the fix proposed. **Sujan** decides.
+
 **Sujan's feedback batch of 1 Dec 2026** (eight items reported; reviewed and decided by Sujan, 1 Dec 2026; Claude's report and his answers: `tests/logs/feedback-2026-12-01.md`, pictures on `screenshots/feedback-2026-12-01`; `DECISIONS.md`)
 - Done, in the archive (0.28.4, 1 Dec 2026): **The file name copies on a click**; its by-eye checks are in the **By-eye round**.
 - Done, no change (1 Dec 2026): 1a, the victim at Burning vs FairFrag R2 0:38 is NTEP (0.27.1 split the three "Player" connections; 0.28.3 is right); 1c, ioRek's flashbangs are in round 1, in the demo and drawn (Sujan: his grenade lines were off). Check b in his game: Zeus hit DsN, confirmed. Check a: Sunde on Go, the verdict accepted, no more digging on this kill (Sujan, 1 Dec 2026).
@@ -382,6 +388,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
   - Next step: Claude makes a mockup of one tooltip look, for every flagship feature and any option that could confuse a first-time user (the Wallbangs filters among them): it reads as a tooltip at a glance, distinct from the rest of the viewer yet subtle. Feature names go **bold** in the viewer's own text (tooltips, notes, load summary) in the same change.
   - Decided so far: mockup first; feature names in **bold**, capitalized as on screen, no quotes (Sujan, 25 Oct 2026).
 - [ ] Parked (Sujan, 11 Nov 2026: for later, don't work on it): **A first-visit tour**, 3 to 6 steps that land the aha moment, each a card beside the feature it points at, skippable, a **Tour** button, shown once; open for when Sujan picks it up: (a) a POV tour, (b) one look for the tour cards and the tooltips; whether **A review of how simple the UI is** comes before or after it is that review's to say (Sujan, 11 Nov 2026). Full text in the archive.
+- [ ] Sujan thinking about it, no action (2 Dec 2026: don't plan or build anything for it): **A click on the 3D view in the free camera does nothing**, which may confuse first-time viewers. One option he's weighing: a tutorial-style hint pointing to ↑/↓ or the Kills tab. Next to **A click on a player in the free camera** (parked, above) and **A first-visit tour**.
 
 **Tied to moving to sujandeswal.com** (not a dependency for anything else)
 - [ ] Remove the `noindex` tag that `build.py` adds to `index.html` (kept out of search results until then; indexing is fine on sujandeswal.com).
