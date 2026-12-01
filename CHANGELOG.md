@@ -119,7 +119,8 @@ Pull request A of Sujan's answers of 1 Dec 2026 on his feedback batch (`tests/lo
 
 ### How it was tested
 - In Chromium on the Mac: the C4 on Na`Vi vs FX, Dust2, SEC 2011 final (a drop at R1 freeze 0:06, a death at R4 1:06), the sparks and the draw on tyloo vs mTw (R5 0:52), kill details on Burning vs FairFrag (R2) and SK vs Na`Vi, Train, DreamHack Winter 2011, mal's eye on Lunatic-Hai vs wNv; screenshots on `screenshots/0.28.5`.
-- Measured on the 92 test demos (the reader alone): the crouches on the ground, and how often a draw runs past the first shot. Full log: `tests/logs/0.28.5.md`.
+- Measured on the 92 test demos (the reader alone): the crouches on the ground, and how often a draw runs past the first shot. The sparks against Sujan's recording of Go's −86 (`screenshots/0.28.5`).
+- The eleven release checks pass on Sujan's go (`ground_truth_check.py` 0 mismatches, `people_check.py` 98 of 98). Full log: `tests/logs/0.28.5.md`.
 
 ### Discussed, not changed
 - A hit or kill with no fire event still plays no shot animation in **Player's eyes**; the draw only ends by it.
