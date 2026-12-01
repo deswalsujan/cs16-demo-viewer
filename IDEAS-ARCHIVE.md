@@ -20,6 +20,9 @@ Lines and parts of lines from IDEAS.md's **By-eye round** that Sujan passed, wor
 
 ## Open follow-ups (checklist, updated 28 Oct 2026, 0.24.0)
 
+**Sujan's feedback batch of 1 Dec 2026** (moved here as each item is done; open ones in IDEAS.md under the same name)
+- [x] **The file name copies on a click** (Sujan, 1 Dec 2026, phase 2 of the batch: "in the top bar, clicking the demo file name copies it with the .dem extension to the clipboard, with a short 'Copied' confirmation. A web page can't open Finder or Explorer, so skip the open-folder icon and tell me what you can show instead (the source folder name, if we know it). Screenshot before the PR."): built in 0.28.4 (1 Dec 2026) on `wip/copy-file-name`: the name stays text in the header's line, a click or Enter copies it with `.dem` and it reads "Copied" in green for 1.5 s; the hover text names the folder from the picked folder down, none for a demo opened from elsewhere (`tests/logs/0.28.4.md`; `screenshots/0.28.4`).
+
 **Sujan's four items of 28 Nov 2026** (moved here as each item is done; open ones in IDEAS.md under the same name)
 - [x] **The AWP scope after a quick-switch the demo doesn't show**, **His own gun's sounds in POV mode** and **The score as the game showed it**: built in 0.28.3 (28 Nov 2026) on `wip/scope-sounds-scores`: the speed rule for a scope that came back by itself after the bolt; his gun model's sounds in **POV mode** from the animations his game wrote; the top bar and Tab from TeamScore, the header always the match's (`tests/logs/0.28.3.md`).
   - Their text in IDEAS.md when built:

@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.4](#0284-2026-12-01) 2026-12-01: File name copies on click
 - [0.28.3](#0283-2026-11-28) 2026-11-28: Scope, POV gun sounds, scores
 - [0.28.2](#0282-2026-11-28) 2026-11-28: Sharp HUD text, spectator count
 - [0.28.1](#0281-2026-11-28) 2026-11-28: Chat and radio, strip moved
@@ -98,6 +99,21 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.4 (2026-12-01)
+
+Phase 2 of Sujan's feedback batch of 1 Dec 2026, built at once with his go ("can build now, small"; a screenshot before the pull request), on `wip/copy-file-name` from origin/main (0.28.3, #76). Phase 1, the report on his eight items, is `tests/logs/feedback-2026-12-01.md`; nothing in it is built.
+
+### Added
+- A click on the demo's file name in the header copies it, `.dem` included, and the name reads "Copied" in green for a moment, as **Copy list** does (Sujan, 1 Dec 2026). Enter does the same once Tab has reached it. Its hover text gives the name in full, the folder it came from ("In Half-Life/cstrike", with backslashes on Windows) and "Click to copy the file name". For a map joined from several files, the first file's name is the one shown and copied; the line's hover text lists them all, as before.
+
+### How it was tested
+- Chromium at 1440x900 on SK vs Na`Vi, Train, DreamHack Winter 2011: the click put `sk-vs-navi-dhwinter2011-1111261019-de_train.dem` on the clipboard (read back), "Copied" for 1.5 s, then the name again; the header at 1100 and 1200 px the same as 0.28.3's. Screenshots on `screenshots/0.28.4`.
+- The eleven release checks pass on Sujan's go, on the 92 test demos (the four of his feedback batch of 1 Dec 2026 added): `ground_truth_check.py` 0 mismatches, `people_check.py` 98 of 98. Full log: `tests/logs/0.28.4.md`.
+
+### Discussed, not changed
+- A web page can't open Finder or Explorer, so there's no button that shows the file in its folder. The browser doesn't give a page the full path either, only the picked folder's own name and the folders under it, so the hover text starts at "Half-Life". A demo opened with **Open .dem from elsewhere** or dropped on the page comes with no folder, so its hover text names none.
+- The name as a button of its own was tried first: a button is a box, so the line couldn't end in "…" where it's cut (at 1100 px "103:25…s…"). It stays text in the line, cut as before.
 
 ## 0.28.3 (2026-11-28)
 

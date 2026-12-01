@@ -66,6 +66,10 @@ button { cursor: pointer; }
 .brand span { color: var(--sand); }
 .meta { flex: 1 1 0; color: var(--muted); font-family: var(--f-body); font-size: calc(12px * var(--ui)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta .dkind { color: var(--fg); font-weight: 600; } /* the demo type, first in the file line (Sujan, 19 Nov 2026) */
+/* the file name, which copies itself on a click (Sujan, 1 Dec 2026, 0.28.4): inline text in the line, so the line is cut with "…" as before */
+.meta .fname { cursor: pointer; }
+.meta .fname:hover, .meta .fname:focus-visible { color: var(--fg); text-decoration: underline dotted; text-underline-offset: calc(2px * var(--ui)); outline: none; }
+.meta .fname.ok { color: var(--good); text-decoration: none; }
 .score { display: flex; align-items: center; gap: calc(10px * var(--ui)); font-family: var(--f-display); font-weight: 700; }
 .score .tn { font-size: calc(14px * var(--ui)); max-width: calc(160px * var(--ui)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px dashed transparent; }
 .score .tn:hover { border-bottom-color: var(--faint); }
