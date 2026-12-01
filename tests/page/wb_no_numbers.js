@@ -7,7 +7,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const t0 = Date.now();
   while (!(MAP && M && M.bursts && M.wbs && MAP.name === D.mapName.toLowerCase() && R3 && view3.map === MAP.name) && Date.now() - t0 < 200000) await wait(500);
-  const open = () => M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null);
+  const open = () => M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null);
   while (open() && Date.now() - t0 < 400000) await wait(500);
   const nm = (e) => (M.pl[e] ? M.pl[e].name : '?');
   const at = (t, rn) => { const r = M.rounds.find((x) => x.n === rn); return `R${r ? r.ln : '?'} ${clockText(t)}`; };

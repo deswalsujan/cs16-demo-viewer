@@ -6,7 +6,7 @@
   const t0 = Date.now();
   while (!(MAP && M && M.wbs && MAP.name === D.mapName.toLowerCase()) && Date.now() - t0 < 150000) await wait(500);
   await wait(1000);
-  while ((M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null)) && Date.now() - t0 < 600000) await wait(500);
+  while ((M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null)) && Date.now() - t0 < 600000) await wait(500);
   const nm = (p) => (M.pl[p] ? M.pl[p].name : '?');
   const r20 = M.liveR.find((r) => r.ln === 20);
   const same = r20.kills.filter((k) => r20.kills.some((o) => o !== k && o.t === k.t));

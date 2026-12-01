@@ -8,7 +8,10 @@
   const t0 = Date.now();
   // the 3D map built, then the picture check done: every wallbang has its pixel count (seenPx) and none is pending
   while (!(MAP && M && M.bursts && M.wbs && MAP.name === D.mapName.toLowerCase() && R3 && view3.map === MAP.name) && Date.now() - t0 < 200000) await wait(500);
-  const open = () => M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null);
+  // every kill the picture check will draw (a sliver kill, listed only once it's drawn, and the copies judged at a second
+  // moment) has its pixel count: the check starts in a timer after the 3D map is built, and a poll landing between the two
+  // read Tezz on zet (SK vs eSTRO, Dust2, WCG 2008, R1 1:35) as not listed in 7 of 46 runs (tests/logs/verdict-stable-2026-12-01.md)
+  const open = () => M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null);
   while (open() && Date.now() - t0 < 400000) await wait(500);
   const last = M.liveR[M.liveR.length - 1], st = statsFor('all');
   const nm = (e) => (M.pl[e] ? M.pl[e].name : '?');

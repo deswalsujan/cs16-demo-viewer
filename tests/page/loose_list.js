@@ -8,7 +8,7 @@
   const t0 = Date.now();
   while (!(MAP && M && M.bursts && M.wbs && MAP.name === D.mapName.toLowerCase() && R3 && view3.map === MAP.name) && Date.now() - t0 < 200000) await wait(500);
   if (!(MAP && MAP.name === D.mapName.toLowerCase())) return { demo: D.fileName, map: 'not loaded' };
-  const open = () => M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null);
+  const open = () => M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null);
   while (open() && Date.now() - t0 < 400000) await wait(500);
   const nm = (e) => (M.pl[e] ? M.pl[e].name : '?');
   const out = [];

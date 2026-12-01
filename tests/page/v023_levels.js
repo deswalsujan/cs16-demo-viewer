@@ -8,7 +8,7 @@
   const t0 = Date.now();
   while (!(MAP && M && M.wbs && MAP.name === D.mapName.toLowerCase() && view3.map === MAP.name) && Date.now() - t0 < 150000) await wait(500);
   await wait(1000);
-  while ((M.seenPending || D.kills.some((k) => k.wb && k.seenPx == null)) && Date.now() - t0 < 600000) await wait(500);
+  while ((M.seenPending || D.kills.concat(M.twins || []).some((k) => (typeof seenCand === 'function' ? seenCand(k) : k.wb) && k.seenPx == null)) && Date.now() - t0 < 600000) await wait(500);
   const nm = (p) => (M.pl[p] ? M.pl[p].name : '?');
   const list = M.wbs.map((k) => { const r = M.rounds.find((x) => x.n === k.round); return `R${r.ln} ${clockText(k.t)} ${nm(k.kp)} ${k.weapon}${k.hs ? ' HS' : ''} -> ${nm(k.vp)}: ${k.seenPx} px, ${k.wb.loose ? 'loose' : 'strict'}`; });
   const loose = M.wbs.filter((k) => k.wb.loose);
