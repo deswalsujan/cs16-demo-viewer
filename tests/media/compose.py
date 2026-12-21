@@ -4,8 +4,12 @@ Usage:
   python3 compose.py segment DIR            DIR/segment.mp4: DIR's frames with their zooms, captions, key badges and
                                             frozen frames, 1920x1080, 30 fps, nearly lossless (crf 14)
   python3 compose.py stills DIR FRAME...    DIR/still_N.png: those frames of DIR/segment.mp4, for review
-  python3 compose.py final OUT.mp4 SEG...   the segments joined with 0.3 s crossfades, then the end card; H.264 in two
-                                            passes, sized to stay under 20 MB
+  python3 compose.py snaps DIR              DIR/still_NAME.png: each frame render.py --snaps kept (snap_NAME.png) with
+                                            the zoom and captions it has in the video, 1920x1080
+  python3 compose.py final OUT.mp4 SEG...   the segments joined, then the end card; H.264 in two passes, sized to stay
+                                            under 20 MB. Segments of one demo are joined with a 0.3 s crossfade, a
+                                            change of demo is a clean cut (Sujan, 21 Dec 2026), as each segment's
+                                            log.json beside its segment.mp4 says
   python3 compose.py gif OUT.gif DIR FIRST LAST [3d]   frames FIRST to LAST of DIR, no zooms (3d: the 3D view only), as
                                             a GIF under 5 MB: 800 px wide at 15 fps, smaller or slower until it fits
 
@@ -125,6 +129,51 @@ def segment(d):
     return os.path.join(d, 'segment.mp4')
 
 
+def zoom_at(log, first, o):
+    """the zoom (z, x, y in source pixels) at output frame o, as piecewise() gives it to ffmpeg"""
+    out = []
+    for key, start in (('z', 1), ('x', SRC_W / 2), ('y', SRC_H / 2)):
+        cur = start
+        for a, n, val in sorted((first[z['frame']], z['frames'], z[key]) for z in log['zooms']):
+            b = a + max(1, n)
+            if o < a:
+                break
+            if o < b:
+                p = (o - a) / (b - a)
+                cur = cur + (val - cur) * p * p * (3 - 2 * p)
+                break
+            cur = val
+        out.append(cur)
+    return out
+
+
+def snaps(d):
+    """the frames render.py --snaps kept, cropped and scaled as the zoom has them, with the captions on screen then"""
+    log = json.load(open(os.path.join(d, 'log.json')))
+    seq, first = timeline(log)
+    tmp = tempfile.mkdtemp(prefix='snaps_')
+    try:
+        for sn in log['snaps']:
+            o = first[sn['frame']]
+            z, x, y = zoom_at(log, first, o)
+            im = Image.open(os.path.join(d, f"snap_{sn['name']}.png")).convert('RGB')
+            cw, ch = SRC_W / z, SRC_H / z
+            x0, y0 = max(0, min(SRC_W - cw, x - cw / 2)), max(0, min(SRC_H - ch, y - ch / 2))
+            im = im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+            for i, c in enumerate(log['captions']):
+                a = first[c['frame']]
+                if a <= o < a + c['frames']:
+                    path = os.path.join(tmp, f'cap{i}.png')
+                    w, h = pill(c['text'], path)
+                    cap = Image.open(path)
+                    im.paste(cap, (int(c.get('cx', W // 2) - w / 2), int(c.get('bottom', H - 175) - h)), cap)
+            out = os.path.join(d, f"still_{sn['name']}.png")
+            im.save(out)
+            print(f"{out}: frame {o} of the segment, zoom {z:.2f}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def stills(d, frames):
     for n in frames:
         ffmpeg('-i', os.path.join(d, 'segment.mp4'), '-vf', f'select=eq(n\\,{n})', '-frames:v', '1', os.path.join(d, f'still_{n}.png'))
@@ -163,10 +212,16 @@ def final(out, segs):
             inputs += ['-i', p]
         x = 0.3
         t = duration(parts[0])
+        demo = lambda p: json.load(open(os.path.join(os.path.dirname(os.path.abspath(p)), 'log.json'))).get('demo')
+        demos = [demo(p) for p in segs] + [None]
         for i in range(1, len(parts)):
-            chain.append(f'[{last}][{i}:v]xfade=transition=fade:duration={x}:offset={t - x:.3f}[x{i}]')
+            if i < len(segs) and demos[i] != demos[i - 1]:
+                chain.append(f'[{last}][{i}:v]concat=n=2:v=1:a=0[x{i}]')  # another demo: a clean cut
+                t += duration(parts[i])
+            else:
+                chain.append(f'[{last}][{i}:v]xfade=transition=fade:duration={x}:offset={t - x:.3f}[x{i}]')
+                t += duration(parts[i]) - x
             last = f'x{i}'
-            t += duration(parts[i]) - x
         joined = os.path.join(tmp, 'joined.mp4')
         ffmpeg(*inputs, '-filter_complex', ';'.join(chain), '-map', f'[{last}]', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', joined)
         # two passes at the bitrate that lands at about 18.5 MB, under the 20 MB limit
@@ -200,6 +255,8 @@ if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'segment':
         print(segment(sys.argv[2]))
+    elif cmd == 'snaps':
+        snaps(sys.argv[2])
     elif cmd == 'stills':
         stills(sys.argv[2], [int(x) for x in sys.argv[3:]])
     elif cmd == 'final':

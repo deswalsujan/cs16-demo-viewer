@@ -1,15 +1,20 @@
 """Renders the launch video's frames, one segment at a time (docs/launch-video-storyboard.md).
 
-Usage: python3 render.py SEGMENT OUTDIR
+Usage: python3 render.py SEGMENT OUTDIR [--snaps]
   SEGMENT: main (shots 1a to 3), wallbang (shots 4 and 5), end (shots 6a and 6b), or trial: shots 1a to 2 played
            without saving a frame, then the first 3 s of shot 3 (the Eyes click) saved, to check the clock, the
            cursor, the ripple and the zooms before the full render
   OUTDIR:  gets f00000.jpg, f00001.jpg, ... (2880x1620) and log.json, which compose.py reads: each frame's demo time,
-           the zooms, captions, key badges, frozen frames and crossfades, in the segment's frame numbers, and the
-           check of every click
-Settings: HALF_LIFE_DIR, DEMO_DIRS, CHROME as for tests/harness.py (stage.py). KILL=R14 puts shots 4 and 5 on R14 0:36,
-Zeus on KUBEN, in place of R21 1:11, Zeus on 742 (Sujan, 21 Dec 2026: if his game says R21 is wrong); shot 5's
-camera was framed on R21 and would need framing again.
+           the zooms, captions, key badges, frozen frames and crossfades, in the segment's frame numbers, the check of
+           every click, and the demo the segment plays (compose.py cuts where the demo changes)
+  --snaps: the segment played through with no frame saved but the few it marks for review (snap_NAME.png: the cut,
+           shot 4's marker frame, shot 5's frozen frame), which compose.py snaps turns into stills with their zooms
+           and captions; seconds where the full segment takes minutes
+Settings: HALF_LIFE_DIR, DEMO_DIRS, CHROME as for tests/harness.py (stage.py).
+
+Demos (Sujan, 21 Dec 2026): shots 1 to 3 and 6 play Na`Vi vs FX, Dust2, SEC 2011 final (stage.DEMO); shots 4 and 5
+are a clean cut to SK vs eSTRO, Nuke, WCG 2008 (stage.WB_DEMO), RobbaN on ari, R7 1:26. KILL=bail puts them on the
+fallback, allen on bail, R23 1:10 of the same match; its shot 5 angle is the ranking's still, not yet framed by Sujan.
 
 Nothing is recorded live: the page's clock moves 1/30 s per frame (overlay.js), so the frames don't depend on how
 fast the software 3D draws. The cursor and its click ripple are drawn by overlay.js in the test copy only; each click
@@ -24,13 +29,38 @@ from playwright.sync_api import sync_playwright
 FPS = 30
 v = stage.v
 ZEUS = "(() => { for (const e in D.slots) if (/Zeus/.test(nameAt(+e, T))) return +e; })()"
-KILLS = {'R21': '742', 'R14': 'KUBEN'}
-KILL = os.environ.get('KILL', 'R21')
-K = f"D.kills.find((k) => k.wb && !k.wb.loose && /Zeus/.test(nameAt(k.killer, k.t)) && /^{KILLS[KILL]}/.test(nameAt(k.victim, k.t)))"
+# shots 4 and 5: the live round, the killer, the victim, and shot 5's camera as the stills of the ranking placed it:
+# (anchor, back along the line, to the side, up, the point it looks at), from the killer's eye E, the victim V or the
+# middle of the line M, a value of 1 or less a part of the line's length (Sujan picked ari from its still, 21 Dec 2026)
+KILLS = {'ari': (7, 'RobbaN', ': ari$', ('M', 0, -0.55, 160, 'M')),
+         'bail': (23, 'allen', ': bail$', ('E', 350, -220, 220, 'M'))}
+KILL = os.environ.get('KILL', 'ari')
+RN, KILLER, VICTIM, SHOT5_CAM = KILLS[KILL]
+K = (f"D.kills.find((k) => {{ const r = M.rounds.find((x) => x.n === k.round); return r && r.live && r.ln === {RN} && k.wb"
+     f" && !k.wb.loose && /{KILLER}/.test(nameAt(k.killer, k.t)) && /{VICTIM}/.test(nameAt(k.victim, k.t)); }})")
 EYES, FREE, BEHIND = '#cam3 [data-c="eyes"]', '#cam3 [data-c="free"]', '#cam3 [data-c="chase"]'
-# shot 5's camera, from the shooter's eye: behind him, to his left, up, and the point it looks at as a part of the way
-# to the victim (Sujan chose it from stills, 21 Dec 2026); where that frame puts the middle of the line, in page pixels
-SHOT5_CAM, SHOT5_LINE = (250, 150, 160, 0.28), (562, 397)
+
+
+def shot5_cam_js():
+    """JS for shot 5's camera, [x, y, z, yaw, pitch]"""
+    anc, back, side, up, look = SHOT5_CAM
+    return f"""(() => {{ const k = {K}, E = k.wb.eye, V = [k.vpos[0], k.vpos[1], k.vpos[2] + 10];
+      const d = [V[0] - E[0], V[1] - E[1], V[2] - E[2]], L3 = Math.hypot(...d), L = Math.hypot(d[0], d[1]);
+      const P = {{ E, V, M: [E[0] + d[0] / 2, E[1] + d[1] / 2, E[2] + d[2] / 2] }}, u = [d[0] / L, d[1] / L], n = [-u[1], u[0]];
+      const sc = (x) => Math.abs(x) <= 1 ? x * L3 : x, A = P['{anc}'], b = sc({back}), s = sc({side}), h = sc({up});
+      const p = [A[0] - u[0] * b + n[0] * s, A[1] - u[1] * b + n[1] * s, A[2] + h], T0 = P['{look}'];
+      const q = [T0[0] - p[0], T0[1] - p[1], T0[2] - p[2]];
+      return [...p, Math.atan2(q[1], q[0]) * 180 / Math.PI, -Math.atan2(q[2], Math.hypot(q[0], q[1])) * 180 / Math.PI]; }})()"""
+
+
+# where the middle of the kill's line is on the page, from the 3D camera as it is now
+LINE_MID = f"""(() => {{ const k = {K}, E = k.wb.eye, r = $('gl').getBoundingClientRect();
+  const m = g3((E[0] + k.vpos[0]) / 2, (E[1] + k.vpos[1]) / 2, (E[2] + k.vpos[2] + 10) / 2).project(R3.camera);
+  return [r.left + (m.x + 1) / 2 * r.width, r.top + (1 - m.y) / 2 * r.height]; }})()"""
+# the victim drawn through the wall (See through walls) and the kill's line, both in the 3D view's frame
+BOTH_DRAWN = f"""(() => {{ const k = {K}, rig = R3.rigs['p' + k.victim], ki = roundAt(k.t).kills.indexOf(k);
+  const line = R3.ov.m.get('kl:' + ki + 's');
+  return [!!(rig && rig.ghost && rig.ghost.visible && rig.g.visible), !!(line && line.visible)]; }})()"""
 
 
 class Done(Exception):
@@ -44,7 +74,9 @@ class Rec:
         self.pg, self.out, self.n, self.keep, self.limit, self.trial = pg, out, 0, keep, None, False
         self.cx, self.cy = 1100.0, 700.0
         self.follows, self.checks = [], []
-        self.log = {'fps': FPS, 'scale': 2, 'frames': [], 'keys': [], 'zooms': [], 'captions': [], 'freezes': [], 'fades': []}
+        self.log = {'fps': FPS, 'scale': 2, 'frames': [], 'keys': [], 'zooms': [], 'captions': [], 'freezes': [], 'fades': [],
+                    'snaps': [], 'demo': stage.DEMO}
+        self.snaps_only = False
         os.makedirs(out, exist_ok=True)
 
     # frames
@@ -56,7 +88,8 @@ class Rec:
         self._follow()
         if not self.keep:
             return
-        self.pg.screenshot(path=os.path.join(self.out, f'f{self.n:05d}.jpg'), type='jpeg', quality=92)
+        if not self.snaps_only:
+            self.pg.screenshot(path=os.path.join(self.out, f'f{self.n:05d}.jpg'), type='jpeg', quality=92)
         self.log['frames'].append(round(v(self.pg, 'D ? T : -1'), 4))
         if self.n % FPS == 0 and not stage.no_private_paths(self.pg):
             raise SystemExit(f'render: a path with the user name is on screen at frame {self.n}')
@@ -250,6 +283,13 @@ class Rec:
             x, bottom = b['x'] + b['width'] / 2, b['y'] + b['height'] - 98
         self.log['captions'].append({'frame': self.n, 'text': text, 'frames': round(sec * FPS), 'cx': round(x * 4 / 3), 'bottom': round(bottom * 4 / 3)})
 
+    def snap(self, name):
+        """the last frame, kept for review as snap_NAME.png (all a --snaps run saves); compose.py snaps adds its zoom
+        and captions"""
+        if self.keep:
+            self.pg.screenshot(path=os.path.join(self.out, f'snap_{name}.png'), type='png')
+            self.log['snaps'].append({'name': name, 'frame': self.n - 1})
+
     def freeze(self, sec):
         """the last frame is shown for sec more (compose.py repeats it)"""
         if self.keep:
@@ -273,11 +313,11 @@ def setup_3d(pg, kill_lines=None):
         v(pg, f'if (!!opts.lines !== {str(kill_lines).lower()}) $("tgLines").click(); 0')
 
 
-def open_demo(pg, HL):
+def open_demo(pg, HL, demo):
     """the folder picked and the demo open in 3D, as a segment that starts mid-video needs it, nothing recorded"""
     pg.set_input_files('#fFolder', HL)
     pg.wait_for_function('__v("files.demos.length > 0")', timeout=30000)
-    v(pg, f'loadDemoFile(files.demos.find((f) => f.name === {json.dumps(stage.DEMO)}))')
+    v(pg, f'loadDemoFile(files.demos.find((f) => f.name === {json.dumps(demo)}))')
     pg.wait_for_function('__v("!!(D && M)")', timeout=240000)
     v(pg, '__vclock.start(); closeSummary(); setView("3d"); 0')
     for _ in range(300):
@@ -288,9 +328,13 @@ def open_demo(pg, HL):
     setup_3d(pg, kill_lines=False)
 
 
+def freeze_end_js(n):
+    """JS: the demo time round n (live numbering) leaves freeze time"""
+    return f"(() => {{ const r = M.rounds.find((r) => r.live && r.ln === {n}); let t = r.start; while (t < r.end && /freeze/.test(clockText(t))) t += 0.1; return t; }})()"
+
+
 def freeze_end(pg, n):
-    """the demo time round n (live numbering) leaves freeze time"""
-    return v(pg, f"(() => {{ const r = M.rounds.find((r) => r.live && r.ln === {n}); let t = r.start; while (t < r.end && /freeze/.test(clockText(t))) t += 0.1; return t; }})()")
+    return v(pg, freeze_end_js(n))
 
 
 # Main: shots 1a to 3 (0:00 to 0:37)
@@ -411,6 +455,7 @@ def shot3(rec, pg):
 
 
 def seg_main(rec, pg, HL):
+    rec.log['demo'] = stage.DEMO
     v(pg, '__vclock.start(); 0')
     rec.hold(0.2)
     shot1a(rec, pg, HL)
@@ -427,19 +472,20 @@ def seg_trial(rec, pg, HL):
         pass
 
 
-# Wallbang: shots 4 and 5 (0:37 to 1:07), on their own so they can be redone on R14
+# Wallbang: shots 4 and 5 (0:37 to 1:10), a cut to SK vs eSTRO, on their own so they can be redone on the fallback
 
-def start_at(rec, pg, HL, t_js, cam):
-    """a segment that starts mid-video: the demo open in 3D, the Wallbangs check finished, Zeus followed at demo time
-    t_js (JS, since the kill's time is known only once the demo is open)"""
-    open_demo(pg, HL)
+def start_at(rec, pg, HL, t_js, cam, demo, who):
+    """a segment that starts mid-video: the demo open in 3D, the Wallbangs check finished, the player `who` (JS)
+    followed at demo time t_js (JS, since a kill's time is known only once the demo is open)"""
+    rec.log['demo'] = demo
+    open_demo(pg, HL, demo)
     for _ in range(20000):
         if v(pg, 'M.seenPending === 0'):  # undefined until the check starts
             break
         v(pg, '__vclock.step(33.3)')
     else:
         raise SystemExit('render: the Wallbangs check did not finish')
-    v(pg, f'selected = {ZEUS}; seek({t_js}); playing = true; setPlayIcon(); setCam("{cam}", true); renderPane(); 0')
+    v(pg, f'selected = {who}; seek({t_js}); playing = true; setPlayIcon(); setCam("{cam}", true); renderPane(); 0')
     for _ in range(3):
         v(pg, '__vclock.step(33.3)')
     rec.cx, rec.cy = 560.0, 470.0
@@ -489,13 +535,16 @@ def shot4(rec, pg, kt, row):
             rec.hold(0.2)
     rec.to(row, 0.7)
     rec.hold(0.15)
-    rec.click(row)  # three seconds before the kill in Zeus's eyes
+    rec.click(row)  # three seconds before the kill in the killer's eyes
     rec.hold(0.4)
     gx, gy = rec.box('#gl')
     rec.zoom(1.8, gx, gy, 0.8)
     rec.hold_until(f'T >= {kt} - 1.5')
     # half speed into the kill, drawn at 60 frames a second, then the frame with the WALLBANG · HS marker held 1.5 s
     rec.hold_until(f'T >= {kt} + 0.15', ms=1000 / 60)
+    if not v(pg, f"selected === ({K}).killer && cam3.mode === 'eyes'"):
+        raise SystemExit("render: shot 4's marker frame is not in the killer's eyes")
+    rec.snap('marker')
     rec.freeze(1.5)
     rec.hold_until(f'T >= {kt} + 0.6', ms=1000 / 60)
     rec.hold(1.2)
@@ -504,7 +553,8 @@ def shot4(rec, pg, kt, row):
 
 
 def shot5(rec, pg, kt, row):
-    """the kill again from the side: only its own kill line (Sujan, 21 Dec 2026, the test copy only), Names off"""
+    """the kill again from the side: only its own kill line (Sujan, 21 Dec 2026, the test copy only), Names off, frozen
+    on the one frame where the victim's outline and the kill's line are both drawn"""
     v(pg, f'window.__klOnly = (k) => k === {K}; 0')
     nx, ny = rec.box('#tgNames')
     xx, _ = rec.box('#tgXray')
@@ -519,19 +569,14 @@ def shot5(rec, pg, kt, row):
     rec.hold(0.3)
     rec.zoom(1.5, 1440, 330, 0.6)
     rec.to(row, 0.8)
-    rec.click(row)  # back to three seconds before the kill, in Zeus's eyes
+    rec.click(row)  # back to three seconds before the kill, in the killer's eyes
     rec.hold(0.2)
     rec.zoom(1.0, 720, 405, 0.6)
     rec.caption('Replay it from any angle', 8.0)
-    rec.to(FREE, 0.5)
+    rec.to(FREE, 0.45)
     rec.click(FREE)
     rec.hold(0.1)
-    back, side, up, f = SHOT5_CAM
-    target = f"""(() => {{ const k = {K}, e = k.wb.eye, d = [k.vpos[0] - e[0], k.vpos[1] - e[1]], L = Math.hypot(d[0], d[1]);
-      const u = [d[0] / L, d[1] / L], n = [-u[1], u[0]];
-      const p = [e[0] - u[0] * {back} + n[0] * {side}, e[1] - u[1] * {back} + n[1] * {side}, e[2] + {up}];
-      const g = [e[0] + d[0] * {f}, e[1] + d[1] * {f}, e[2] + 4], q = [g[0] - p[0], g[1] - p[1], g[2] - p[2]];
-      return [...p, Math.atan2(q[1], q[0]) * 180 / Math.PI, -Math.atan2(q[2], Math.hypot(q[0], q[1])) * 180 / Math.PI]; }})()"""
+    target = shot5_cam_js()
     x0, y0 = rec.cx, rec.cy
     def off(a):  # the cursor leaves the view while the camera moves
         e = a * a * (3 - 2 * a)
@@ -539,19 +584,33 @@ def shot5(rec, pg, kt, row):
         rec.pg.mouse.move(rec.cx, rec.cy)
         v(pg, f'__cursor.move({rec.cx:.2f}, {rec.cy:.2f}); 0')
     rec.settle_all()
-    rec.glide(target, 1.2, during=off)
-    if v(pg, f'T >= {kt} - 0.5'):
+    rec.glide(target, 1.1, during=off)
+    # the zoom on the line, done before the kill (the 3D view draws 0.1 s behind the clock, LAG3)
+    lag = v(pg, 'LAG3')
+    if v(pg, f'T >= {kt} + {lag} - 0.75'):
         raise SystemExit('render: the camera reached the angle too late for the kill')
-    rec.hold_until(f'T >= {kt} - 0.4')
-    rec.zoom(1.3, *SHOT5_LINE, 0.8)
+    rec.zoom(1.3, *v(pg, LINE_MID), 0.6)
+    rec.hold_until(f'T >= {kt} + {lag} - {1 / FPS}')
+    # the frame on the kill itself: the victim's outline goes when he dies and the line comes at the kill, so only
+    # this moment draws both (Sujan, 21 Dec 2026: freeze on the first frame with both); then 1.5 s held
+    rec.frame(ms=v(pg, f'({kt} + {lag} - T) * 1000') + 0.0005)
+    if v(pg, BOTH_DRAWN) != [True, True]:
+        raise SystemExit(f"render: shot 5's frozen frame lacks the victim's outline or the line: {v(pg, BOTH_DRAWN)}")
+    rec.snap('side')
+    rec.freeze(1.5)
     rec.hold_until(f'T >= {kt} + 1.6')
     rec.zoom(1.0, 720, 405, 0.6)
     rec.hold(1.5)
 
 
 def seg_wallbang(rec, pg, HL):
-    t = prev_end(rec.out, 'main', None)
-    start_at(rec, pg, HL, t if t else f'({K}).t - 5.5', 'chase')
+    """a clean cut to SK vs eSTRO with a caption naming it (Sujan, 21 Dec 2026, not the Open another demo flow), the
+    killer followed in Behind player as shot 3 ended on Zeus"""
+    start_at(rec, pg, HL, f'({K}).t - 13', 'chase', stage.WB_DEMO, f'({K}).killer')
+    rec.caption('Another match: SK vs eSTRO, WCG 2008', 2.6)
+    rec.hold(0.3)
+    rec.snap('cut')
+    rec.hold(2.3)
     kt = v(pg, f'({K}).t')
     ki = v(pg, f'D.kills.indexOf({K})')
     row = f'[data-wb][data-ki="{ki}"]'
@@ -562,17 +621,9 @@ def seg_wallbang(rec, pg, HL):
 # End: shots 6a and 6b (1:07 to 1:22)
 
 def seg_end(rec, pg, HL):
-    t = prev_end(rec.out, 'wallbang', None)
-    start_at(rec, pg, HL, t if t else f'({K}).t + 3.4', 'free')
-    back, side, up, f = SHOT5_CAM
-    v(pg, f"""(() => {{ if (opts.names) $('tgNames').click(); if (!opts.lines) $('tgLines').click(); if (!opts.xray) $('tgXray').click();
-      const k = {K}, e = k.wb.eye, d = [k.vpos[0] - e[0], k.vpos[1] - e[1]], L = Math.hypot(d[0], d[1]);
-      const u = [d[0] / L, d[1] / L], n = [-u[1], u[0]];
-      const p = [e[0] - u[0] * {back} + n[0] * {side}, e[1] - u[1] * {back} + n[1] * {side}, e[2] + {up}];
-      const g = [e[0] + d[0] * {f}, e[1] + d[1] * {f}, e[2] + 4], q = [g[0] - p[0], g[1] - p[1], g[2] - p[2]];
-      cam3.pos = p; cam3.yaw = Math.atan2(q[1], q[0]) * 180 / Math.PI; cam3.pitch = -Math.atan2(q[2], Math.hypot(q[0], q[1])) * 180 / Math.PI; }})()""")
-    for _ in range(2):
-        v(pg, '__vclock.step(33.3)')
+    """a cut back to Na`Vi vs FX where shot 3 left it: Zeus in Behind player, Kill lines off"""
+    t = prev_end(rec.out, 'main', None)
+    start_at(rec, pg, HL, t if t else f'{freeze_end_js(21)} + 25', 'chase', stage.DEMO, ZEUS)
     # 6a: the scoreboard, Tab held
     rec.caption('Hold Tab for the scoreboard', 5.0)
     rec.hold(0.5)
@@ -614,12 +665,14 @@ SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial':
 
 def main():
     seg, out = sys.argv[1], sys.argv[2]
+    snaps = '--snaps' in sys.argv[3:]
     HL = stage.tidy_folder()
     url, _ = stage.page_copy()
     t0 = time.time()
     with sync_playwright() as p:
         b, pg, errs = stage.open_page(p, url, scale=2)
         rec = Rec(pg, out)
+        rec.snaps_only = snaps
         SEGMENTS[seg](rec, pg, HL)
         rec.settle_all()
         if not stage.no_private_paths(pg):

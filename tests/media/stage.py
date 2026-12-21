@@ -17,12 +17,14 @@ import demo_dirs  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(here, '..', '..'))
 DEMO = 'navi-vs-fx-sec2011-final-1110091531-de_dust2.dem'  # Na`Vi vs FX, Dust2, SEC 2011 final
+# shots 4 and 5: RobbaN on ari, R7 1:26 (Sujan's pick, 21 Dec 2026), a cut from DEMO
+WB_DEMO = 'SK_vs_e-STRO_WCG2008-0811082043-de_nuke.dem'  # SK vs eSTRO, Nuke, WCG 2008 semi-final
 PRO = [  # the demo list in the video (Sujan, 21 Dec 2026), each with its event (tests/DEMOS.md)
     DEMO,
     'navi-vs-fx-sec2011-final-1110091449-de_train.dem',      # Na`Vi vs FX, Train, SEC 2011 final
     'sk-vs-navi-dhwinter2011-1111261019-de_train.dem',       # SK vs Na`Vi, Train, DreamHack Winter 2011
     'navi-vs-m5-dhwinter2011-1111250937-de_inferno.dem',     # Na`Vi vs Moscow 5, Inferno, DreamHack Winter 2011
-    'fnatic-vs-navi-gamegune2012-1207282133-de_dust2.dem',   # fnatic vs Na`Vi, Dust2, GameGune 2012
+    WB_DEMO,                                                 # SK vs eSTRO, Nuke, WCG 2008 (in fnatic vs Na`Vi's place)
     'FX-vs-sk-iem5-inf.dem',                                 # FX vs SK, Inferno, IEM5
     'mtw-vs-navi-eswc2010semi-real-1007031710-de_train.dem', # mTw vs Na`Vi, Train, ESWC 2010 semi-final
     'fx-vs-lions-dhw2010-bronze-1011272059-de_nuke.dem',     # FX vs Lions, Nuke, DreamHack Winter 2010
