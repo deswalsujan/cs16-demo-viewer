@@ -1,15 +1,17 @@
 """Renders the launch video's frames, one segment at a time (docs/launch-video-storyboard.md).
 
 Usage: python3 render.py SEGMENT OUTDIR [--snaps]
-  SEGMENT: main (shots 1a to 3), wallbang (shots 4 and 5), end (shots 6a and 6b), or trial: shots 1a to 2 played
-           without saving a frame, then the first 3 s of shot 3 (the Eyes click) saved, to check the clock, the
-           cursor, the ripple and the zooms before the full render
+  SEGMENT: main (shots 1a to 3), wallbang (shots 4 and 5), end (shots 6a and 6b), top (the README's first GIF, not
+           in the video: round 21 from above, the camera still), or trial: shots 1a to 2 played without saving a
+           frame, then the first 3 s of shot 3 (the Eyes click) saved, to check the clock, the cursor, the ripple
+           and the zooms before the full render
   OUTDIR:  gets f00000.jpg, f00001.jpg, ... (2880x1620) and log.json, which compose.py reads: each frame's demo time,
            the zooms, captions, key badges, frozen frames and crossfades, in the segment's frame numbers, the check of
            every click, and the demo the segment plays (compose.py cuts where the demo changes)
-  --snaps: the segment played through with no frame saved but the few it marks for review (snap_NAME.png: the cut,
-           shot 4's marker frame, shot 5's frozen frame), which compose.py snaps turns into stills with their zooms
-           and captions; seconds where the full segment takes minutes
+  --snaps: the segment played through with no frame saved but the few it marks for review (snap_NAME.png: the
+           start screen's path, the cut, shot 4's marker, shot 5's kill and the middle of its push-in, the top GIF's
+           view), which compose.py snaps turns into stills with their zooms and captions; seconds where the full
+           segment takes minutes
   --redo-from=MARK: OUTDIR's frames before the mark (shot3, shot5, shot6b) kept from the last render, only the
            frames from there saved again, with a new log.json; the render stops if the frames before the mark don't
            come out at the same demo times as the last render's, since its frames would then not fit
@@ -20,6 +22,10 @@ stays near its size (log.json marks those frames, `eyes`, and compose.py stops i
 on a camera button goes back to the whole frame at the click. After a click in the 3D view the cursor fades out
 within about 0.5 s, and fades back in when it moves again; a click followed at once by the next one in a row
 (the toggles at the bottom of the view) leaves it.
+
+No frozen frames (Sujan, 22 Dec 2026): shot 4 plays the kill at the viewer's own Speed 0.25x, the speed button in the
+picture; shot 5 slows into the kill by the clock, holds its one moment 1.5 s while the camera pushes in (1.0x to
+1.15x, eased), and eases out again. The browser says it runs on Windows (overlay.js), for the start screen's path.
 
 Demos (Sujan, 21 Dec 2026): shots 1 to 3 and 6 play Na`Vi vs FX, Dust2, SEC 2011 final (stage.DEMO); shots 4 and 5
 are a clean cut to SK vs eSTRO, Nuke, WCG 2008 (stage.WB_DEMO), RobbaN on ari, R7 1:26. KILL=bail puts them on the
@@ -49,6 +55,9 @@ K = (f"D.kills.find((k) => {{ const r = M.rounds.find((x) => x.n === k.round); r
      f" && !k.wb.loose && /{KILLER}/.test(nameAt(k.killer, k.t)) && /{VICTIM}/.test(nameAt(k.victim, k.t)); }})")
 EYES, FREE, BEHIND = '#cam3 [data-c="eyes"]', '#cam3 [data-c="free"]', '#cam3 [data-c="chase"]'
 EYES_ZOOM = 1.3  # the most zoom while the view is in Player's eyes (Sujan, 21 Dec 2026)
+SLOW_ZOOM = 1.2  # shot 4 at 0.25x: the speed button and the middle of the view in one picture
+SLOW_IN, PUSH_SEC, PUSH, SLOW_OUT = 27, 1.5, 1.15, 24  # shot 5: frames easing into the kill, the hold and its push-in, frames easing out
+smooth = lambda a: a * a * (3 - 2 * a)
 
 
 def crosshair_medium(pg):
@@ -397,6 +406,9 @@ def freeze_end(pg, n):
 def shot1a(rec, pg, HL):
     rec.cx, rec.cy = 1480.0, 880.0  # off the page, bottom right
     v(pg, f'__cursor.move({rec.cx}, {rec.cy}); 0')
+    # the Windows path only, as on most players' computers (Sujan, 22 Dec 2026; overlay.js, item 4)
+    if v(pg, "[hlOS(), $('hlWin').hidden, $('hlMac').hidden]") != ['win', False, True]:
+        raise SystemExit('render: the start screen does not show the Windows path alone')
     rec.caption('Pick your Half-Life folder. Nothing is uploaded.', 4.0, over=None)
     rec.hold(1.0)
     sx, sy = rec.box('#stepFolder')
@@ -404,6 +416,7 @@ def shot1a(rec, pg, HL):
     rec.hold(0.3)
     rec.to('#btnFolder', 1.4)
     rec.hold(0.25)
+    rec.snap('path')
     rec.click('#btnFolder', chooser=HL)
     rec.hold_until('files.demos.length > 0', 20)
     rec.fade(0.3)  # the browser's own folder dialog isn't in a headless browser
@@ -556,7 +569,7 @@ def prev_end(out, seg, default):
 
 
 def shot4(rec, pg, kt, row):
-    rec.caption('Wallbangs: kills through walls, found automatically', 13.0)
+    rec.caption('Wallbangs: kills through walls, found automatically', 14.0)
     rec.zoom(1.5, 1440, 330, 0.6)
     rec.to('[data-tab="wb"]', 0.9)
     rec.click('[data-tab="wb"]')
@@ -593,24 +606,47 @@ def shot4(rec, pg, kt, row):
     rec.hold(0.15)
     rec.click(row)  # three seconds before the kill in the killer's eyes
     rec.hold(0.4)
-    gx, gy = rec.box('#gl')
-    rec.zoom(EYES_ZOOM, gx, gy, 0.8)  # was 1.8x, which grew the crosshair (Sujan, 21 Dec 2026)
-    rec.hold_until(f'T >= {kt} - 1.5')
-    # half speed into the kill, drawn at 60 frames a second, then the frame with the WALLBANG · HS marker held 1.5 s
-    rec.hold_until(f'T >= {kt} + 0.15', ms=1000 / 60)
+    # the kill at the viewer's own Speed 0.25x, no frozen frame (Sujan, 22 Dec 2026): the zoom sits on the page's
+    # bottom edge, so the speed button is in the picture with the middle of the view
+    g, sb = rec.bbox('#gl'), rec.bbox('#bSpeed')
+    ww, wh = 1440 / SLOW_ZOOM, 810 / SLOW_ZOOM
+    gx = g['x'] + g['width'] / 2
+    x0 = min(1440 - ww, max(0.0, gx - ww / 2, sb['x'] + sb['width'] + 12 - ww))
+    if not (x0 + 0.25 * ww < gx < x0 + 0.75 * ww and 810 - wh < g['y'] + g['height'] * 0.35):
+        raise SystemExit("render: shot 4's zoom can't hold the speed button and the middle of the view")
+    rec.zoom(SLOW_ZOOM, x0 + ww / 2, 810 - wh / 2, 0.8)
+    lag = v(pg, 'LAG3')
+    rec.hold_until(f'T >= {kt} - 0.5')  # the last two hits before the kill, and the kill, at 0.25x
+    v(pg, 'setSpeed(0.25); 0')  # as the speed menu's 0.25x does, the click not shown (Sujan, 22 Dec 2026)
+    if v(pg, "[speed, $('bSpeed').textContent, $('speeds').hidden]") != [0.25, 'Speed 0.25×', True]:
+        raise SystemExit('render: the speed is not 0.25x, or its menu is open')
+    # the marker starts when the clock passes the kill, the 3D view drawing the kill LAG3 later
+    rec.hold_until(f'T >= {kt} + 0.03')
+    rec.snap('marker_start')
+    rec.hold_until(f'T >= {kt} + {lag} + 0.01')
     if not v(pg, f"selected === ({K}).killer && cam3.mode === 'eyes'"):
-        raise SystemExit("render: shot 4's marker frame is not in the killer's eyes")
+        raise SystemExit("render: shot 4's kill is not in the killer's eyes")
     rec.snap('marker')
-    rec.freeze(1.5)
-    rec.hold_until(f'T >= {kt} + 0.6', ms=1000 / 60)
-    rec.hold(1.2)
+    rec.hold_until(f'T >= {kt} + {lag} + 0.4')
+    v(pg, 'setSpeed(1); 0')
+    if v(pg, 'speed') != 1:
+        raise SystemExit('render: the speed is not back to 1x')
+    rec.hold(0.5)
+    # paused for shot 5's three clicks, which take longer than the 4.4 s until he takes out his HE grenade; its ball in
+    # flight fills Player's eyes (Sujan, 22 Dec 2026; IDEAS.md, A thrown grenade's ball fills the view)
+    if v(pg, f'playerState(({K}).killer, T - LAG3).weapon') != 'models/p_m4a1.mdl':
+        raise SystemExit("render: the killer isn't holding his M4A1 at the pause")
+    v(pg, "$('bPlay').click(); 0")  # the viewer's own pause, the click not shown
+    if v(pg, 'playing'):
+        raise SystemExit('render: the demo did not pause')
     rec.zoom(1.0, 720, 405, 0.6)
-    rec.hold(1.0)
+    rec.hold(0.8)
 
 
 def shot5(rec, pg, kt, row):
-    """the kill again from the side: only its own kill line (Sujan, 21 Dec 2026, the test copy only), Names off, frozen
-    on the one frame where the victim's outline and the kill's line are both drawn"""
+    """the kill again from the side: only its own kill line (Sujan, 21 Dec 2026, the test copy only), Names off; slowed
+    to the one moment where the victim's outline and the kill's line are both drawn, held there 1.5 s while the camera
+    pushes in, then on again (Sujan, 22 Dec 2026: no frozen frames)"""
     rec.mark('shot5')
     v(pg, f'window.__klOnly = (k) => k === {K}; 0')
     nx, ny = rec.box('#tgNames')
@@ -621,12 +657,14 @@ def shot5(rec, pg, kt, row):
         rec.to(sel, 0.6 if sel == '#tgNames' else 0.35)
         rec.click(sel, out=sel == '#tgXray')  # the cursor fades after the last of the three
         rec.hold(0.3)
-    if v(pg, '[!!opts.names, !!opts.lines, !!opts.xray]') != [False, True, True]:
-        raise SystemExit('render: Names, Kill lines and See through walls are not off, on, on')
+    if v(pg, '[!!opts.names, !!opts.lines, !!opts.xray, playing]') != [False, True, True, False]:
+        raise SystemExit('render: Names, Kill lines and See through walls are not off, on, on, with the demo paused')
     rec.hold(0.3)
     rec.zoom(EYES_ZOOM, 1440, 330, 0.6)
     rec.to(row, 0.8)
-    rec.click(row)  # back to three seconds before the kill, in the killer's eyes
+    rec.click(row)  # back to three seconds before the kill, in the killer's eyes, playing again (watchKill)
+    if not v(pg, 'playing'):
+        raise SystemExit("render: the kill's row did not start the demo again")
     rec.zoom(1.0, 720, 405, 0.6)
     rec.hold(0.2)
     rec.caption('Replay it from any angle', 8.0)
@@ -644,14 +682,33 @@ def shot5(rec, pg, kt, row):
     if v(pg, f'T >= {kt} + {lag} - 0.75'):
         raise SystemExit('render: the camera reached the angle too late for the kill')
     rec.zoom(1.3, *v(pg, LINE_MID), 0.6)
-    rec.hold_until(f'T >= {kt} + {lag} - {1 / FPS}')
-    # the frame on the kill itself: the victim's outline goes when he dies and the line comes at the kill, so only
-    # this moment draws both (Sujan, 21 Dec 2026: freeze on the first frame with both); then 1.5 s held
-    rec.frame(ms=v(pg, f'({kt} + {lag} - T) * 1000') + 0.0005)
+    # slow motion into the kill: the clock's step eases from a whole frame to nothing, landing on the kill as the 3D
+    # view draws it (LAG3 after the clock), the one moment with both the victim's outline and the line
+    land = kt + lag
+    ease_in = [1 - smooth(i / SLOW_IN) for i in range(1, SLOW_IN + 1)]
+    rec.hold_until(f'T >= {land} - {sum(ease_in) / FPS} - {1 / FPS}')
+    left = v(pg, f'({land} - T) * 1000') + 0.0005
+    for e in ease_in:
+        rec.frame(ms=left * e / sum(ease_in))
     if v(pg, 'selected') is not None or v(pg, BOTH_DRAWN) != [True, True]:
-        raise SystemExit(f"render: shot 5's frozen frame lacks the victim's outline or the line: {v(pg, BOTH_DRAWN)}")
+        raise SystemExit(f"render: shot 5's kill lacks the victim's outline or the line: {v(pg, BOTH_DRAWN)}")
     rec.snap('side')
-    rec.freeze(1.5)
+    # held there while the camera moves in toward the middle of the line, 1.0x to 1.15x as seen there, eased, so the
+    # picture never stands still
+    p0 = v(pg, 'cam3.pos')
+    q = v(pg, f'(() => {{ const k = {K}, E = k.wb.eye; return [(E[0] + k.vpos[0]) / 2, (E[1] + k.vpos[1]) / 2, (E[2] + k.vpos[2] + 10) / 2]; }})()')
+    n = round(PUSH_SEC * FPS)
+    for i in range(1, n + 1):
+        z = 1 + (PUSH - 1) * smooth(i / n)
+        v(pg, f'cam3.pos = {json.dumps([q[j] + (p0[j] - q[j]) / z for j in range(3)])}; 0')
+        rec.frame(ms=0)
+        if v(pg, BOTH_DRAWN) != [True, True]:
+            raise SystemExit(f"render: shot 5 lost the victim's outline or the line in the push-in, frame {i}")
+        if i == n // 2:
+            rec.snap('push')
+    # and out of it, the step easing back to a whole frame
+    for i in range(1, SLOW_OUT + 1):
+        rec.frame(ms=1000 / FPS * smooth(i / SLOW_OUT))
     rec.hold_until(f'T >= {kt} + 1.6')
     rec.zoom(1.0, 720, 405, 0.6)
     rec.hold(1.5)
@@ -720,7 +777,31 @@ def seg_end(rec, pg, HL):
     rec.hold(4.0)
 
 
-SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial': seg_trial}
+# Top: the README's first GIF, not in the video: round 21 of Na`Vi vs FX from above, the free camera standing still,
+# so only the players move and the GIF can be 800 px wide (Sujan, 22 Dec 2026)
+
+TOP_FROM, TOP_TO = 31.0, 40.0  # seconds after round 21's freeze time: its five kills, 32.9 to 38.4 s
+TOP_IN = 2.2  # the overview camera moved this many times closer to the middle of the kills, so the players read
+
+
+def seg_top(rec, pg, HL):
+    rec.log['demo'] = stage.DEMO
+    start_at(rec, pg, HL, f'{freeze_end_js(21)} + {TOP_FROM}', 'free', stage.DEMO, 'null')
+    t0 = freeze_end(pg, 21)
+    v(pg, 'if (!opts.names) $("tgNames").click(); resetCam3(); 0')
+    # toward where the round's victims die, along the line from the camera, so that spot stays where it was in the view
+    v(pg, f"""(() => {{ const ks = roundAt({t0} + 1).kills, c = [0, 0, 0];
+      for (const k of ks) {{ const s = playerState(k.victim, k.t - 0.05); c[0] += s.x / ks.length; c[1] += s.y / ks.length; c[2] += s.z / ks.length; }}
+      cam3.pos = cam3.pos.map((p, i) => c[i] + (p - c[i]) / {TOP_IN}); }})()""")
+    if v(pg, "[cam3.mode, selected, !!opts.names, !!opts.lines]") != ['free', None, True, False]:
+        raise SystemExit('render: the top GIF is not on the free camera with Names on and Kill lines off')
+    rec.hold(0.2)
+    rec.snap('top')
+    rec.hold_until(f'T >= {t0} + {TOP_TO}')
+    rec.log['top'] = [t0 + TOP_FROM + 0.5, t0 + TOP_TO - 0.3]  # the GIF's stretch, in demo time
+
+
+SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial': seg_trial, 'top': seg_top}
 
 
 def main():

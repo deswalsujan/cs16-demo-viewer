@@ -6,6 +6,23 @@
 // 2. A cursor (an arrow) and a ripple on each click, drawn above everything and moved by the render script.
 // 3. The "Press ? for help and the keys" hint hidden in every shot (Sujan, 21 Dec 2026), and Theatre mode's first-time
 //    hint (Sujan, 22 Dec 2026).
+// 4. The browser says it runs on Windows, so the start screen shows the Windows path to the Half-Life folder (Sujan,
+//    22 Dec 2026: most CS 1.6 players are on Windows). The viewer reads navigator.userAgentData.platform, then
+//    navigator.platform (hlOS in src/ui/folder.js); both say Windows here.
+(() => {
+  try {
+    const uad = navigator.userAgentData;
+    Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'Win32', configurable: true });
+    if (uad) {
+      const win = {
+        brands: uad.brands, mobile: false, platform: 'Windows',
+        getHighEntropyValues: (hints) => uad.getHighEntropyValues(hints).then((x) => Object.assign({}, x, { platform: 'Windows' })),
+        toJSON: () => ({ brands: uad.brands, mobile: false, platform: 'Windows' }),
+      };
+      Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => win, configurable: true });
+    }
+  } catch (e) { console.error(e); }
+})();
 (() => {
   const real = {
     now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window),

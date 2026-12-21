@@ -14,7 +14,7 @@ the maps, player models and sounds of your own game, with easier controls and mo
 player: a kill timeline, round and player stats, the Tab scoreboard, and a wallbang finder. Admins can check a
 suspected cheater with **See through walls**.
 
-![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21 from above, then Player's eyes and Behind player on Zeus](docs/media/main.gif)
+![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21 from above, its five kills in nine seconds](docs/media/main.gif)
 
 **[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, about 80 seconds:
 opening a demo, the cameras, a wallbang through a container and **See through walls**)
@@ -60,7 +60,8 @@ Nothing is taken out; each part stays, moves down or moves into another doc:
 - **Features**, **Project layout**, **Reporting a bug**, **Building** and **Credits** stay, in that order, with
   **Project layout** as the tree below (Sujan, 22 Dec 2026).
   The wallbang GIF (`docs/media/wallbang.gif`) goes under the **Wallbang finder** line of **Features**, and the
-  opening-a-demo GIF (`docs/media/open-a-demo.gif`) under **More on using it**.
+  opening-a-demo GIF (`docs/media/open-a-demo.gif`) under its **Search your demos** line, further down, so the README
+  shows the round from above first, then the wallbang, then opening a demo (Sujan, 22 Dec 2026).
 - An option for Sujan: **Project layout** and **Building** are for people changing the code, so they could move into
   a new `CONTRIBUTING.md`, with a link from the README.
 
