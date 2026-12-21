@@ -36,4 +36,5 @@ One line per file in `docs/` and `docs/proposed/`: what it shows, the release or
 
 ## docs/proposed/
 
+- [launch-video-storyboard.md](proposed/launch-video-storyboard.md): the shot list for the launch video (about 82 s at 1920x1080, on Na`Vi vs FX, Dust2, SEC 2011 final) and the three README GIFs, with the render time measured on 21 Dec 2026. Proposed, waiting for Sujan's approval (21 Dec 2026).
 - [wallbang-hits-mock.jpg](proposed/wallbang-hits-mock.jpg): the mockup page "Wallbang hits mockups" (25 Oct 2026) on the 7 Nuke demos, with four questions: the damage picture in **Player's eyes** (glow, ring, damage box); where hits show (A, a Hits tab; B, the Wallbangs list with filters; C, under each round); how each wallbang's damage shows (1, by the shooter's name; 2, a line under the gun; 3, on hover only); and the next step. 0.24.0. Decided, though still in `proposed/`: Sujan picked B and 2 on 25 Oct 2026; the picture shown here wasn't taken, he asked for changes, and option C, numbers floating up beside the head, was chosen on 26 Oct 2026 (review-answers.md, "Wallbang hits mockups"; STATE.md, the wallbang decisions and Superseded).
