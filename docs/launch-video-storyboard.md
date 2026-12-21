@@ -137,6 +137,11 @@ Loord on karrigan, M4A1 (Sujan, 21 Dec 2026; both strict, in `tests/expected/`).
 review zip of 21 Dec 2026 are dropped. Option A (the whole video on Sweden vs Poland) or option B (Na`Vi vs FX for
 1 to 3 and 6, Sweden vs Poland for 4 and 5) is waiting for Sujan.
 
+Later the same day Sujan dropped pasha on Tentpole too: at about 170 units through a low wall it isn't a compelling
+wallbang. Shots 4 and 5 use a showcase kill instead, picked from his confirmed full wallbangs by three rules: a long
+shot through a solid, full-height wall or doors; an assault rifle; a headshot or a kill from 100 HP, ideally on armor
+and helmet (`DECISIONS.md`). Which one is waiting for Sujan; the shots 4 and 5 text above still describes pasha's.
+
 ## README GIFs
 
 Cut from the same frames, so no extra browser time. About 800 px wide, 12 to 15 frames a second, whatever keeps each
