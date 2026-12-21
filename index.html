@@ -863,7 +863,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.11. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.12. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -976,7 +976,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.11 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.12 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -8289,7 +8289,7 @@ async function decodeBmp(u8) {
 function resetForNewDemo() {
   selected = null; playing = false; wbFocus = null;
   setSpeed(1); setPlayIcon(); // every demo opens at normal speed, paused; viewing preferences stay
-  flashes.length = 0; prevT = null;
+  flashes.length = 0; prevT = null; flashes3.length = 0; prevT3 = null;
   cam3.mode = 'free'; cam3.chase = null; cam3.cYaw = null;
   document.querySelectorAll('#cam3 [data-c]').forEach((x) => x.classList.toggle('on', x.dataset.c === 'free'));
   if (R3) {
@@ -10839,9 +10839,22 @@ let lastFrame3 = performance.now();
 // while it shows a kill message as soon as it arrives (fnatic vs Moscow Five, Nuke, DreamHack Summer 2011, R2 1:13:
 // the game showed cArn in the doorway at the kill feed, where the viewer showed him behind the wall a moment later).
 const LAG3 = 0.1;
-// the moment itself while update3 draws (T is LAG3 behind there): the damage numbers, the ✕ and the glow follow it, so
-// they come with the kill feed and the hit sounds (Sujan, 1 Nov 2026; see drawHitNumbers)
+// the moment itself while update3 draws (T is LAG3 behind there): the health in the labels, the spectator bars, chat and
+// the bomb's blink follow it. The kill feed, the damage numbers with the ✕ and the glow, the kill marker and the kill
+// rings follow the 3D view's own time instead, so they start when the kill is drawn (Sujan, 22 Dec 2026; from 1 Nov
+// 2026 to 0.28.11 they came on the moment itself, 0.1 s before the victim fell)
 let tNow3 = 0;
+// The kills the 3D view has drawn, for the kill marker and the kill rings: one lands when the 3D view's time moves forward
+// past it, as `flashes` does for the 2D view at the moment itself (loop.js)
+const flashes3 = []; let prevT3 = null;
+function killFlashes3(t) {
+  const now = performance.now();
+  if (prevT3 != null && t > prevT3 && t - prevT3 < 1) for (const k of D.kills) if (k.t > prevT3 && k.t <= t && k.killer !== k.victim && k.kp) flashes3.push({ k, at: now });
+  prevT3 = t;
+  // one goes when its ring is over and, below 1x, its marker's MARK_MS of demo time too (drawHitMarker)
+  const kept = (f) => now - f.at <= FLASH_MS || (speed < 1 && t >= f.k.t && t - f.k.t < MARK_MS / 1000);
+  while (flashes3.length && !kept(flashes3[0])) flashes3.shift();
+}
 function update3() {
   // Sujan, 26 Oct 2026: keep it like the game, no switch. POV mode: the recorder's own view, HUD and gun stay on the
   // moment itself (POV.t, his own frames); the delay for everyone else there is POV.lag, measured at 0 and 0.1 s for
@@ -10849,7 +10862,7 @@ function update3() {
   const T0 = T, lag = D ? (POV.on ? POV.lag : LAG3) : 0;
   POV.t = T0; tNow3 = T0;
   if (lag) T = Math.max(D.start || 0, T - lag);
-  try { update3Now(); } finally { T = T0; }
+  try { if (D) killFlashes3(T); update3Now(); } finally { T = T0; }
 }
 function update3Now() {
   if (!R3 || !D || viewMode === '2d') return;
@@ -11115,7 +11128,7 @@ function update3Now() {
     lx.font = `500 ${(dist < 1500 ? 12 : 10) * UI}px ${mono}`; lx.textAlign = 'center';
     lx.lineWidth = 3 * UI; lx.strokeStyle = 'rgba(8,10,12,.85)';
     lx.strokeText(nm, sx, sy); lx.fillStyle = L.e === selected ? COL.sand : sideCol(L.s.state); lx.fillText(nm, sx, sy);
-    // health at the moment itself (tNow3), with the kill feed and the radar, not 0.1 s back with the bodies (0.27.4; Sujan,
+    // health at the moment itself (tNow3), with the radar and the 2D view's kill feed, not 0.1 s back with the bodies (0.27.4; Sujan,
     // 20 Nov 2026: FLEX0R showed 100 at his kill on R!Go-, Team Belgium vs France, Tuscan, R21 0:39, where his game shows 88)
     const w = weaponShort(L.s.weapon), hpv = hpAt(L.e, tNow3);
     const sub = [hpv != null ? hpv + ' hp' : '', w].filter(Boolean).join(' · ');
@@ -11171,8 +11184,9 @@ function update3Now() {
   // ...and while he's playing the game shows no name box, his HUD sits there
   else if (POV.on && POV.mode === 0 && POV.who === POV.v.rec) pov.hidden = true;
   if (POV.on) drawPovBar(sx, hx, W, H);
-  // the kill feed in the game's look, in every camera (hud.js, 0.28.0), on the moment itself as the viewer's own feed
-  drawGameFeed(sx, hx, tNow3, POV.on && POV.mode === 0);
+  // the kill feed in the game's look, in every camera (hud.js, 0.28.0), when the 3D view draws the kill (T; Sujan, 22 Dec
+  // 2026: on the moment itself until 0.28.11, as the viewer's own feed in 2D still is)
+  drawGameFeed(sx, hx, T, POV.on && POV.mode === 0);
   // the players' chat and radio lines, at the bottom left (hud.js, 0.28.1)
   drawGameChat(sx, tNow3);
   povFlash();
@@ -11181,7 +11195,9 @@ function update3Now() {
 // white for a kill, orange for a headshot, magenta for a wallbang, with a short label underneath
 // (the label says which, so colour isn't the only cue). Thin ticks that start past the crosshair's arms
 // (they end 12 px out), so the crosshair stays readable, shown for MARK_MS (option A, Sujan 5 Oct 2026;
-// before 0.17.0 they were thick, sat on the crosshair and lasted 0.75 s).
+// before 0.17.0 they were thick, sat on the crosshair and lasted 0.75 s). It starts when the 3D view draws the kill
+// (flashes3), and below 1x speed it lasts MARK_MS of demo time, 1.8 s at 0.25x (Sujan, 22 Dec 2026: at 0.25x it started
+// 0.4 s before the victim fell and was gone as he fell); paused there, it stays until play goes on.
 const MARK_MS = 450;
 // Crosshair sizes (0.18.0): gap from the middle to each arm, where the arm ends, line width, in CSS pixels.
 // small is the crosshair before 0.18.0. The kill marker keeps its size and moves out with the arms, so it
@@ -11193,10 +11209,10 @@ const XHAIR = { small: { gap: 3, end: 8, w: 1.25 }, medium: { gap: 4, end: 12, w
 // The killing bullet's number is the health he had left (the demo doesn't carry that bullet's own damage), so it ends
 // with a kill mark, "−8 HS ✕" (option A, Sujan 27 Oct 2026: whimp's "−8 HS" on Go, tyloo vs mTw, Nuke, e-Stars
 // Seoul 2009, R23 1:09, read like an 8-damage headshot).
-// On the kill feed's clock (Sujan, 1 Nov 2026): each number, the ✕ and the glow come at the moment itself (tNow3), as
-// the hit sounds and the kill feed do, so the killing bullet's ✕ shows in the same frame as the kill feed; before, they
-// came with the 3D view, 0.1 s late. They sit on the player as the 3D view draws him (T, 0.1 s behind), so at the kill
-// the ✕ shows beside him for a tenth of a second before he falls.
+// On the kill feed's clock (Sujan, 1 Nov 2026): each number, the ✕ and the glow come in the same frame as the kill feed.
+// Both follow the 3D view's own time (T, 0.1 s behind the moment itself), so a hit's number starts when the 3D view
+// draws the hit and the killing bullet's when it draws the kill (Sujan, 22 Dec 2026); from 1 Nov 2026 to 0.28.11 they
+// came at the moment itself (tNow3), with the hit sounds, and the ✕ showed beside the victim 0.1 s before he fell.
 // Damage numbers (0.26.16; Sujan, 3 Nov 2026, docs/kill-details-damage-vanilla-mock.jpg), in View settings: Wallbangs, the
 // default and the numbers as before (hits through cover in a burst, and every wallbang kill's killing bullet); Direct hits
 // (hits in the open, and the killing bullet of a kill that isn't a wallbang); Both (every hit pinned on a shooter, and every
@@ -11218,7 +11234,7 @@ function numberGroups(tn) {
 }
 function drawHitNumbers(lx, W, H, camera, mono) {
   if ((!M.bursts || !M.bursts.length) && (!M.hits || !M.hits.length)) return;
-  const tn = tNow3;
+  const tn = T; // the 3D view's own time, as the kill feed's (above)
   // the killing bullet with the same test as the kill feed (k.t <= T), so neither comes a frame before the other
   const due = (h) => h.t <= tn + (h.kill ? 0 : 1e-4);
   // through a player's eyes or from behind him, only his own hits are shown (Sujan, 26 Oct 2026: in whimp's view at
@@ -11275,9 +11291,10 @@ function drawHitNumbers(lx, W, H, camera, mono) {
 }
 function drawHitMarker(lx, cx, cy, xh = XHAIR.small) {
   if (VAN.on) return; // Vanilla (0.26.16): no kill markers
-  const f = flashes.filter((x) => x.k.killer === selected).pop();
+  const f = flashes3.filter((x) => x.k.killer === selected).pop();
   if (!f) return;
-  const a = (performance.now() - f.at) / MARK_MS; if (a >= 1) return;
+  // below 1x, MARK_MS of demo time (T is the 3D view's here); at 1x and faster, of the clock, as before
+  const a = speed < 1 ? (T - f.k.t) / (MARK_MS / 1000) : (performance.now() - f.at) / MARK_MS; if (a < 0 || a >= 1) return;
   const k = f.k;
   // a loose wallbang in light purple, a strict one in pink (Sujan, 28 Oct 2026)
   const col = k.wb ? (k.wb.loose ? '#c9a3e8' : '#ff4fd8') : k.hs ? '#ff9a3c' : '#ffffff';
@@ -11320,12 +11337,13 @@ function drawScope(lx, W, H) {
   if (style !== 'lines') { lx.fillStyle = '#ff2a1f'; lx.beginPath(); lx.arc(cx, cy, Math.max(2, r * 0.0065), 0, Math.PI * 2); lx.fill(); }
   lx.restore();
 }
-// A ring that bursts out from the victim in 3D, for every kill. Not in Player's eyes: there the victim is
-// usually at the crosshair, so the ring covered it (0.17.0); the crosshair marker says it instead.
+// A ring that bursts out from the victim in 3D, for every kill, when the 3D view draws the kill (flashes3, 22 Dec 2026).
+// Not in Player's eyes: there the victim is usually at the crosshair, so the ring covered it (0.17.0); the crosshair
+// marker says it instead.
 function drawKillRings(lx, W, H, camera) {
   // POV mode: no ring while the view is in someone's eyes; on his death and spectator cameras it shows. Vanilla: never
   if (VAN.on || (POV.on ? POV.who != null : cam3.mode === 'eyes')) return;
-  for (const f of flashes) {
+  for (const f of flashes3) {
     const k = f.k; if (!k.vpos) continue;
     const a = (performance.now() - f.at) / FLASH_MS; if (a >= 1) continue;
     const v = g3(k.vpos[0], k.vpos[1], k.vpos[2] + 6).project(camera);
@@ -12674,7 +12692,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.11`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.12`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

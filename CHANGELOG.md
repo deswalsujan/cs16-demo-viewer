@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.12](#02812-2026-12-22) 2026-12-22: Kill marks when 3D draws
 - [0.28.11](#02811-2026-12-02) 2026-12-02: Tags, doors, time-outs, orange icon
 - [0.28.10](#02810-2026-12-02) 2026-12-02: Lists, search, rename, joined header
 - [0.28.9](#0289-2026-12-02) 2026-12-02: Wheel, shortcuts, clicks, kill marks
@@ -106,6 +107,24 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.12 (2026-12-22)
+
+Seen in the launch video's shot 4 (RobbaN on ari, SK vs eSTRO, Nuke, WCG 2008, R7 1:26, at **Speed** 0.25x); Sujan's go of 22 Dec 2026 in `DECISIONS.md`: a pull request and release of its own, before the video's render, display timing only. On `wip/kill-marker-timing` from main.
+
+### Fixed
+- In 3D, the crosshair's kill marker, the kill feed's line, the damage numbers with the killing bullet's red skull, **Glow on hits** and the kill rings came on the moment itself, 0.1 s of the demo before the 3D view drew the kill (it draws `LAG3` behind). They now start in the frame the 3D view draws it, in every camera and in **POV mode**. The 2D view's own kill feed and kill rings, the timers, the sounds, the radar and the health in the 3D labels stay on the moment itself (`flashes3`, `killFlashes3`, `drawHitNumbers`, the `drawGameFeed` call; `src/view3d.part.js`).
+- The kill marker lasted 450 ms of the clock at any speed, so at **Speed** 0.25x it showed 0.4 s before the victim fell and was gone as he fell. Below 1x it now lasts 450 ms of demo time, 1.8 s at 0.25x; at 1x and faster, 450 ms of the clock as before. Paused below 1x, it stays until play goes on.
+
+### Changed
+- `tests/page/hit_numbers_timing.js` checks the new timing: the red skull, the kill feed's line and the marker in the first frame the 3D view has drawn the kill, and the marker's length at 0.25x and at 1x. It looked for the ✕, which the red skull replaced in 0.26.16, and compared with the 2D view's kill feed.
+
+### How it was tested
+- `tests/page/hit_numbers_timing.js` on k1ck vs eq, Nuke, DreamHack Winter 2011 and SK vs eSTRO, Nuke, WCG 2008, six wallbang kills each: passes on this build; on 0.28.11 the skull, the line and the marker came 0.08 to 0.10 s before the kill was drawn, and at 0.25x the marker was gone before it.
+- The eleven release checks: waiting for Sujan's go. Full log: `tests/logs/0.28.12.md`.
+
+### Discussed, not changed
+- How wallbangs are found, the picture check and the kills' times (Sujan, 22 Dec 2026: display timing only).
 
 ## 0.28.11 (2026-12-02)
 
