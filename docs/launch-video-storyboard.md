@@ -140,7 +140,13 @@ review zip of 21 Dec 2026 are dropped. Option A (the whole video on Sweden vs Po
 Later the same day Sujan dropped pasha on Tentpole too: at about 170 units through a low wall it isn't a compelling
 wallbang. Shots 4 and 5 use a showcase kill instead, picked from his confirmed full wallbangs by three rules: a long
 shot through a solid, full-height wall or doors; an assault rifle; a headshot or a kill from 100 HP, ideally on armor
-and helmet (`DECISIONS.md`). Which one is waiting for Sujan; the shots 4 and 5 text above still describes pasha's.
+and helmet (`DECISIONS.md`). His pick: RobbaN on ari, SK vs eSTRO, Nuke, WCG 2008 semi-final, R7 1:26 (M4A1, 698
+units, through 70 units of a shipping container, a headshot kill from 100 HP); allen on bail, R23 1:10 of the same
+match, the fallback. Shots 1 to 3 and 6 stay on Na`Vi vs FX; shots 4 and 5 are a clean cut to SK vs eSTRO, with the
+caption "Another match: SK vs eSTRO, WCG 2008" at the cut, and SK vs eSTRO takes fnatic vs Na`Vi's place in the
+folder. Shot 5 is framed from the ranking's still (RobbaN behind the vent box on the left, the line across the room
+into the container) and freezes on the first frame with ari's outline and the line both drawn (Sujan, 21 Dec 2026).
+The shots 4 and 5 text above still names pasha; the render follows this paragraph.
 
 ## README GIFs
 
