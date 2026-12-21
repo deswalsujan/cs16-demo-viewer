@@ -255,20 +255,25 @@ with sync_playwright() as p:
         # since 0.28.5 the line says apart what others took after the killer's first bullet (Sujan, 1 Dec 2026)
         check('kill details: "Earlier:" names a crossfire hit between the killer\'s bullets (starix on face, R23 1:18), "source unknown" only with its time; the line splits before and after edzie\'s first hit',
               cf == '33 HP lost before edzie\'s first hit, 42 HP to others after it | Earlier: −12 from a grenade at 1:25, −8 from a grenade at 1:23, −13 from a grenade at 1:23, −21 from starix at 1:19, −21 at 1:19, source unknown.', repr(cf))
-        # the floating numbers, read from the label canvas: white for a hit in the open, orange through a wall, the red skull
-        px = r"""(async (mode, van) => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
+        # the floating numbers, read from the label canvas: white for a hit in the open, orange through a wall, the red skull.
+        # late: 0.03 s after the kill as the 3D view draws it (the kill + 0.03 s + LAG3), where the killing bullet's skull is,
+        # since the numbers come when the 3D view draws the kill (0.28.12; Sujan, 22 Dec 2026). Otherwise the kill + 0.03 s,
+        # as up to 0.28.11, where the 3D view still draws Delpan alive, with the earlier hits' numbers on him
+        px = r"""(async (mode, van, late) => { const w = (ms) => new Promise((r) => setTimeout(r, ms));
           if (mode) $('dn3').value = mode; if (van != null) setVanilla(van); // Vanilla after: it turns the numbers off
-          T = __kd.t + 0.03; await w(500); const c = $('lbl'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0, white = 0, orange = 0, pink = 0;
+          T = __kd.t + 0.03 + (late ? LAG3 : 0); await w(500); const c = $('lbl'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0, white = 0, orange = 0, pink = 0;
           for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (d[i + 3] < 120) continue; // numbers fade after 0.15 s
             if (r > 245 && g < 80 && b < 70) red++; else if (r > 170 && g > 165 && b > 155 && r - b < 30) white++; else if (r > 245 && g > 165 && g < 190 && b < 90) orange++; else if (r > 245 && g < 100 && b > 200) pink++; }
           return { red, white, orange, pink, names: opts.names, pill: $('rclock').innerText }; })"""
         JS("$('glow3').checked = false")  # its pink glow would read as the ✕ of 0.26.15
         n = {m: JS(f"({px})('{m}', null)") for m in ['wb', 'both', 'direct', 'off']}
+        late = {m: JS(f"({px})('{m}', null, true)") for m in ['wb', 'both', 'direct']}
         check('Damage numbers: Wallbangs as before, orange through a wall, the killing bullet a red skull in place of the pink ✕',
-              n['wb']['orange'] > 40 and n['wb']['red'] > 20 and n['wb']['white'] < 5 and n['wb']['pink'] < 5, str(n['wb']))
-        check('Damage numbers: Both adds the hit in the open in white', n['both']['white'] > 20 and n['both']['orange'] > 40 and n['both']['red'] > 20, str(n['both']))
-        check('Damage numbers: Direct hits shows only the hit in the open (the kill is a wallbang), Off none', n['direct']['white'] > 20 and n['direct']['orange'] < 5 and n['direct']['red'] < 5
-              and n['off']['white'] < 5 and n['off']['orange'] < 5 and n['off']['red'] < 5, f"direct {n['direct']}, off {n['off']}")
+              late['wb']['orange'] > 40 and late['wb']['red'] > 20 and late['wb']['white'] < 5 and late['wb']['pink'] < 5, str(late['wb']))
+        check('Damage numbers: Both adds the hit in the open in white', late['both']['white'] > 20 and late['both']['orange'] > 40 and late['both']['red'] > 20, str(late['both']))
+        # Direct hits: the hit in the open while the 3D view draws Delpan alive, and no skull where Wallbangs and Both have it
+        check('Damage numbers: Direct hits shows only the hit in the open (the kill is a wallbang), Off none', n['direct']['white'] > 20 and n['direct']['orange'] < 5 and late['direct']['red'] < 5
+              and n['off']['white'] < 5 and n['off']['orange'] < 5 and n['off']['red'] < 5, f"direct {n['direct']}, direct at the skull {late['direct']}, off {n['off']}")
         v = JS(f"({px})('both', true)")
         check('Vanilla: no damage numbers, no names, with Damage numbers on Both before it', v['white'] < 5 and v['orange'] < 5 and v['red'] < 5 and not v['names'], str(v))
         # the C4 countdown: the clock says "C4" alone after the plant with Vanilla on: on the round pill, or since 0.28.0 in

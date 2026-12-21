@@ -113,6 +113,7 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 - [ ] The team kill's icon (0.28.11), on the Mac in Chrome: SK vs Na`Vi, Dust2, IEM4 (`auto-1003031508-de_dust2.dem`), 3D at demo 26:07: Zeus's team kill on ceh9 has an orange AK icon in the kill feed, like every other kill.
 - [ ] Team names (0.28.11), on the Mac in Chrome: TyLoo vs TyLoo.raw, Nuke, Global Challenge Shanghai 2010 reads TyLoo / TyLoo.raw, and its Kills list VIRGO, RI7A, XIAOE with no bracket; TyLoo.raw vs wNv, Nuke reads wNv / TyLoo.raw; fnatic vs Moscow Five, Nuke, DreamHack Summer 2011's Kills list reads cArn, not cArn]; tyloo vs mTw, Nuke, e-Stars Seoul 2009 reads TyLoo.
 - [ ] The GP Tourney final's rounds (0.28.11), on the Mac in Chrome: the three Finals demos (GP Tourney 2026 Phase #2, SuS vs g'RpZ) read 15:6 in 21 (Inferno), 18:15 in 33 (Mirage, with the first half of overtime) and 16:12 in 28 (Cache); in Cache, the round with the time-out (first half, round 8, demo 17:06 to 20:05) counts once and the half goes on to 15 rounds.
+- [ ] The kill marker when the kill is drawn (0.28.12), on the Mac in Chrome: SK vs eSTRO, Nuke, WCG 2008 (`SK_vs_e-STRO_WCG2008-0811082043-de_nuke.dem`), R7 1:26, **Player's eyes** on RobbaN, **Speed** 0.25x: WALLBANG · HS, the kill feed's line and the damage number with the red skull come together as ari starts to fall, not before, and the marker stays about 2 s; at 1x the same three come as he falls.
 
 **Windows**
 - [x] The HUD's text at the screen's size and the spectator count (0.28.2), on Windows: as on the Mac above. Done: Sujan, Chrome on his Windows PC, 28 Nov 2026 ("the viewer works fine in Chrome on my PC").
@@ -133,6 +134,10 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 ## Open follow-ups (checklist, updated 11 Nov 2026, 0.26.29)
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
+
+**Seen while building 0.28.12** (22 Dec 2026)
+- Done, in the archive (0.28.12, 22 Dec 2026): **The kill marker at slow speeds** (under **The launch video and README GIFs**); its by-eye checks are in the **By-eye round**.
+- [ ] Claude, later (seen 22 Dec 2026 while building 0.28.12): **Sounds 0.1 s before the 3D view**: gunshots, hits and deaths play on the moment itself (`soundTick` in `src/audio.js`, from `src/ui/loop.js`), 0.1 s of the demo before the 3D view draws them (`LAG3`); since 0.28.12 a hit's sound also comes 0.1 s before its damage number in 3D. At **Speed** 0.25x that's 0.4 s. A fix to weigh: in 3D, play them on the 3D view's time; the game's own demo player plays them as they arrive.
 
 **Sujan's feedback on five new demos, 2 Dec 2026** (four items reported; Claude's report: `tests/logs/new-demos-feedback-2026-12-02.md`; go on all four, one pull request, no mockup, Sujan, 2 Dec 2026, `DECISIONS.md`; the five demos become test demos once Claude says how many minutes they add to the full checks)
 - Done, in the archive (0.28.11, 2 Dec 2026): **Team names: a tag in a bracket around tag and name**, **Doors and lifts blended between snapshots in 3D**, **The Finals demos' rounds** and **The kill feed's icons: orange for every kill**; their by-eye checks are in the **By-eye round**.
