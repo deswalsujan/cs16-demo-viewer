@@ -74,7 +74,7 @@ committed by mistake (IDEAS.md), so it isn't listed; `dist/` is ignored by git.
 
 ```
 cs16-demo-viewer/
-├── index.html              The built page (the link above), updated on each push to main
+├── index.html              The built page, served by GitHub Pages from each push to main
 ├── build.py                Combines everything into one self-contained page
 ├── VERSION                 Current version, shown in the viewer
 ├── LICENSE                 MIT license
@@ -91,7 +91,7 @@ cs16-demo-viewer/
 │   ├── bsp.js              Map (.bsp) and texture (.wad) reader, line-of-sight checks
 │   ├── view3d.part.js      3D view (three.js)
 │   ├── mdl.js              Studio model (.mdl) reader and skeletal animation
-│   ├── players3d.js        Player models: gait, aim, deaths, corpses, first-person guns
+│   ├── players3d.js        Players in 3D: gait, aim, deaths, corpses, first-person guns
 │   ├── light.js            The game's light on the map and on the models
 │   ├── audio.js            Sound: .wav decoding, positional playback, radio lines
 │   ├── hud.js              The HUD in the game's look: kill feed, spectator bars, chat
@@ -109,9 +109,11 @@ cs16-demo-viewer/
 │   └── vendor/             Code from others, built into the page
 │       └── three.min.js    three.js r128 (MIT): nothing loads from another site
 ├── docs/                   Design images, a line each in docs/README.md: scope styles,
-│   │                       side panel (0.13.0), Count them, split maps, demo search,
-│   │                       Zalando Sans screens, kill markers (0.17.0), start screen
-│   │                       (0.18.0), skips (0.19.0), skip tags (0.21.0)
+│   │                       the approved side panel designs (0.13.0), Count them, split
+│   │                       maps, demo search, the Zalando Sans screens, crosshair kill
+│   │                       markers (0.17.0), the start screen once the folder is chosen
+│   │                       (0.18.0), skips in the recording (0.19.0), the skip tags in
+│   │                       the Kills list (0.21.0)
 │   ├── README.md           One line per file in docs/ and docs/proposed/
 │   ├── review-answers.md   Sujan's answers on the claude.ai review pages
 │   ├── agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
@@ -120,7 +122,7 @@ cs16-demo-viewer/
 ├── tests/                  Browser checks, Theatre mode checks, demo data probes
 │   ├── README.md           How to run the tests, and which run on every release
 │   ├── DEMOS.md            Every test demo, its event and which machine has it
-│   ├── logs/               Full test logs from 0.26.0 on; CHANGELOG.md keeps a few lines
+│   ├── logs/               Full test logs since 0.26.0; CHANGELOG.md: a summary, a link
 │   └── media/              Scripts that render the launch video and the README's GIFs
 ├── CHANGELOG.md            What changed, newest first
 ├── LIMITS.md               What the viewer can't do yet, or does only roughly
@@ -128,7 +130,7 @@ cs16-demo-viewer/
 ├── IDEAS-ARCHIVE.md        Done items and open ones in full, from IDEAS.md word for word
 ├── STATE.md                What is open, one line each
 ├── DECISIONS.md            Sujan's decisions, newest first, and what each one replaced
-├── AGENTS.md               How agents work here: workflow, checking facts, test files
+├── AGENTS.md               For agents: workflow, checking facts, where test files are
 └── CLAUDE.md               Loads AGENTS.md and STATE.md into each Claude Code session
 ```
 
