@@ -10,7 +10,16 @@ Usage: python3 render.py SEGMENT OUTDIR [--snaps]
   --snaps: the segment played through with no frame saved but the few it marks for review (snap_NAME.png: the cut,
            shot 4's marker frame, shot 5's frozen frame), which compose.py snaps turns into stills with their zooms
            and captions; seconds where the full segment takes minutes
+  --redo-from=MARK: OUTDIR's frames before the mark (shot3, shot5, shot6b) kept from the last render, only the
+           frames from there saved again, with a new log.json; the render stops if the frames before the mark don't
+           come out at the same demo times as the last render's, since its frames would then not fit
 Settings: HALF_LIFE_DIR, DEMO_DIRS, CHROME as for tests/harness.py (stage.py).
+
+Player's eyes (Sujan, 21 Dec 2026): never more than 1.3x zoom while the view is in Player's eyes, so the crosshair
+stays near its size (log.json marks those frames, `eyes`, and compose.py stops if a zoom passes 1.3x on one); the zoom
+on a camera button goes back to the whole frame at the click. After a click in the 3D view the cursor fades out
+within about 0.5 s, and fades back in when it moves again; a click followed at once by the next one in a row
+(the toggles at the bottom of the view) leaves it.
 
 Demos (Sujan, 21 Dec 2026): shots 1 to 3 and 6 play Na`Vi vs FX, Dust2, SEC 2011 final (stage.DEMO); shots 4 and 5
 are a clean cut to SK vs eSTRO, Nuke, WCG 2008 (stage.WB_DEMO), RobbaN on ari, R7 1:26. KILL=bail puts them on the
@@ -39,6 +48,8 @@ RN, KILLER, VICTIM, SHOT5_CAM = KILLS[KILL]
 K = (f"D.kills.find((k) => {{ const r = M.rounds.find((x) => x.n === k.round); return r && r.live && r.ln === {RN} && k.wb"
      f" && !k.wb.loose && /{KILLER}/.test(nameAt(k.killer, k.t)) && /{VICTIM}/.test(nameAt(k.victim, k.t)); }})")
 EYES, FREE, BEHIND = '#cam3 [data-c="eyes"]', '#cam3 [data-c="free"]', '#cam3 [data-c="chase"]'
+EYES_ZOOM = 1.3  # the most zoom while the view is in Player's eyes (Sujan, 21 Dec 2026)
+IN_EYES = "(typeof R3 !== 'undefined' && !!R3 && !!D && viewMode !== '2d' && cam3.mode === 'eyes')"
 
 
 def shot5_cam_js():
@@ -75,8 +86,10 @@ class Rec:
         self.cx, self.cy = 1100.0, 700.0
         self.follows, self.checks = [], []
         self.log = {'fps': FPS, 'scale': 2, 'frames': [], 'keys': [], 'zooms': [], 'captions': [], 'freezes': [], 'fades': [],
-                    'snaps': [], 'demo': stage.DEMO}
+                    'snaps': [], 'demo': stage.DEMO, 'eyes': [], 'marks': {}}
         self.snaps_only = False
+        self.redo_from, self.old_frames = None, None  # --redo-from: the mark, and the last render's frame times
+        self.cursor_hidden = False
         os.makedirs(out, exist_ok=True)
 
     # frames
@@ -88,9 +101,10 @@ class Rec:
         self._follow()
         if not self.keep:
             return
-        if not self.snaps_only:
+        if not self.snaps_only and not (self.redo_from and self.redo_from not in self.log['marks']):
             self.pg.screenshot(path=os.path.join(self.out, f'f{self.n:05d}.jpg'), type='jpeg', quality=92)
         self.log['frames'].append(round(v(self.pg, 'D ? T : -1'), 4))
+        self.log['eyes'].append(1 if v(self.pg, IN_EYES) else 0)
         if self.n % FPS == 0 and not stage.no_private_paths(self.pg):
             raise SystemExit(f'render: a path with the user name is on screen at frame {self.n}')
         self.n += 1
@@ -126,9 +140,18 @@ class Rec:
 
     # the cursor
 
+    def cursor_out(self):
+        """the cursor fades out, gone about 0.5 s after the click (overlay.js), while the frames go on"""
+        v(self.pg, '__cursor.fadeTo(0, 350, 150); 0')
+        self.cursor_hidden = True
+
     def move(self, x, y, sec=None, during=None):
-        """the cursor glides to (x, y) in page pixels, eased in and out; the real mouse follows it"""
+        """the cursor glides to (x, y) in page pixels, eased in and out; the real mouse follows it; faded out, it fades
+        back in as it starts"""
         self.settle_all()
+        if self.cursor_hidden:
+            v(self.pg, '__cursor.fadeTo(1, 150); 0')
+            self.cursor_hidden = False
         x0, y0 = self.cx, self.cy
         d = math.hypot(x - x0, y - y0)
         sec = sec if sec is not None else min(1.0, 0.35 + d / 1600)
@@ -150,11 +173,17 @@ class Rec:
         self.move(x + dx, y + dy, sec)
         return x + dx, y + dy
 
-    def click(self, sel, chooser=None, real=True):
+    def click(self, sel, chooser=None, real=True, out=None):
         """a click where the cursor is, on sel: the ripple, and a real click (real=False: the ripple only, for an item
         of the select list overlay.js draws); chooser: files for a file chooser it opens. For the ripple's 0.4 s the
-        cursor and the ripple move with sel if the click moves it, and the render stops if they end off it."""
+        cursor and the ripple move with sel if the click moves it, and the render stops if they end off it. out: the
+        cursor fades out after it; by default when the click is in the 3D view (False: the next click follows at once)"""
         b = self.bbox(sel) if sel else None
+        if out is None:
+            g = self.bbox('#gl')
+            out = bool(g and g['x'] <= self.cx <= g['x'] + g['width'] and g['y'] <= self.cy <= g['y'] + g['height'])
+        if out:
+            self.cursor_out()
         if sel and (not b or not self.on(b)):
             raise SystemExit(f'render: the cursor at {self.cx:.0f},{self.cy:.0f} is not on {sel} ({b})')
         v(self.pg, '__cursor.click(); 0')
@@ -269,6 +298,8 @@ class Rec:
 
     def zoom(self, z, x=None, y=None, sec=0.6):
         """from this frame the crop eases (over sec) to zoom z centred on (x, y) in page pixels (default: the cursor)"""
+        if z > EYES_ZOOM and v(self.pg, IN_EYES):
+            raise SystemExit(f'render: a {z}x zoom in Player\'s eyes, over {EYES_ZOOM}x')
         if self.keep:
             self.log['zooms'].append({'frame': self.n, 'z': z, 'x': (x if x is not None else self.cx) * 2, 'y': (y if y is not None else self.cy) * 2, 'frames': round(sec * FPS)})
 
@@ -282,6 +313,15 @@ class Rec:
             b = self.bbox(over)
             x, bottom = b['x'] + b['width'] / 2, b['y'] + b['height'] - 98
         self.log['captions'].append({'frame': self.n, 'text': text, 'frames': round(sec * FPS), 'cx': round(x * 4 / 3), 'bottom': round(bottom * 4 / 3)})
+
+    def mark(self, name):
+        """where a part of the segment starts: --redo-from=NAME saves frames again from here"""
+        self.log['marks'][name] = self.n
+        if self.redo_from == name and self.keep:
+            old = self.old_frames or []
+            if old[:self.n] != self.log['frames'] or len(old) < self.n:
+                raise SystemExit(f'render: the frames before {name} differ from the last render ({self.n} now, '
+                                 f'{len(old)} then); render the whole segment')
 
     def snap(self, name):
         """the last frame, kept for review as snap_NAME.png (all a --snaps run saves); compose.py snaps adds its zoom
@@ -429,29 +469,26 @@ def shot2(rec, pg):
 def shot3(rec, pg):
     if rec.trial:
         rec.keep, rec.limit = True, 90
+    rec.mark('shot3')
     ex, ey = rec.box(EYES)
-    rec.zoom(1.6, ex + 120, ey + 60, 0.6)
+    rec.zoom(EYES_ZOOM, ex + 120, ey + 60, 0.6)  # the view goes into Player's eyes at the click
     rec.hold(0.3)
     rec.move(ex, ey, 0.75)
     who, zeus = v(pg, 'nearestToView()'), v(pg, ZEUS)
     if who != zeus:
         raise SystemExit(f'render: the player nearest the middle of the view is {who}, not Zeus ({zeus})')
     rec.caption("Player's eyes", 6.6)
-    rec.click(EYES)
-    rec.hold(0.3)
-    rec.zoom(1.0, 720, 405, 0.6)
-    rec.move(560, 470, 0.6)
-    rec.hold(5.4)
+    rec.click(EYES)  # the cursor fades out (in the 3D view)
+    rec.zoom(1.0, 720, 405, 0.6)  # the whole frame at once: Player's eyes plays unzoomed (Sujan, 21 Dec 2026)
+    rec.hold(6.3)
     bx, by = rec.box(BEHIND)
-    rec.zoom(1.6, bx + 60, by + 60, 0.6)
+    rec.zoom(EYES_ZOOM, bx + 60, by + 60, 0.6)  # still in Player's eyes
     rec.hold(0.2)
     rec.move(bx, by, 0.7)
     rec.caption('Behind player', 6.0)
     rec.click(BEHIND)
-    rec.hold(0.3)
     rec.zoom(1.0, 720, 405, 0.6)
-    rec.move(560, 470, 0.6)
-    rec.hold(4.8)
+    rec.hold(5.7)
 
 
 def seg_main(rec, pg, HL):
@@ -534,12 +571,13 @@ def shot4(rec, pg, kt, row):
                 break
             rec.pg.mouse.wheel(0, 100)
             rec.hold(0.2)
+    rec.zoom(EYES_ZOOM, 1440, 330, 0.4)  # the row's click goes into Player's eyes
     rec.to(row, 0.7)
     rec.hold(0.15)
     rec.click(row)  # three seconds before the kill in the killer's eyes
     rec.hold(0.4)
     gx, gy = rec.box('#gl')
-    rec.zoom(1.8, gx, gy, 0.8)
+    rec.zoom(EYES_ZOOM, gx, gy, 0.8)  # was 1.8x, which grew the crosshair (Sujan, 21 Dec 2026)
     rec.hold_until(f'T >= {kt} - 1.5')
     # half speed into the kill, drawn at 60 frames a second, then the frame with the WALLBANG · HS marker held 1.5 s
     rec.hold_until(f'T >= {kt} + 0.15', ms=1000 / 60)
@@ -556,39 +594,34 @@ def shot4(rec, pg, kt, row):
 def shot5(rec, pg, kt, row):
     """the kill again from the side: only its own kill line (Sujan, 21 Dec 2026, the test copy only), Names off, frozen
     on the one frame where the victim's outline and the kill's line are both drawn"""
+    rec.mark('shot5')
     v(pg, f'window.__klOnly = (k) => k === {K}; 0')
     nx, ny = rec.box('#tgNames')
     xx, _ = rec.box('#tgXray')
-    rec.zoom(1.5, (nx + xx) / 2 + 100, ny - 120, 0.6)
+    rec.zoom(EYES_ZOOM, (nx + xx) / 2 + 100, ny - 120, 0.6)  # still in the killer's eyes
     rec.caption('See through walls', 3.4)
     for sel in ('#tgNames', '#tgLines', '#tgXray'):
         rec.to(sel, 0.6 if sel == '#tgNames' else 0.35)
-        rec.click(sel)
+        rec.click(sel, out=sel == '#tgXray')  # the cursor fades after the last of the three
         rec.hold(0.3)
     if v(pg, '[!!opts.names, !!opts.lines, !!opts.xray]') != [False, True, True]:
         raise SystemExit('render: Names, Kill lines and See through walls are not off, on, on')
     rec.hold(0.3)
-    rec.zoom(1.5, 1440, 330, 0.6)
+    rec.zoom(EYES_ZOOM, 1440, 330, 0.6)
     rec.to(row, 0.8)
     rec.click(row)  # back to three seconds before the kill, in the killer's eyes
-    rec.hold(0.2)
     rec.zoom(1.0, 720, 405, 0.6)
+    rec.hold(0.2)
     rec.caption('Replay it from any angle', 8.0)
     rec.to(FREE, 0.45)
-    rec.click(FREE)
+    rec.click(FREE)  # the cursor fades out (in the 3D view) while the camera moves
     # nobody selected, so the free camera draws the killer in his team's colour, not the selected player's gold
     # (Sujan, 21 Dec 2026: CT blue and T red, as in the rest of the video)
     v(pg, 'selected = null; 0')
     rec.hold(0.1)
     target = shot5_cam_js()
-    x0, y0 = rec.cx, rec.cy
-    def off(a):  # the cursor leaves the view while the camera moves
-        e = a * a * (3 - 2 * a)
-        rec.cx, rec.cy = x0 + (1250 - x0) * e, y0 + (620 - y0) * e
-        rec.pg.mouse.move(rec.cx, rec.cy)
-        v(pg, f'__cursor.move({rec.cx:.2f}, {rec.cy:.2f}); 0')
     rec.settle_all()
-    rec.glide(target, 1.1, during=off)
+    rec.glide(target, 1.1)
     # the zoom on the line, done before the kill (the 3D view draws 0.1 s behind the clock, LAG3)
     lag = v(pg, 'LAG3')
     if v(pg, f'T >= {kt} + {lag} - 0.75'):
@@ -641,27 +674,28 @@ def seg_end(rec, pg, HL):
     rec.hold(0.4)
     pg.keyboard.up('Tab')
     rec.hold(0.6)
-    # 6b: the overview with the radar, then Theatre mode
+    # 6b: the overview with the radar, then Theatre mode; the clicks follow one another, and the cursor fades after the
+    # last, outside the menu
+    rec.mark('shot6b')
     fx, fy = rec.box('#tgFit')
     rec.zoom(1.5, fx + 80, fy - 150, 0.6)
     rec.to('#tgFit', 0.9)
-    rec.click('#tgFit')
-    rec.hold(0.8)
+    rec.click('#tgFit', out=False)
+    rec.hold(0.4)
     rec.to('#bVset', 0.45)
-    rec.click('#bVset')
-    rec.hold(0.5)
+    rec.click('#bVset', out=False)
+    rec.hold(0.4)
     rec.to('label:has(#radar3)', 0.5)
-    rec.click('label:has(#radar3)')
-    rec.hold(0.6)
+    rec.click('label:has(#radar3)', out=False)
+    rec.hold(0.4)
     gx, gy = rec.box('#gl')
     rec.move(gx + 120, gy - 60, 0.6)
-    rec.click('#gl')  # outside the menu: it only closes it
+    rec.click('#gl')  # outside the menu: it only closes it; the cursor fades out
     rec.hold(0.3)
     rec.zoom(1.0, 720, 405, 0.7)
-    rec.hold(0.7)
-    rec.move(1250, 620, 0.5)
+    rec.hold(1.5)
     rec.key('t', label='T')
-    rec.hold(3.6)
+    rec.hold(4.0)
 
 
 SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial': seg_trial}
@@ -670,6 +704,12 @@ SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial':
 def main():
     seg, out = sys.argv[1], sys.argv[2]
     snaps = '--snaps' in sys.argv[3:]
+    redo = next((a.split('=', 1)[1] for a in sys.argv[3:] if a.startswith('--redo-from=')), None)
+    old = None
+    if redo:
+        old = json.load(open(os.path.join(out, 'log.json')))
+        if redo not in old.get('marks', {redo: 0}) and old.get('marks'):
+            raise SystemExit(f'render: the last render of {seg} has no mark {redo}')
     HL = stage.tidy_folder()
     url, _ = stage.page_copy()
     t0 = time.time()
@@ -677,12 +717,21 @@ def main():
         b, pg, errs = stage.open_page(p, url, scale=2)
         rec = Rec(pg, out)
         rec.snaps_only = snaps
+        if redo:
+            rec.redo_from, rec.old_frames = redo, old['frames']
         SEGMENTS[seg](rec, pg, HL)
+        if redo and redo not in rec.log['marks']:
+            raise SystemExit(f'render: {seg} has no mark {redo}')
         rec.settle_all()
         if not stage.no_private_paths(pg):
             raise SystemExit('render: a path with the user name is on screen')
         rec.save()
         b.close()
+    # frames the last render had past this one's end
+    i = rec.n
+    while not snaps and os.path.exists(os.path.join(out, f'f{i:05d}.jpg')):
+        os.remove(os.path.join(out, f'f{i:05d}.jpg'))
+        i += 1
     for c in rec.checks:
         print(f"click {c['sel']}: {c['after']}", file=sys.stderr)
     print(json.dumps({'segment': seg, 'frames': rec.n, 'seconds': round(time.time() - t0, 1), 'clicks': len(rec.checks), 'errors': errs[:10]}))

@@ -42,7 +42,7 @@
   };
 
   // the cursor: a macOS-like arrow, its tip at (x, y) in page pixels
-  const C = window.__cursor = { x: -100, y: -100, clicks: [], size: 26, el: null, rip: null };
+  const C = window.__cursor = { x: -100, y: -100, clicks: [], size: 26, el: null, rip: null, fade: null };
   const RIPPLE_MS = 400, PRESS_MS = 140;
   function build() {
     if (C.el) return;
@@ -59,6 +59,15 @@
     C.draw(V.t);
   }
   C.move = (x, y) => { build(); C.x = x; C.y = y; };
+  // the arrow fades to opacity `to` over ms, starting after delay ms (Sujan, 21 Dec 2026: out within about 0.5 s
+  // after a click in the 3D view, back in as it moves on); the ripple is drawn apart and isn't faded
+  C.opacity = (t) => {
+    const f = C.fade;
+    if (!f) return 1;
+    const a = Math.min(1, Math.max(0, (t - f.t0) / f.ms));
+    return f.from + (f.to - f.from) * a;
+  };
+  C.fadeTo = (to, ms, delay = 0) => { build(); C.fade = { t0: V.t + delay, ms: Math.max(1, ms), from: C.opacity(V.t), to }; };
   C.click = () => { build(); C.clicks.push({ x: C.x, y: C.y, at: V.t }); };
   // the cursor and its last ripple move with the button clicked when the click moves that button (the spectator bars
   // pushing the camera buttons down; Sujan, 21 Dec 2026), drawn at once so the next screenshot has them there
@@ -73,6 +82,7 @@
     const last = C.clicks[C.clicks.length - 1];
     const pressed = last && t - last.at >= 0 && t - last.at < PRESS_MS;
     C.el.style.transform = `translate(${C.x}px, ${C.y}px) scale(${pressed ? 0.88 : 1})`;
+    C.el.style.opacity = C.opacity(t).toFixed(3);
     C.clicks = C.clicks.filter((c) => t - c.at < RIPPLE_MS);
     C.rip.innerHTML = C.clicks.map((c) => {
       const a = Math.max(0, t - c.at) / RIPPLE_MS, e = 1 - (1 - a) * (1 - a), r = 7 + 27 * e;

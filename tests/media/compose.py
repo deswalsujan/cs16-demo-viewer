@@ -15,6 +15,9 @@ Usage:
 
 Fades: the frames render.py marks (the folder picked in shot 1a) blend in from the frame before them.
 
+Player's eyes: no frame render.py marks as in Player's eyes is zoomed past 1.3x (Sujan, 21 Dec 2026, so the crosshair
+stays near its size); segment and snaps stop if one would be.
+
 Zooms: each one starts at a frame render.py logged (a click) and eases (smoothstep) from the zoom before it to its own
 over its length; the crop is scaled to 1920x1080 by ffmpeg's zoompan. The cursor and the click ripple are already in
 the frames (overlay.js), so they zoom with the page. Captions and key badges are drawn after the zoom, so they keep
@@ -96,9 +99,25 @@ def piecewise(keys, start):
     return expr
 
 
+EYES_ZOOM = 1.3  # the most zoom on a frame in Player's eyes (Sujan, 21 Dec 2026; render.py)
+
+
+def eyes_check(log, seq, first):
+    """stops if a frame render.py marked as Player's eyes would be zoomed past EYES_ZOOM"""
+    eyes = log.get('eyes')
+    if not eyes:
+        return
+    for o, src in enumerate(seq):
+        if eyes[src]:
+            z = zoom_at(log, first, o)[0]
+            if z > EYES_ZOOM + 1e-6:
+                raise SystemExit(f'compose: frame {o} is in Player\'s eyes at {z:.2f}x, over {EYES_ZOOM}x')
+
+
 def segment(d):
     log = json.load(open(os.path.join(d, 'log.json')))
     seq, first = timeline(log)
+    eyes_check(log, seq, first)
     tmp = tempfile.mkdtemp(prefix='compose_')
     try:
         # fades: a change the page makes at once (the folder picked) blends in from the frame before it
@@ -166,6 +185,7 @@ def snaps(d):
     """the frames render.py --snaps kept, cropped and scaled as the zoom has them, with the captions on screen then"""
     log = json.load(open(os.path.join(d, 'log.json')))
     seq, first = timeline(log)
+    eyes_check(log, seq, first)
     tmp = tempfile.mkdtemp(prefix='snaps_')
     try:
         for sn in log['snaps']:
