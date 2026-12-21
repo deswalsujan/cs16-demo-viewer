@@ -4,7 +4,8 @@
 //    only when __vclock.step(ms) is called, so each rendered frame is exactly 1/30 s of the demo, of the kill marker
 //    and of the page's own fades, however long the software 3D takes to draw it.
 // 2. A cursor (an arrow) and a ripple on each click, drawn above everything and moved by the render script.
-// 3. The "Press ? for help and the keys" hint hidden in every shot (Sujan, 21 Dec 2026).
+// 3. The "Press ? for help and the keys" hint hidden in every shot (Sujan, 21 Dec 2026), and Theatre mode's first-time
+//    hint (Sujan, 22 Dec 2026).
 (() => {
   const real = {
     now: performance.now.bind(performance), date: Date.now, raf: window.requestAnimationFrame.bind(window),
@@ -78,6 +79,9 @@
     C.draw(V.t);
   };
   C.draw = (t) => {
+    // Theatre mode's and Full screen's first-time hint hidden (Sujan, 22 Dec 2026); other notes in the same box stay
+    const toast = document.getElementById('toast');
+    if (toast) toast.style.visibility = /^(Theatre mode|Full screen)\./.test(toast.textContent) ? 'hidden' : '';
     if (!C.el) return;
     const last = C.clicks[C.clicks.length - 1];
     const pressed = last && t - last.at >= 0 && t - last.at < PRESS_MS;

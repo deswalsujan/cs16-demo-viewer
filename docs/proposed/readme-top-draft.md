@@ -21,7 +21,7 @@ opening a demo, the cameras, a wallbang through a container and **See through wa
 
 ## What you need
 
-- Counter-Strike 1.6 from [Steam](https://store.steampowered.com/app/10/CounterStrike/), on Windows, Mac or Linux.
+- Counter-Strike 1.6 from [Steam](https://store.steampowered.com/app/10/CounterStrike/), on Windows or Mac.
   The viewer uses the maps, textures, player models and sounds in your own Half-Life folder. It doesn't include,
   download or share any of the game's files, and it isn't meant for copies of the game obtained any other way.
 - Chrome or Edge.
@@ -57,15 +57,84 @@ Nothing is taken out; each part stays, moves down or moves into another doc:
 - **How to use it** becomes **More on using it**, word for word: the details the 3 steps leave out (the search,
   **Help**, **Full screen** and T, **Choose again**, a deleted demo, **Open .dem**, **Delete saved files**, custom
   maps). Its first three numbered steps repeat the 3 steps, so they could become one line pointing up; Sujan's call.
-- **Features**, **Project layout**, **Reporting a bug**, **Building** and **Credits** stay as they are, in that order.
+- **Features**, **Project layout**, **Reporting a bug**, **Building** and **Credits** stay, in that order, with
+  **Project layout** as the tree below (Sujan, 22 Dec 2026).
   The wallbang GIF (`docs/media/wallbang.gif`) goes under the **Wallbang finder** line of **Features**, and the
   opening-a-demo GIF (`docs/media/open-a-demo.gif`) under **More on using it**.
 - An option for Sujan: **Project layout** and **Building** are for people changing the code, so they could move into
   a new `CONTRIBUTING.md`, with a link from the README.
 
-Two things to check before this goes in:
-- **Linux:** the brief names it, but the viewer has never been tried on Linux with game files (Sujan's targets are
-  Mac and Windows, `AGENTS.md`), and the start screen gives Steam's folder for Windows and the Mac only.
+## Project layout, as a tree
+
+Every file and folder of today's list, plus the repo root's `README.md`, `.github/`, `.claude/`, `.gitattributes`,
+`.gitignore` and `.nojekyll`, and the three files added to `src/` since the list was written (`light.js`, `hud.js`,
+`shotfx.js`). Every line is under 90 characters. Today's line for `CLAUDE.md` says it also loads `LIMITS.md`; it
+hasn't since 26 Nov 2026 (`AGENTS.md`), so the tree leaves that out. `start_disabled.png` in the root is a screenshot
+committed by mistake (IDEAS.md), so it isn't listed; `dist/` is ignored by git.
+
+```
+cs16-demo-viewer/
+├── index.html              The built page (the link above), updated on each push to main
+├── build.py                Combines everything into one self-contained page
+├── VERSION                 Current version, shown in the viewer
+├── LICENSE                 MIT license
+├── README.md               This page
+├── .github/                The pull request check (workflows/check.yml), issue forms
+├── .claude/                Claude Code settings: attribution in commits and PRs
+├── .gitattributes          Marks index.html as built, src/vendor/ as code from others
+├── .gitignore              Kept out of git: dist/, test pages, test screenshots, logs
+├── .nojekyll               GitHub Pages serves the files as they are, no Jekyll
+├── src/                    The source, combined by build.py
+│   ├── template.html       The page's layout; an /*INLINE name*/ line places each file
+│   ├── app.css             The page's styles
+│   ├── demo.js             GoldSrc demo (.dem) parser. Runs in a Web Worker.
+│   ├── bsp.js              Map (.bsp) and texture (.wad) reader, line-of-sight checks
+│   ├── view3d.part.js      3D view (three.js)
+│   ├── mdl.js              Studio model (.mdl) reader and skeletal animation
+│   ├── players3d.js        Player models: gait, aim, deaths, corpses, first-person guns
+│   ├── light.js            The game's light on the map and on the models
+│   ├── audio.js            Sound: .wav decoding, positional playback, radio lines
+│   ├── hud.js              The HUD in the game's look: kill feed, spectator bars, chat
+│   ├── shotfx.js           Shots in 3D: gun flash, shells, blood puffs
+│   ├── stock.js            Fingerprints of the stock CS 1.6 models, to spot custom ones
+│   ├── ui/                 The page's code, a file per part (AGENTS.md: a line for each)
+│   │   ├── radar.js        The 2D radar
+│   │   ├── timeline.js     The timeline
+│   │   ├── sidebar.js      The sidebar
+│   │   ├── join.js         The Join card
+│   │   ├── wallbangs.js    The wallbang finder
+│   │   ├── theatre.js      Theatre mode
+│   │   ├── summary.js      The load summary
+│   │   └── ...             and the rest, 16 files
+│   └── vendor/             Code from others, built into the page
+│       └── three.min.js    three.js r128 (MIT): nothing loads from another site
+├── docs/                   Design images, a line each in docs/README.md: scope styles,
+│   │                       side panel (0.13.0), Count them, split maps, demo search,
+│   │                       Zalando Sans screens, kill markers (0.17.0), start screen
+│   │                       (0.18.0), skips (0.19.0), skip tags (0.21.0)
+│   ├── README.md           One line per file in docs/ and docs/proposed/
+│   ├── review-answers.md   Sujan's answers on the claude.ai review pages
+│   ├── agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
+│   ├── proposed/           Mockups waiting for approval
+│   └── media/              The launch video and the README's GIFs
+├── tests/                  Browser checks, Theatre mode checks, demo data probes
+│   ├── README.md           How to run the tests, and which run on every release
+│   ├── DEMOS.md            Every test demo, its event and which machine has it
+│   ├── logs/               Full test logs from 0.26.0 on; CHANGELOG.md keeps a few lines
+│   └── media/              Scripts that render the launch video and the README's GIFs
+├── CHANGELOG.md            What changed, newest first
+├── LIMITS.md               What the viewer can't do yet, or does only roughly
+├── IDEAS.md                Parked ideas, open decisions and the discussion behind them
+├── IDEAS-ARCHIVE.md        Done items and open ones in full, from IDEAS.md word for word
+├── STATE.md                What is open, one line each
+├── DECISIONS.md            Sujan's decisions, newest first, and what each one replaced
+├── AGENTS.md               How agents work here: workflow, checking facts, test files
+└── CLAUDE.md               Loads AGENTS.md and STATE.md into each Claude Code session
+```
+
+Windows and Mac only, no Linux (Sujan, 22 Dec 2026).
+
+One thing to check before this goes in:
 - **The video's link** is the GitHub Pages address, so it plays in the browser once the MP4 is on main; until the
   merge it gives a 404. GitHub can also show a player in the README itself if the MP4 is dragged into the README
   while editing it on github.com, which stores it on GitHub's own servers (a `user-attachments` link).

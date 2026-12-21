@@ -10,8 +10,11 @@ Usage:
                                             under 20 MB. Segments of one demo are joined with a 0.3 s crossfade, a
                                             change of demo is a clean cut (Sujan, 21 Dec 2026), as each segment's
                                             log.json beside its segment.mp4 says
-  python3 compose.py gif OUT.gif DIR FIRST LAST [3d]   frames FIRST to LAST of DIR, no zooms (3d: the 3D view only), as
-                                            a GIF under 5 MB: 800 px wide at 15 fps, smaller or slower until it fits
+  python3 compose.py gif OUT.gif DIR RANGES 3d|page   a GIF under 5 MB, 800 px wide at 15 fps, smaller, slower or
+                                            with fewer colours until it fits, of DIR's video frames RANGES ("540-690,756-846": the
+                                            segment's own frame numbers, frozen frames counted, joined in order); 3d:
+                                            the 3D view only, from the frames as rendered, no zooms, captions or
+                                            badges; page: the whole page from segment.mp4, its zooms and captions in
 
 Fades: the frames render.py marks (the folder picked in shot 1a) blend in from the frame before them.
 
@@ -270,20 +273,38 @@ def final(out, segs):
     print(f'{out}: {os.path.getsize(out) / 1e6:.1f} MB, {duration(out):.1f} s')
 
 
-def gif(out, d, a, b, only3d=False):
+def gif(out, d, ranges, mode):
+    spans = [tuple(int(x) for x in r.split('-')) for r in ranges.split(',')]
     tmp = tempfile.mkdtemp(prefix='gif_')
     try:
-        for i in range(a, b + 1):
-            os.symlink(os.path.abspath(os.path.join(d, f'f{i:05d}.jpg')), os.path.join(tmp, f'g{i - a:05d}.jpg'))
-        crop = 'crop=2200:1324:0:102,' if only3d else ''
-        for width, fps in ((800, 15), (720, 15), (720, 12), (640, 12), (560, 10)):
-            vf = f'{crop}fps={fps},scale={width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle'
-            ffmpeg('-framerate', str(FPS), '-i', os.path.join(tmp, 'g%05d.jpg'), '-filter_complex', vf, out)
+        k = 0
+        if mode == '3d':
+            seq, _ = timeline(json.load(open(os.path.join(d, 'log.json'))))
+            for a, b in spans:
+                for o in range(a, b + 1):
+                    os.symlink(os.path.abspath(os.path.join(d, f'f{seq[o]:05d}.jpg')), os.path.join(tmp, f'g{k:05d}.jpg'))
+                    k += 1
+            crop = 'crop=2200:1324:0:102,'  # the 3D view, #gl at 2x
+        else:
+            for a, b in spans:
+                ffmpeg('-i', os.path.join(d, 'segment.mp4'), '-vf', f'select=between(n\\,{a}\\,{b})', '-vsync', '0',
+                       '-start_number', str(k), os.path.join(tmp, 'g%05d.png'))
+                k += b - a + 1
+            crop = ''
+        pattern = os.path.join(tmp, 'g%05d.jpg' if mode == '3d' else 'g%05d.png')
+        # the first that fits under 5 MB (a textured 3D view moving takes about 0.6 MB a second at 640 px and 12 fps)
+        for width, fps, colours, bayer in ((800, 15, 192, 4), (720, 12, 192, 4), (640, 12, 160, 5), (640, 12, 128, 5),
+                                           (560, 12, 128, 5), (560, 10, 128, 5), (480, 10, 128, 5)):
+            vf = (f'{crop}fps={fps},scale={width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors={colours}:stats_mode=diff[p];'
+                  f'[b][p]paletteuse=dither=bayer:bayer_scale={bayer}:diff_mode=rectangle')
+            ffmpeg('-framerate', str(FPS), '-i', pattern, '-filter_complex', vf, out)
             if os.path.getsize(out) < 5e6:
                 break
+        else:
+            raise SystemExit(f'compose: {out} is {os.path.getsize(out) / 1e6:.2f} MB even at {width} px, {fps} fps')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    print(f'{out}: {os.path.getsize(out) / 1e6:.2f} MB at {width} px, {fps} fps')
+    print(f'{out}: {os.path.getsize(out) / 1e6:.2f} MB at {width} px, {fps} fps, {colours} colours, {k / FPS:.1f} s')
 
 
 if __name__ == '__main__':
@@ -297,6 +318,6 @@ if __name__ == '__main__':
     elif cmd == 'final':
         final(sys.argv[2], sys.argv[3:])
     elif cmd == 'gif':
-        gif(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), len(sys.argv) > 6 and sys.argv[6] == '3d')
+        gif(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
     else:
         print(__doc__)

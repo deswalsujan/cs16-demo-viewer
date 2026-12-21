@@ -49,6 +49,14 @@ K = (f"D.kills.find((k) => {{ const r = M.rounds.find((x) => x.n === k.round); r
      f" && !k.wb.loose && /{KILLER}/.test(nameAt(k.killer, k.t)) && /{VICTIM}/.test(nameAt(k.victim, k.t)); }})")
 EYES, FREE, BEHIND = '#cam3 [data-c="eyes"]', '#cam3 [data-c="free"]', '#cam3 [data-c="chase"]'
 EYES_ZOOM = 1.3  # the most zoom while the view is in Player's eyes (Sujan, 21 Dec 2026)
+
+
+def crosshair_medium(pg):
+    """the Crosshair row of View settings on Medium, set without showing the click: with nothing saved the viewer
+    draws Large (Sujan, 22 Dec 2026: Medium, from before shot 3 on)"""
+    v(pg, "$('xh3').value = 'medium'; $('xh3').dispatchEvent(new Event('change')); 0")
+    if v(pg, "$('xh3').value") != 'medium':
+        raise SystemExit('render: the crosshair is not on Medium')
 IN_EYES = "(typeof R3 !== 'undefined' && !!R3 && !!D && viewMode !== '2d' && cam3.mode === 'eyes')"
 
 
@@ -186,6 +194,13 @@ class Rec:
             self.cursor_out()
         if sel and (not b or not self.on(b)):
             raise SystemExit(f'render: the cursor at {self.cx:.0f},{self.cy:.0f} is not on {sel} ({b})')
+        # what is on top under the cursor, not only its box (Sujan, 22 Dec 2026: a click meant for the 3D view landed on
+        # the View settings menu over it and ticked Hide all overlays)
+        if sel and real and not self.pg.locator(sel).first.evaluate(
+                '(el, p) => { const h = document.elementFromPoint(p[0], p[1]); return !!h && (el === h || el.contains(h)); }',
+                [self.cx, self.cy]):
+            top = v(self.pg, f"(() => {{ const h = document.elementFromPoint({self.cx}, {self.cy}); return h ? h.tagName + '#' + h.id + '.' + h.className : null; }})()")
+            raise SystemExit(f'render: at {self.cx:.0f},{self.cy:.0f} the click would land on {top}, not on {sel}')
         v(self.pg, '__cursor.click(); 0')
         entry = {'frame': self.n if self.keep else None, 'sel': sel or 'the drawn select list', 'x': round(self.cx, 1), 'y': round(self.cy, 1), 'moved': [0, 0], 'after': None}
         self.checks.append(entry)
@@ -469,6 +484,7 @@ def shot2(rec, pg):
 def shot3(rec, pg):
     if rec.trial:
         rec.keep, rec.limit = True, 90
+    crosshair_medium(pg)
     rec.mark('shot3')
     ex, ey = rec.box(EYES)
     rec.zoom(EYES_ZOOM, ex + 120, ey + 60, 0.6)  # the view goes into Player's eyes at the click
@@ -516,6 +532,7 @@ def start_at(rec, pg, HL, t_js, cam, demo, who):
     followed at demo time t_js (JS, since a kill's time is known only once the demo is open)"""
     rec.log['demo'] = demo
     open_demo(pg, HL, demo)
+    crosshair_medium(pg)
     for _ in range(20000):
         if v(pg, 'M.seenPending === 0'):  # undefined until the check starts
             break
@@ -688,10 +705,15 @@ def seg_end(rec, pg, HL):
     rec.to('label:has(#radar3)', 0.5)
     rec.click('label:has(#radar3)', out=False)
     rec.hold(0.4)
-    gx, gy = rec.box('#gl')
-    rec.move(gx + 120, gy - 60, 0.6)
-    rec.click('#gl')  # outside the menu: it only closes it; the cursor fades out
+    # outside the menu, on the open 3D view to its right and above the radar in the corner: the click only closes it
+    before = v(pg, "[$('van3').checked, $('dn3').value, $('glow3').checked, $('radar3').checked]")
+    g, m = rec.bbox('#gl'), rec.bbox('#vsetPanel')
+    rec.move((m['x'] + m['width'] + g['x'] + g['width']) / 2, g['y'] + g['height'] * 0.3, 0.6)
+    rec.click('#gl')  # the cursor fades out
     rec.hold(0.3)
+    after = v(pg, "[$('van3').checked, $('dn3').value, $('glow3').checked, $('radar3').checked]")
+    if after != before or not v(pg, "$('vsetPanel').hidden"):
+        raise SystemExit(f'render: the click outside View settings changed it ({before} to {after}) or left it open')
     rec.zoom(1.0, 720, 405, 0.7)
     rec.hold(1.5)
     rec.key('t', label='T')
