@@ -69,7 +69,8 @@ Nothing is taken out; each part stays, moves down or moves into another doc:
 Every file and folder of today's list, plus the repo root's `README.md`, `.github/`, `.claude/`, `.gitattributes`,
 `.gitignore` and `.nojekyll`, and the three files added to `src/` since the list was written (`light.js`, `hud.js`,
 `shotfx.js`). Every line is under 90 characters. Today's line for `CLAUDE.md` says it also loads `LIMITS.md`; it
-hasn't since 26 Nov 2026 (`AGENTS.md`), so the tree leaves that out. `start_disabled.png` in the root is a screenshot
+hasn't since 26 Nov 2026 (`AGENTS.md`), so the tree leaves that out. The `.claude/` and `CLAUDE.md` lines name Claude Code to say what the files are, and stay
+(Sujan, 22 Dec 2026). `start_disabled.png` in the root is a screenshot
 committed by mistake (IDEAS.md), so it isn't listed; `dist/` is ignored by git.
 
 ```
