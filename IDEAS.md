@@ -134,6 +134,14 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
+**The launch video and README GIFs** (Sujan's brief, 21 Dec 2026: a Show HN video, README GIFs and a new top of the README, on `wip/launch-video`; the storyboard approved with nine changes, Sujan, 21 Dec 2026, `DECISIONS.md`; `docs/launch-video-storyboard.md`; the scripts in `tests/media/`)
+- [ ] **The launch video**
+  - Status: the 3 s trial rendered (shot 3's **Eyes** click, 21 Dec 2026); shot 4's marker confirmed by playing through the kill; three shot 5 angles probed.
+  - Next step: Sujan's OK on the trial's frames, shot 5's angle, **Kill lines** off until shot 5, and every caption and the end card's text; then the full render (about 25 minutes, on his go), the README's top section as a draft in `docs/proposed/` while it runs (not in the pull request yet), the pull request.
+  - Decided so far: the storyboard with his nine changes (Sujan, 21 Dec 2026; `DECISIONS.md`).
+- [ ] **The wallbang of shots 4 and 5 in his game** (Sujan): checks a and b of the review zip of 21 Dec 2026 on Na`Vi vs FX, Dust2, SEC 2011 final: R21 1:11, Zeus on 742; R14 0:36, Zeus on KUBEN. If R21 is wrong, shots 4 and 5 move to R14 (Sujan, 21 Dec 2026).
+- [ ] Claude, later (seen 21 Dec 2026 while making the launch video): **A wallbang's kill line across the shooter's own view**: in **Player's eyes** on Zeus at R21 1:11 of Na`Vi vs FX, Dust2, SEC 2011 final, as he kills 742 through the corner, the pink dashed kill line runs across the right half of his view at head height. A line from his own eye would show as a dot, so the line's start and the camera's eye are likely apart; not looked into.
+
 **Sujan's feedback on five new demos, 2 Dec 2026** (four items reported; Claude's report: `tests/logs/new-demos-feedback-2026-12-02.md`; go on all four, one pull request, no mockup, Sujan, 2 Dec 2026, `DECISIONS.md`; the five demos become test demos once Claude says how many minutes they add to the full checks)
 - Done, in the archive (0.28.11, 2 Dec 2026): **Team names: a tag in a bracket around tag and name**, **Doors and lifts blended between snapshots in 3D**, **The Finals demos' rounds** and **The kill feed's icons: orange for every kill**; their by-eye checks are in the **By-eye round**.
 - Done (2 Dec 2026): **The five new demos as test demos** (Sujan's yes, 2 Dec 2026, after the measure: under half a minute added to the full checks): moved to `~/code/cs16-data/test-demos` with their rows in `tests/DEMOS.md` and `tests/demos-manifest.md` (97 demos); the GP Tourney final's map 3 in `tests/expected/` as SuS 16:12 (Sujan's result).

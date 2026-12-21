@@ -1,0 +1,210 @@
+"""Builds the launch video and the README GIFs from render.py's frames (docs/launch-video-storyboard.md), with ffmpeg.
+
+Usage:
+  python3 compose.py segment DIR            DIR/segment.mp4: DIR's frames with their zooms, captions, key badges and
+                                            frozen frames, 1920x1080, 30 fps, nearly lossless (crf 14)
+  python3 compose.py stills DIR FRAME...    DIR/still_N.png: those frames of DIR/segment.mp4, for review
+  python3 compose.py final OUT.mp4 SEG...   the segments joined with 0.3 s crossfades, then the end card; H.264 in two
+                                            passes, sized to stay under 20 MB
+  python3 compose.py gif OUT.gif DIR FIRST LAST [3d]   frames FIRST to LAST of DIR, no zooms (3d: the 3D view only), as
+                                            a GIF under 5 MB: 800 px wide at 15 fps, smaller or slower until it fits
+
+Zooms: each one starts at a frame render.py logged (a click) and eases (smoothstep) from the zoom before it to its own
+over its length; the crop is scaled to 1920x1080 by ffmpeg's zoompan. The cursor and the click ripple are already in
+the frames (overlay.js), so they zoom with the page. Captions and key badges are drawn after the zoom, so they keep
+their size: Verdana from the computer (the page's own heading font), nothing downloaded.
+"""
+import json, os, shutil, subprocess, sys, tempfile
+from PIL import Image, ImageDraw, ImageFont
+
+W, H, SRC_W, SRC_H, FPS = 1920, 1080, 2880, 1620, 30
+FONT_DIRS = ['/System/Library/Fonts/Supplemental', '/usr/share/fonts/truetype/msttcorefonts', 'C:/Windows/Fonts']
+
+
+def font(bold, size):
+    for d in FONT_DIRS:
+        for n in (['Verdana Bold.ttf', 'verdanab.ttf'] if bold else ['Verdana.ttf', 'verdana.ttf']):
+            if os.path.exists(os.path.join(d, n)):
+                return ImageFont.truetype(os.path.join(d, n), size)
+    return ImageFont.load_default()
+
+
+def ffmpeg(*args):
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', *args], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('ffmpeg: ' + r.stderr[-2000:])
+
+
+def pill(text, path, size=34):
+    """a caption: white Verdana Bold on a dark rounded box"""
+    f = font(True, size)
+    l, t, r, b = f.getbbox(text)
+    pw, ph = r - l + 2 * 28, b - t + 2 * 16
+    im = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=ph // 2, fill=(12, 14, 17, 215), outline=(255, 255, 255, 40), width=2)
+    d.text((28 - l, 16 - t), text, font=f, fill=(255, 255, 255, 255))
+    im.save(path)
+    return pw, ph
+
+
+def keycap(label, path, size=36):
+    """a key badge: the key's name on a light key cap"""
+    f = font(True, size)
+    l, t, r, b = f.getbbox(label)
+    kw, kh = max(r - l + 2 * 24, 76), b - t + 2 * 18
+    im = Image.new('RGBA', (kw + 8, kh + 10), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((4, 8, kw + 3, kh + 9), radius=14, fill=(0, 0, 0, 120))
+    d.rounded_rectangle((4, 2, kw + 3, kh + 1), radius=14, fill=(240, 236, 226, 245), outline=(150, 140, 120, 255), width=2)
+    d.text((4 + (kw - (r - l)) / 2 - l, 2 + 18 - t), label, font=f, fill=(25, 25, 25, 255))
+    im.save(path)
+    return kw + 8, kh + 10
+
+
+def timeline(log):
+    """the source frame of each output frame (frozen frames repeated), and where each source frame first shows"""
+    fr = {f['frame']: f['frames'] for f in log['freezes']}
+    seq, first = [], {}
+    for i in range(len(log['frames'])):
+        first[i] = len(seq)
+        seq.append(i)
+        seq += [i] * fr.get(i, 0)
+    first[len(log['frames'])] = len(seq)
+    return seq, first
+
+
+def piecewise(keys, start):
+    """an ffmpeg expression of `on`: start, then each key eased in over its frames ([(frame, frames, value)])"""
+    expr, cur = None, start
+    parts = []
+    for a, n, val in sorted(keys):
+        b = a + max(1, n)
+        parts.append((a, b, cur, val))
+        cur = val
+    expr = f'{parts[-1][3]:.4f}' if parts else f'{start:.4f}'
+    for a, b, v0, v1 in reversed(parts):
+        p = f'(on-{a})/{b - a}'
+        ease = f'({v0:.4f}+({v1 - v0:.4f})*({p})*({p})*(3-2*{p}))'
+        expr = f'if(lt(on,{a}),{v0:.4f},if(lt(on,{b}),{ease},{expr}))'
+    return expr
+
+
+def segment(d):
+    log = json.load(open(os.path.join(d, 'log.json')))
+    seq, first = timeline(log)
+    tmp = tempfile.mkdtemp(prefix='compose_')
+    try:
+        for i, s in enumerate(seq):
+            os.symlink(os.path.abspath(os.path.join(d, f'f{s:05d}.jpg')), os.path.join(tmp, f'o{i:05d}.jpg'))
+        zk = [(first[z['frame']], z['frames'], z['z']) for z in log['zooms']]
+        xk = [(first[z['frame']], z['frames'], z['x']) for z in log['zooms']]
+        yk = [(first[z['frame']], z['frames'], z['y']) for z in log['zooms']]
+        Z, X, Y = piecewise(zk, 1), piecewise(xk, SRC_W / 2), piecewise(yk, SRC_H / 2)
+        zp = (f"zoompan=z='{Z}':x='max(0,min(iw-iw/zoom,({X})-iw/zoom/2))':y='max(0,min(ih-ih/zoom,({Y})-ih/zoom/2))'"
+              f":d=1:s={W}x{H}:fps={FPS}")
+        inputs, chains, last = ['-framerate', str(FPS), '-i', os.path.join(tmp, 'o%05d.jpg')], [f'[0:v]{zp},format=yuv420p[v0]'], 'v0'
+        k = 1
+        overlays = [('cap', c, *pill(c['text'], os.path.join(tmp, f'cap{k + i}.png'))) for i, c in enumerate(log['captions'])]
+        overlays += [('key', c, *keycap(c['label'], os.path.join(tmp, f'key{k + len(log["captions"]) + i}.png'))) for i, c in enumerate(log['keys'])]
+        for i, (kind, c, w, h) in enumerate(overlays):
+            path = os.path.join(tmp, f'{kind}{k + i}.png')
+            a = first[c['frame']] / FPS
+            dur = c['frames'] / FPS
+            inputs += ['-loop', '1', '-t', f'{dur:.3f}', '-i', path]
+            # a caption where render.py put it (low in the 3D view); a key badge above it
+            cx, bottom = (c.get('cx', W // 2), c.get('bottom', H - 175)) if kind == 'cap' else (c.get('cx', 733), c.get('bottom', 700))
+            x, y = int(cx - w / 2), int(bottom - h)
+            chains.append(f'[{k + i}:v]format=rgba,fade=in:st=0:d=0.2:alpha=1,fade=out:st={max(0, dur - 0.25):.3f}:d=0.25:alpha=1,setpts=PTS+{a:.3f}/TB[o{i}]')
+            chains.append(f'[{last}][o{i}]overlay={x}:{y}:eof_action=pass[v{i + 1}]')
+            last = f'v{i + 1}'
+        ffmpeg(*inputs, '-filter_complex', ';'.join(chains), '-map', f'[{last}]', '-frames:v', str(len(seq)),
+               '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', str(FPS), os.path.join(d, 'segment.mp4'))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return os.path.join(d, 'segment.mp4')
+
+
+def stills(d, frames):
+    for n in frames:
+        ffmpeg('-i', os.path.join(d, 'segment.mp4'), '-vf', f'select=eq(n\\,{n})', '-frames:v', '1', os.path.join(d, f'still_{n}.png'))
+
+
+def end_card(path, sec=4):
+    im = Image.new('RGB', (W, H), (14, 16, 19))
+    d = ImageDraw.Draw(im)
+    lines = [('CS 1.6 ', 'DEMO VIEWER', 96, True), ('deswalsujan.github.io/cs16-demo-viewer', None, 44, False),
+             ('Free and open source. Uses your own CS 1.6 files.', None, 32, False)]
+    y = 360
+    for a, b, size, bold in lines:
+        f = font(bold, size)
+        wa = f.getlength(a) + (f.getlength(b) if b else 0)
+        x = (W - wa) / 2
+        d.text((x, y), a, font=f, fill=(240, 236, 226))
+        if b:
+            d.text((x + f.getlength(a), y), b, font=f, fill=(214, 186, 116))
+        y += size + 48
+    png = path + '.png'
+    im.save(png)
+    ffmpeg('-loop', '1', '-t', str(sec), '-i', png, '-r', str(FPS), '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', path)
+    return path
+
+
+def duration(p):
+    return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout)
+
+
+def final(out, segs):
+    tmp = tempfile.mkdtemp(prefix='final_')
+    try:
+        parts = list(segs) + [end_card(os.path.join(tmp, 'end.mp4'))]
+        inputs, chain, last, t = [], [], '0:v', 0.0
+        for i, p in enumerate(parts):
+            inputs += ['-i', p]
+        x = 0.3
+        t = duration(parts[0])
+        for i in range(1, len(parts)):
+            chain.append(f'[{last}][{i}:v]xfade=transition=fade:duration={x}:offset={t - x:.3f}[x{i}]')
+            last = f'x{i}'
+            t += duration(parts[i]) - x
+        joined = os.path.join(tmp, 'joined.mp4')
+        ffmpeg(*inputs, '-filter_complex', ';'.join(chain), '-map', f'[{last}]', '-c:v', 'libx264', '-crf', '12', '-pix_fmt', 'yuv420p', joined)
+        # two passes at the bitrate that lands at about 18.5 MB, under the 20 MB limit
+        kbps = int(18.5 * 8 * 1024 / duration(joined))
+        common = ['-i', joined, '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{kbps}k', '-pix_fmt', 'yuv420p', '-an']
+        log = os.path.join(tmp, 'pass')
+        ffmpeg(*common, '-pass', '1', '-passlogfile', log, '-f', 'mp4', os.devnull)
+        ffmpeg(*common, '-pass', '2', '-passlogfile', log, '-movflags', '+faststart', out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f'{out}: {os.path.getsize(out) / 1e6:.1f} MB, {duration(out):.1f} s')
+
+
+def gif(out, d, a, b, only3d=False):
+    tmp = tempfile.mkdtemp(prefix='gif_')
+    try:
+        for i in range(a, b + 1):
+            os.symlink(os.path.abspath(os.path.join(d, f'f{i:05d}.jpg')), os.path.join(tmp, f'g{i - a:05d}.jpg'))
+        crop = 'crop=2200:1324:0:102,' if only3d else ''
+        for width, fps in ((800, 15), (720, 15), (720, 12), (640, 12), (560, 10)):
+            vf = f'{crop}fps={fps},scale={width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=192:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle'
+            ffmpeg('-framerate', str(FPS), '-i', os.path.join(tmp, 'g%05d.jpg'), '-filter_complex', vf, out)
+            if os.path.getsize(out) < 5e6:
+                break
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f'{out}: {os.path.getsize(out) / 1e6:.2f} MB at {width} px, {fps} fps')
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1]
+    if cmd == 'segment':
+        print(segment(sys.argv[2]))
+    elif cmd == 'stills':
+        stills(sys.argv[2], [int(x) for x in sys.argv[3:]])
+    elif cmd == 'final':
+        final(sys.argv[2], sys.argv[3:])
+    elif cmd == 'gif':
+        gif(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), len(sys.argv) > 6 and sys.argv[6] == '3d')
+    else:
+        print(__doc__)
