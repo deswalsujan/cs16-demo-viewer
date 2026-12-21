@@ -72,6 +72,11 @@ def page_copy():
     html = open(os.path.join(REPO, 'index.html'), encoding='utf-8').read()
     i = html.rindex('})();')
     html = html[:i] + 'window.__v = (c) => eval(c);\n' + html[i:]
+    # Kill lines for some kills only, where the render sets window.__klOnly (shot 5: the wallbang's alone; Sujan,
+    # 21 Dec 2026, since markeloff's orange line on PASHA crossed the frame)
+    kl = 'if (opts.lines && k.kpos && k.kpos.every(Number.isFinite)'
+    assert html.count(kl) == 1, 'stage: the kill lines loop has changed'
+    html = html.replace(kl, 'if (opts.lines && (!window.__klOnly || window.__klOnly(k)) && k.kpos && k.kpos.every(Number.isFinite)')
     d = tempfile.mkdtemp(prefix='media_page_')
     atexit.register(shutil.rmtree, d, True)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html)

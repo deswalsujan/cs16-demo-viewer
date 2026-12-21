@@ -60,6 +60,14 @@
   }
   C.move = (x, y) => { build(); C.x = x; C.y = y; };
   C.click = () => { build(); C.clicks.push({ x: C.x, y: C.y, at: V.t }); };
+  // the cursor and its last ripple move with the button clicked when the click moves that button (the spectator bars
+  // pushing the camera buttons down; Sujan, 21 Dec 2026), drawn at once so the next screenshot has them there
+  C.shift = (dx, dy) => {
+    C.x += dx; C.y += dy;
+    const last = C.clicks[C.clicks.length - 1];
+    if (last) { last.x += dx; last.y += dy; }
+    C.draw(V.t);
+  };
   C.draw = (t) => {
     if (!C.el) return;
     const last = C.clicks[C.clicks.length - 1];
@@ -71,6 +79,21 @@
       return `<i style="left:${c.x - r}px; top:${c.y - r}px; width:${2 * r}px; height:${2 * r}px; opacity:${(1 - a).toFixed(3)}"></i>`;
     }).join('');
   };
+  // a select's open list, drawn where the browser draws its own: a headless browser leaves the native list out of
+  // screenshots (the Wallbangs filter, shot 4). Its items are the select's real options; the one under the cursor is lit.
+  C.menu = (x, y, w, items, hi, font) => {
+    build();
+    let m = document.getElementById('__menu');
+    if (!m) {
+      m = document.createElement('div'); m.id = '__menu';
+      m.style.cssText = 'position:fixed; z-index:2147483645; pointer-events:none; background:#2a2e34; color:#ece8de; border:1px solid rgba(255,255,255,.14); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,.5); padding:4px 0;';
+      document.body.appendChild(m);
+    }
+    m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.minWidth = w + 'px'; m.style.font = font;
+    m.innerHTML = items.map((s, i) => `<div style="padding:5px 14px; white-space:nowrap; ${i === hi ? 'background:#3a6fd8; color:#fff;' : ''}">${s}</div>`).join('');
+    return [...m.children].map((d) => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  };
+  C.menuHide = () => { const m = document.getElementById('__menu'); if (m) m.remove(); };
   V.hooks.push((t) => C.draw(t));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
