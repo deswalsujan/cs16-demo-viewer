@@ -777,15 +777,18 @@ def seg_end(rec, pg, HL):
     rec.hold(4.0)
 
 
-# Top: the README's first GIF, not in the video: round 21 of Na`Vi vs FX from above, the free camera standing still,
+# Top: the README's first GIF, not in the video: round 21 of Na`Vi vs FX along a street, the free camera standing still,
 # so only the players move and the GIF can be 800 px wide (Sujan, 22 Dec 2026)
 
-TOP_FROM, TOP_TO = 31.0, 40.0  # seconds after round 21's freeze time: its five kills, 32.9 to 38.4 s
-# yaw, pitch and distance from the middle of the five victims where they die (PASHA, 742, NEO, KUBEN, Loord), as
-# Sujan asked: the frame all map, with no sky and none of the black wall Dust2's own light leaves at 559 1167 (face
-# 1022), the five players in it (22 Dec 2026); found by rendering framings, 600 units the farthest with no sky
-TOP_CAM = (0, 64, 600)
-TOP_STILL = 36.4  # the still for review: three kills in the feed
+TOP_FROM, TOP_TO = 34.0, 40.0  # seconds after round 21's freeze time: rendered from, to
+# the GIF: from the round clock's 1:09 (35.0 s), Zeus against Loord in the middle, to Counter-Terrorists Win! on screen
+# (it shows at 38.42 s, with Zeus's kill on Loord, for 2.5 s), 4.6 s (Sujan, 22 Dec 2026)
+TOP_GIF = (35.0, 39.6)
+# the camera: 35 degrees down at yaw 312, 460 units from a point of the street, looking along it to the A site's
+# buildings; no sky, sand or black wall in the frame and no wall within 250 units of the camera (Sujan, 22 Dec 2026, of
+# a lower framing; found by rendering framings and picked by eye); 64 degrees from above before
+TOP_CAM = ([-170, 1250, 0], 312, 35, 460)
+TOP_STILL = 38.0  # the still for review: Zeus and Loord face each other
 
 
 def seg_top(rec, pg, HL):
@@ -793,17 +796,16 @@ def seg_top(rec, pg, HL):
     start_at(rec, pg, HL, f'{freeze_end_js(21)} + {TOP_FROM}', 'free', stage.DEMO, 'null')
     t0 = freeze_end(pg, 21)
     v(pg, 'if (!opts.names) $("tgNames").click(); resetCam3(); 0')
-    yaw, pitch, d = TOP_CAM
-    v(pg, f"""(() => {{ const ks = roundAt({t0} + 1).kills, C = [0, 0, 0];
-      for (const k of ks) {{ const s = playerState(k.victim, k.t - 0.05); C[0] += s.x / ks.length; C[1] += s.y / ks.length; C[2] += (s.z + 36) / ks.length; }}
-      const y = {yaw} * Math.PI / 180, p = {pitch} * Math.PI / 180, f = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), -Math.sin(p)];
-      cam3.pos = C.map((c, i) => c - f[i] * {d}); cam3.yaw = {yaw}; cam3.pitch = {pitch}; }})()""")
+    aim, yaw, pitch, d = TOP_CAM
+    # R3.vis: the names' line of sight worked out again from this camera, not kept from the last
+    v(pg, f"""(() => {{ const C = {aim}, y = {yaw} * Math.PI / 180, p = {pitch} * Math.PI / 180, f = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), -Math.sin(p)];
+      cam3.pos = C.map((c, i) => c - f[i] * {d}); cam3.yaw = {yaw}; cam3.pitch = {pitch}; R3.vis = null; }})()""")
     if v(pg, "[cam3.mode, selected, !!opts.names, !!opts.lines]") != ['free', None, True, False]:
         raise SystemExit('render: the top GIF is not on the free camera with Names on and Kill lines off')
     rec.hold_until(f'T >= {t0} + {TOP_STILL}')
     rec.snap('top')
     rec.hold_until(f'T >= {t0} + {TOP_TO}')
-    rec.log['top'] = [t0 + TOP_FROM + 0.5, t0 + TOP_TO - 0.3]  # the GIF's stretch, in demo time
+    rec.log['top'] = [t0 + TOP_GIF[0], t0 + TOP_GIF[1]]  # the GIF's stretch, in demo time
 
 
 SEGMENTS = {'main': seg_main, 'wallbang': seg_wallbang, 'end': seg_end, 'trial': seg_trial, 'top': seg_top}

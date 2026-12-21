@@ -14,7 +14,7 @@ the maps, player models and sounds of your own game, with easier controls and mo
 player: a kill timeline, round and player stats, the Tab scoreboard, and a wallbang finder. Admins can check a
 suspected cheater with **See through walls**.
 
-![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21 from above, its five kills in nine seconds](docs/media/main.gif)
+![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
 **[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, about 80 seconds:
 opening a demo, the cameras, a wallbang through a container and **See through walls**)
