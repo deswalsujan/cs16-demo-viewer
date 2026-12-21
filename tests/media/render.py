@@ -488,7 +488,8 @@ def start_at(rec, pg, HL, t_js, cam, demo, who):
     v(pg, f'selected = {who}; seek({t_js}); playing = true; setPlayIcon(); setCam("{cam}", true); renderPane(); 0')
     for _ in range(3):
         v(pg, '__vclock.step(33.3)')
-    rec.cx, rec.cy = 560.0, 470.0
+    # the cursor off the page, bottom right, until the shot moves it in (Sujan, 21 Dec 2026: not on a player at a cut)
+    rec.cx, rec.cy = 1480.0, 880.0
     v(pg, f'__cursor.move({rec.cx}, {rec.cy}); 0')
 
 
@@ -575,6 +576,9 @@ def shot5(rec, pg, kt, row):
     rec.caption('Replay it from any angle', 8.0)
     rec.to(FREE, 0.45)
     rec.click(FREE)
+    # nobody selected, so the free camera draws the killer in his team's colour, not the selected player's gold
+    # (Sujan, 21 Dec 2026: CT blue and T red, as in the rest of the video)
+    v(pg, 'selected = null; 0')
     rec.hold(0.1)
     target = shot5_cam_js()
     x0, y0 = rec.cx, rec.cy
@@ -594,7 +598,7 @@ def shot5(rec, pg, kt, row):
     # the frame on the kill itself: the victim's outline goes when he dies and the line comes at the kill, so only
     # this moment draws both (Sujan, 21 Dec 2026: freeze on the first frame with both); then 1.5 s held
     rec.frame(ms=v(pg, f'({kt} + {lag} - T) * 1000') + 0.0005)
-    if v(pg, BOTH_DRAWN) != [True, True]:
+    if v(pg, 'selected') is not None or v(pg, BOTH_DRAWN) != [True, True]:
         raise SystemExit(f"render: shot 5's frozen frame lacks the victim's outline or the line: {v(pg, BOTH_DRAWN)}")
     rec.snap('side')
     rec.freeze(1.5)

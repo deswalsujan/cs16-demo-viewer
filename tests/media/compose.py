@@ -13,6 +13,8 @@ Usage:
   python3 compose.py gif OUT.gif DIR FIRST LAST [3d]   frames FIRST to LAST of DIR, no zooms (3d: the 3D view only), as
                                             a GIF under 5 MB: 800 px wide at 15 fps, smaller or slower until it fits
 
+Fades: the frames render.py marks (the folder picked in shot 1a) blend in from the frame before them.
+
 Zooms: each one starts at a frame render.py logged (a click) and eases (smoothstep) from the zoom before it to its own
 over its length; the crop is scaled to 1920x1080 by ffmpeg's zoompan. The cursor and the click ripple are already in
 the frames (overlay.js), so they zoom with the page. Captions and key badges are drawn after the zoom, so they keep
@@ -99,8 +101,21 @@ def segment(d):
     seq, first = timeline(log)
     tmp = tempfile.mkdtemp(prefix='compose_')
     try:
+        # fades: a change the page makes at once (the folder picked) blends in from the frame before it
+        src = {}
+        for fd in log.get('fades', []):
+            a, n = fd['frame'], max(1, fd['frames'])
+            if a < 1:
+                continue
+            before = Image.open(os.path.join(d, f'f{a - 1:05d}.jpg')).convert('RGB')
+            for k in range(n):
+                if a + k >= len(log['frames']):
+                    break
+                out = os.path.join(tmp, f'fade{a + k:05d}.jpg')
+                Image.blend(before, Image.open(os.path.join(d, f'f{a + k:05d}.jpg')).convert('RGB'), (k + 1) / (n + 1)).save(out, quality=95)
+                src[a + k] = out
         for i, s in enumerate(seq):
-            os.symlink(os.path.abspath(os.path.join(d, f'f{s:05d}.jpg')), os.path.join(tmp, f'o{i:05d}.jpg'))
+            os.symlink(src.get(s) or os.path.abspath(os.path.join(d, f'f{s:05d}.jpg')), os.path.join(tmp, f'o{i:05d}.jpg'))
         zk = [(first[z['frame']], z['frames'], z['z']) for z in log['zooms']]
         xk = [(first[z['frame']], z['frames'], z['x']) for z in log['zooms']]
         yk = [(first[z['frame']], z['frames'], z['y']) for z in log['zooms']]
