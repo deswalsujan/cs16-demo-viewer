@@ -118,10 +118,11 @@ Seen in the launch video's shot 4 (RobbaN on ari, SK vs eSTRO, Nuke, WCG 2008, R
 
 ### Changed
 - `tests/page/hit_numbers_timing.js` checks the new timing: the red skull, the kill feed's line and the marker in the first frame the 3D view has drawn the kill, and the marker's length at 0.25x and at 1x. It looked for the ✕, which the red skull replaced in 0.26.16, and compared with the 2D view's kill feed.
+- `tests/demo_search_check.py`'s **Damage numbers** items **Wallbangs** and **Both** look at 0.03 s after the kill as the 3D view draws it (the kill + 0.03 s + `LAG3`), and **Direct hits**' "no skull" half too; the rest keep the kill + 0.03 s (Sujan, 22 Dec 2026).
 
 ### How it was tested
 - `tests/page/hit_numbers_timing.js` on k1ck vs eq, Nuke, DreamHack Winter 2011 and SK vs eSTRO, Nuke, WCG 2008, six wallbang kills each: passes on this build; on 0.28.11 the skull, the line and the marker came 0.08 to 0.10 s before the kill was drawn, and at 0.25x the marker was gone before it.
-- The eleven release checks: ten pass as on 0.28.11 (`ground_truth_check.py`: 0 mismatches, 10 known gaps); `demo_search_check.py` fails its two damage number items, which look 0.03 s after a kill, before the 3D view draws it now, and once the load card item seen in 0.28.3. Full log: `tests/logs/0.28.12.md`.
+- The eleven release checks: ten pass as on 0.28.11 (`ground_truth_check.py`: 0 mismatches, 10 known gaps); `demo_search_check.py` failed its two damage number items, which looked 0.03 s after a kill, before the 3D view draws it now, and once the load card item seen in 0.28.3; with its damage number moment moved, run again whole: all passed. Full log: `tests/logs/0.28.12.md`.
 
 ### Discussed, not changed
 - How wallbangs are found, the picture check and the kills' times (Sujan, 22 Dec 2026: display timing only).
