@@ -146,7 +146,8 @@ def segment(d):
               f":d=1:s={W}x{H}:fps={FPS}")
         inputs, chains, last = ['-framerate', str(FPS), '-i', os.path.join(tmp, 'o%05d.jpg')], [f'[0:v]{zp},format=yuv420p[v0]'], 'v0'
         k = 1
-        overlays = [('cap', c, *pill(c['text'], os.path.join(tmp, f'cap{k + i}.png'))) for i, c in enumerate(log['captions'])]
+        overlays = [('cap', dict(c, frames=n), *pill(c['text'], os.path.join(tmp, f'cap{k + i}.png')))
+                    for i, (c, n) in enumerate(zip(log['captions'], caption_frames(log, first)))]
         overlays += [('key', c, *keycap(c['label'], os.path.join(tmp, f'key{k + len(log["captions"]) + i}.png'))) for i, c in enumerate(log['keys'])]
         for i, (kind, c, w, h) in enumerate(overlays):
             path = os.path.join(tmp, f'{kind}{k + i}.png')
@@ -164,6 +165,14 @@ def segment(d):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return os.path.join(d, 'segment.mp4')
+
+
+def caption_frames(log, first):
+    """each caption's length in output frames, cut short where the next caption starts, so two never share the screen
+    (shot 1's first caption ran 0.7 s into "Search your demos", the folder pick taking less than its 4 s)"""
+    starts = [first[c['frame']] for c in log['captions']]
+    return [min(c['frames'], *(b - a for b in starts if b > a)) if any(b > a for b in starts) else c['frames']
+            for c, a in zip(log['captions'], starts)]
 
 
 def zoom_at(log, first, o):
@@ -198,9 +207,9 @@ def snaps(d):
             cw, ch = SRC_W / z, SRC_H / z
             x0, y0 = max(0, min(SRC_W - cw, x - cw / 2)), max(0, min(SRC_H - ch, y - ch / 2))
             im = im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
-            for i, c in enumerate(log['captions']):
+            for i, (c, n) in enumerate(zip(log['captions'], caption_frames(log, first))):
                 a = first[c['frame']]
-                if a <= o < a + c['frames']:
+                if a <= o < a + n:
                     path = os.path.join(tmp, f'cap{i}.png')
                     w, h = pill(c['text'], path)
                     cap = Image.open(path)
@@ -245,19 +254,22 @@ def final(out, segs):
     tmp = tempfile.mkdtemp(prefix='final_')
     try:
         parts = list(segs) + [end_card(os.path.join(tmp, 'end.mp4'))]
-        inputs, chain, last, t = [], [], '0:v', 0.0
+        inputs, chain, last, t = [], [], 'v0', 0.0
         for i, p in enumerate(parts):
             inputs += ['-i', p]
+            # one timebase, frame rate and pixel format for all, since xfade refuses two different timebases (a concat's
+            # output against the end card's)
+            chain.append(f'[{i}:v]setpts=PTS-STARTPTS,fps={FPS},format=yuv420p,setsar=1,settb=AVTB[v{i}]')
         x = 0.3
         t = duration(parts[0])
         demo = lambda p: json.load(open(os.path.join(os.path.dirname(os.path.abspath(p)), 'log.json'))).get('demo')
         demos = [demo(p) for p in segs] + [None]
         for i in range(1, len(parts)):
             if i < len(segs) and demos[i] != demos[i - 1]:
-                chain.append(f'[{last}][{i}:v]concat=n=2:v=1:a=0[x{i}]')  # another demo: a clean cut
+                chain.append(f'[{last}][v{i}]concat=n=2:v=1:a=0[x{i}]')  # another demo: a clean cut
                 t += duration(parts[i])
             else:
-                chain.append(f'[{last}][{i}:v]xfade=transition=fade:duration={x}:offset={t - x:.3f}[x{i}]')
+                chain.append(f'[{last}][v{i}]xfade=transition=fade:duration={x}:offset={t - x:.3f}[x{i}]')
                 t += duration(parts[i]) - x
             last = f'x{i}'
         joined = os.path.join(tmp, 'joined.mp4')
