@@ -781,7 +781,11 @@ def seg_end(rec, pg, HL):
 # so only the players move and the GIF can be 800 px wide (Sujan, 22 Dec 2026)
 
 TOP_FROM, TOP_TO = 31.0, 40.0  # seconds after round 21's freeze time: its five kills, 32.9 to 38.4 s
-TOP_IN = 2.2  # the overview camera moved this many times closer to the middle of the kills, so the players read
+# yaw, pitch and distance from the middle of the five victims where they die (PASHA, 742, NEO, KUBEN, Loord), as
+# Sujan asked: the frame all map, with no sky and none of the black wall Dust2's own light leaves at 559 1167 (face
+# 1022), the five players in it (22 Dec 2026); found by rendering framings, 600 units the farthest with no sky
+TOP_CAM = (0, 64, 600)
+TOP_STILL = 36.4  # the still for review: three kills in the feed
 
 
 def seg_top(rec, pg, HL):
@@ -789,13 +793,14 @@ def seg_top(rec, pg, HL):
     start_at(rec, pg, HL, f'{freeze_end_js(21)} + {TOP_FROM}', 'free', stage.DEMO, 'null')
     t0 = freeze_end(pg, 21)
     v(pg, 'if (!opts.names) $("tgNames").click(); resetCam3(); 0')
-    # toward where the round's victims die, along the line from the camera, so that spot stays where it was in the view
-    v(pg, f"""(() => {{ const ks = roundAt({t0} + 1).kills, c = [0, 0, 0];
-      for (const k of ks) {{ const s = playerState(k.victim, k.t - 0.05); c[0] += s.x / ks.length; c[1] += s.y / ks.length; c[2] += s.z / ks.length; }}
-      cam3.pos = cam3.pos.map((p, i) => c[i] + (p - c[i]) / {TOP_IN}); }})()""")
+    yaw, pitch, d = TOP_CAM
+    v(pg, f"""(() => {{ const ks = roundAt({t0} + 1).kills, C = [0, 0, 0];
+      for (const k of ks) {{ const s = playerState(k.victim, k.t - 0.05); C[0] += s.x / ks.length; C[1] += s.y / ks.length; C[2] += (s.z + 36) / ks.length; }}
+      const y = {yaw} * Math.PI / 180, p = {pitch} * Math.PI / 180, f = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), -Math.sin(p)];
+      cam3.pos = C.map((c, i) => c - f[i] * {d}); cam3.yaw = {yaw}; cam3.pitch = {pitch}; }})()""")
     if v(pg, "[cam3.mode, selected, !!opts.names, !!opts.lines]") != ['free', None, True, False]:
         raise SystemExit('render: the top GIF is not on the free camera with Names on and Kill lines off')
-    rec.hold(0.2)
+    rec.hold_until(f'T >= {t0} + {TOP_STILL}')
     rec.snap('top')
     rec.hold_until(f'T >= {t0} + {TOP_TO}')
     rec.log['top'] = [t0 + TOP_FROM + 0.5, t0 + TOP_TO - 0.3]  # the GIF's stretch, in demo time
