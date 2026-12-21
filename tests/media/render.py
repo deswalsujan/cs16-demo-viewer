@@ -620,9 +620,10 @@ def shot4(rec, pg, kt, row):
     v(pg, 'setSpeed(0.25); 0')  # as the speed menu's 0.25x does, the click not shown (Sujan, 22 Dec 2026)
     if v(pg, "[speed, $('bSpeed').textContent, $('speeds').hidden]") != [0.25, 'Speed 0.25×', True]:
         raise SystemExit('render: the speed is not 0.25x, or its menu is open')
-    # the marker starts when the clock passes the kill, the 3D view drawing the kill LAG3 later
+    # the clock passes the kill; the 3D view draws it LAG3 later, and since 0.28.12 the marker, the skull and the feed's
+    # line start then, the marker for 450 ms of the demo below 1x
     rec.hold_until(f'T >= {kt} + 0.03')
-    rec.snap('marker_start')
+    rec.snap('clock_at_kill')
     rec.hold_until(f'T >= {kt} + {lag} + 0.01')
     if not v(pg, f"selected === ({K}).killer && cam3.mode === 'eyes'"):
         raise SystemExit("render: shot 4's kill is not in the killer's eyes")
