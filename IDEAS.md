@@ -139,6 +139,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 
 **The launch video and README GIFs** (Sujan's brief, 21 Dec 2026: a Show HN video, README GIFs and a new top of the README, on `wip/launch-video`; the storyboard approved with nine changes, Sujan, 21 Dec 2026, `DECISIONS.md`; `docs/launch-video-storyboard.md`; the scripts in `tests/media/`)
 - Done, in the archive (#91, merged 26 Dec 2026): **The launch video**.
+- [ ] **The start screen for the launch** (Sujan, 26 Dec 2026; `DECISIONS.md`; on `wip/launch-page`): Windows only for visitors, the demo video's row, the tab icon. The mockups (`docs/proposed/launch-page-desktop-mock.jpg`, `docs/proposed/launch-page-phone-mock.jpg`, `docs/proposed/tab-icon-mock.png`) wait for his picks and his go; it takes in the next item and **The start screen on a Mac points to Steam's folder** below.
 - [ ] Claude, later (seen 26 Dec 2026 while checking the live page): **No tab icon**: the page names no icon, so the browser asks for `/favicon.ico` on GitHub Pages and gets a 404, the only error in the console; the tab shows the browser's blank icon.
 - [x] **Sujan: an old match page on HLTV.org still offers its demo** (26 Dec 2026; the README says so): open one CS 1.6 match page there and download its demo. Claude couldn't confirm it: the one page tried refused an automated visit, and an uploader's note of April 2024 elsewhere says HLTV.org's old match pages no longer list their demos. Confirmed by Sujan, 26 Dec 2026.
 - [ ] Claude, later (seen 26 Dec 2026 while building the README): **The start screen on a Mac points to Steam's folder**: on a Mac, step 1 shows Steam's Mac path and "The Half-Life folder from your Steam install" (`src/ui/folder.js`, `HL_EXAMPLE_MAC` and `HL_HELP`), while the README now tells Mac visitors to use a folder copied from their own Windows PC (Sujan, 26 Dec 2026).
@@ -413,7 +414,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - [ ] Sujan thinking about it, no action (2 Dec 2026: don't plan or build anything for it): **A click on the 3D view in the free camera does nothing**, which may confuse first-time viewers. One option he's weighing: a tutorial-style hint pointing to ↑/↓ or the Kills tab. Next to **A click on a player in the free camera** (parked, above) and **A first-visit tour**.
 
 **Tied to moving to sujandeswal.com** (not a dependency for anything else)
-- [ ] Remove the `noindex` tag that `build.py` adds to `index.html` (kept out of search results until then; indexing is fine on sujandeswal.com).
+- [ ] Remove the `noindex` tag that `build.py` adds to `index.html` (kept out of search results until then; indexing is fine on sujandeswal.com). Not tied to the move any more: it goes just before the Show HN post, planned for the week after 26 Dec 2026 (Sujan, 26 Dec 2026; `STATE.md`).
 - [ ] Privacy hardening (see "Other parked ideas").
 
 **Next on the roadmap:** item 2, the README Requirements list (below), then item 4, the next features, starting with opening duels and trades. The accuracy check on a fresh batch is done (0.15.1).
