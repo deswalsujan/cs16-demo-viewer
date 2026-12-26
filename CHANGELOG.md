@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.13](#02813-2026-12-26) 2026-12-26: Top bar's second line, clock
 - [0.28.12](#02812-2026-12-22) 2026-12-22: Kill marks when 3D draws
 - [0.28.11](#02811-2026-12-02) 2026-12-02: Tags, doors, time-outs, orange icon
 - [0.28.10](#02810-2026-12-02) 2026-12-02: Lists, search, rename, joined header
@@ -107,6 +108,23 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.13 (2026-12-26)
+
+Seen when `hud_check.py` first ran on Sujan's Windows PC; his go of 26 Dec 2026 in `DECISIONS.md`. On `wip/top-bar-rows` from main, with `notes/after-0.28.11` folded in.
+
+### Fixed
+- The spectator bars' top bar drew the **Terrorists** line and the round clock one game pixel too low: at 800x600 both start at row 36, in the game at 35 (all 12 of his 800x600 shots, and the game's own `Spectator.res`). Both are at 35 now, so the clock is level with its icon as in the game; the first line, the icon and the divider haven't moved (`drawGameBars`, `src/hud.js`).
+
+### Changed
+- `tests/hud_check.py` measures the top of the capital T in both lines, at exactly 20 and 35, and the clock's digits at 35. It took the first ink row of each line, which is the dot of the i in "Terrorists": level with the capitals on a Mac, a row above them on Windows, as in the game, so it failed on Windows.
+
+### How it was tested
+- `hud_check.py` on Windows: 34 of 34; on 0.28.12's build the new measure fails on exactly the T at 36 and the clock at 36. The same measure on a Mac picture of 0.28.0 reads as on Windows. Full log: `tests/logs/0.28.13.md`.
+
+### Discussed, not changed
+- The launch video isn't rendered again for this (Sujan, 26 Dec 2026).
+- The clock icon starts a row higher than in the game (31 against 32; both end at 45).
 
 ## 0.28.12 (2026-12-22)
 
