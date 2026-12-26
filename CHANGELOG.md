@@ -123,7 +123,8 @@ The start screen for the launch (Sujan, 26 Dec 2026; `DECISIONS.md`; mockups `do
 - On a phone the start screen reads from top to bottom, the headline, the video, the intro and the steps, and in any window up to 860 px wide it's as long as it needs; up to 0.28.13 it was cut off after the first lines, in a box to scroll inside.
 
 ### How it was tested
-- `start_screen_check.py` (new items for step 1 on each system, the video, the icon and the phone layout), `folder_row_test.py` (29 of 29; the Mac path's copy item is gone with the path) and `prefs_check.py` pass on the Mac, `start_screen_check.py` also with a browser that says Windows. In Chrome the video plays, pauses and jumps from the row and the footer. Full log: `tests/logs/0.28.14.md`.
+- `start_screen_check.py` (new items for step 1 on each system, the video, the icon and the phone layout), `folder_row_test.py` (29 of 29; the Mac path's copy item is gone with the path) and `prefs_check.py` pass on the Mac, `start_screen_check.py` also with a browser that says Windows. In Chrome the video plays, pauses and jumps from the row and the footer.
+- The eleven release checks pass on the Mac with all 97 test demos: 0 mismatches and 10 known gaps, people 103 of 103, HUD 34 of 34, search 179 of 179 on its own (4 failed in a first run beside other checks). Full log: `tests/logs/0.28.14.md`.
 
 ### Discussed, not changed
 - The video playing in place, in the row (Sujan's pick is the overlay).
