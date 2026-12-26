@@ -104,7 +104,7 @@ To rebuild after editing anything in `src/`:
 python3 build.py
 ```
 
-Commit the rebuilt `index.html` with your change. Every pull request is checked on GitHub (`.github/workflows/check.yml`): it fails if `index.html` doesn't match `src/` or if one of the three browser checks that need no Half-Life folder fails.
+Commit the rebuilt `index.html` with your change. Every pull request is checked on GitHub, on Linux, Windows and macOS (`.github/workflows/check.yml`): it fails if `index.html` doesn't match `src/` or if one of the three browser checks that need no Half-Life folder fails.
 
 ## Credits
 
