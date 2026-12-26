@@ -20,7 +20,12 @@ demo into cstrike to watch it in the game; the tests stop until the copy is dele
                                          SHA-256 under any name or subfolder (a backup copy, say); no settings needed
 Exit code 1 when a demo is missing.
 """
-import atexit, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import atexit, glob, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile
+
+if os.name == 'nt':  # Windows pipes text in its own encoding (cp1252); the tests read each other's output as UTF-8
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8', errors=_s.errors)
 
 here = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(here, 'demos-manifest.md')
@@ -162,20 +167,52 @@ def find(part, inside, outside):
     fail(f'{len(hits)} demos match "{part}"; set DEMO to more of the name:\n  ' + '\n  '.join(hits))
 
 
+def _stage_home(hl):
+    """where stage() makes its folder: None, the system's temp folder; on Windows, when that's on another drive than the
+    Half-Life folder (a hard link can't cross drives), the folder a DEMO_DIRS folder on that drive is in (D:\\cs16-data for
+    D:\\cs16-data\\test-demos), never one inside the Half-Life folder or a DEMO_DIRS folder"""
+    if os.name != 'nt':
+        return None
+    drive = lambda p: os.stat(p).st_dev
+    if drive(tempfile.gettempdir()) == drive(hl):
+        return None
+    full = lambda p: os.path.normcase(os.path.realpath(p)).rstrip(os.sep) + os.sep
+    dirs = demo_dirs()
+    for d in dirs:
+        up = os.path.dirname(d)
+        if drive(up) == drive(hl) and not any(full(up).startswith(full(x)) for x in [hl] + dirs):
+            return up
+    return None
+
+
+def _link(src, dst):
+    """a hard link; on Windows a copy of a read-only file (writable, same date), since Windows won't delete a read-only
+    link, and a link shares its flags with the player's own file, so they're never changed here"""
+    if os.name == 'nt' and not os.stat(src).st_mode & stat.S_IWRITE:
+        shutil.copyfile(src, dst)
+        st = os.stat(src)
+        os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+    else:
+        os.link(src, dst)
+
+
 def stage(outside):
     """the folder to give the viewer: HALF_LIFE_DIR itself when DEMO_DIRS adds nothing, else a clone of it with
     `outside` in its cstrike, deleted when this process ends"""
     hl = half_life()
     if not outside:
         return hl
-    tmp = tempfile.mkdtemp(prefix='demo_dirs_')
+    tmp = tempfile.mkdtemp(prefix='demo_dirs_', dir=_stage_home(hl))
     atexit.register(shutil.rmtree, tmp, True)
     dst = os.path.join(tmp, 'Half-Life')
     # cp -c is an APFS clone on macOS only (GNU cp's -c is something else and would copy everything)
     if not (sys.platform == 'darwin' and subprocess.run(['cp', '-cpR', hl, dst], capture_output=True).returncode == 0):
         shutil.rmtree(dst, ignore_errors=True)
         try:
-            shutil.copytree(hl, dst, copy_function=os.link)
+            shutil.copytree(hl, dst, copy_function=_link)
+            if os.name == 'nt':  # the staged folders are its own, not links: writable, so they can be deleted at the end
+                for root, _, _ in os.walk(dst):
+                    os.chmod(root, stat.S_IWRITE | stat.S_IREAD)
         except OSError as e:
             fail(f"can't add the DEMO_DIRS demos here: no APFS clone or hard link from {hl} to {tmp} ({e}). "
                  'Put the demos in the Half-Life folder\'s cstrike, or unset DEMO_DIRS.')
@@ -183,7 +220,7 @@ def stage(outside):
         to = os.path.join(dst, 'cstrike', os.path.basename(p))
         if not (sys.platform == 'darwin' and subprocess.run(['cp', '-cp', p, to], capture_output=True).returncode == 0):
             try:
-                os.link(p, to)
+                _link(p, to)
             except OSError as e:
                 fail(f"can't add {p} to the staged folder ({e})")
     return dst
@@ -193,7 +230,7 @@ def expected():
     """[(sha256, demo name, match)] of every demo tests/expected/ needs, joined parts included"""
     out = []
     for f in sorted(glob.glob(os.path.join(here, 'expected', '*.json'))):
-        with open(f) as fh:
+        with open(f, encoding='utf-8') as fh:
             w = json.load(fh)
         out.append((w['sha256'], w['demo'], w['match']))
         if 'joined' in w:

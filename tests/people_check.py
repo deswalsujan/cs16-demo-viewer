@@ -41,7 +41,7 @@ def events():
                     n = (first[:m.start()] if m else '') + n.lstrip('.')
                 out.setdefault(n.lower(), cells[2])
     for p in glob.glob(os.path.join(here, 'expected', '*.json')):
-        with open(p) as f:
+        with open(p, encoding='utf-8') as f:
             w = json.load(f)
         out[w['demo'].lower()] = w['match']
     return out
@@ -80,7 +80,7 @@ def main():
     jobs = [(n, f"{n} ({ev.get(n.lower(), 'event not in tests/DEMOS.md')})", None) for n in demos]
     # the joined maps of tests/expected/ whose parts are all found
     for p in sorted(glob.glob(os.path.join(here, 'expected', '*.json'))):
-        with open(p) as f:
+        with open(p, encoding='utf-8') as f:
             w = json.load(f)
         if 'joined' not in w or not any(a.demo.lower() in x.lower() for x in w['joined']['parts']):
             continue

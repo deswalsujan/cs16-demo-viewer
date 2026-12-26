@@ -56,19 +56,19 @@ def harness(page, scripts, demo, folder, work, n, gt=None, save=None, pov=False)
     paths = []
     if gt is not None:
         paths.append(os.path.join(work, f'gt_{n}_set.js'))
-        with open(paths[0], 'w') as f:
+        with open(paths[0], 'w', encoding='utf-8') as f:
             f.write(f'window.__gt = {json.dumps(gt)};\n')
     paths += [os.path.join(here, 'page', s) for s in scripts]
     env = dict(os.environ, DEMO=demo.lower(), MAP_NEEDED='0', HALF_LIFE_DIR=folder, DEMO_DIRS='', POV_MODE='1' if pov else '')
     try:
         p = subprocess.run([sys.executable, os.path.join(here, 'harness.py'), copy, ','.join(paths)], env=env,
-                           capture_output=True, text=True, timeout=int(os.environ.get('TIMEOUT', 600)))
+                           capture_output=True, encoding='utf-8', timeout=int(os.environ.get('TIMEOUT', 600)))
         out, err = p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         out = e.stdout.decode(errors='replace') if isinstance(e.stdout, bytes) else (e.stdout or '')
         err = 'timed out'
     if save:
-        with open(os.path.join(save, f'{n}_{demo[:-4]}.out'), 'w') as f:
+        with open(os.path.join(save, f'{n}_{demo[:-4]}.out'), 'w', encoding='utf-8') as f:
             f.write(out + '\n' + err)
     res = []
     for line in out.splitlines():
@@ -128,7 +128,7 @@ def main():
     want = []
     for p in sorted(glob.glob(os.path.join(here, 'expected', '*.json'))):
         if a.demo.lower() in os.path.basename(p).lower():
-            with open(p) as f:
+            with open(p, encoding='utf-8') as f:
                 want.append(json.load(f))
     for w in want:
         bad = [k for k in w['kills'] if k['expected'] not in LEVELS or not k.get('source')]
