@@ -1,5 +1,8 @@
 # Draft: the README's new top
 
+Built into `README.md` and `CONTRIBUTING.md` on 26 Dec 2026, with Sujan's later choices (`DECISIONS.md`, the README
+entry of that day). Where the two differ, those files count, and this draft stays as it was proposed.
+
 Proposed 21 Dec 2026, for Sujan's brief of the same day (the launch video and README GIFs;
 `docs/launch-video-storyboard.md`). Kept out of the pull request until he approves it (Sujan, 21 Dec 2026). The part
 between the two lines replaces the README from its title down to "## How to use it"; what happens to the rest is

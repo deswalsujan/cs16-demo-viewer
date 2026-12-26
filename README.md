@@ -1,21 +1,56 @@
 # CS 1.6 Demo Viewer
 
-Play Counter-Strike 1.6 HLTV demos in your browser. 2D radar, textured 3D replay with the real player models and game sounds, first-person and chase cameras, a kill timeline, round and player stats, heatmaps, and an automatic wallbang finder.
+Watch Counter-Strike 1.6 demos in your browser, without opening the game. HLTV and POV demos play in 2D or in 3D with
+the maps, player models and sounds of your own game, with easier controls and more on screen than the game's own demo
+player: a kill timeline, round and player stats, the Tab scoreboard, and a wallbang finder. Admins can check a
+suspected cheater with **See through walls**.
 
-> [!IMPORTANT]
-> **You need your own legitimate copy of Counter-Strike 1.6, installed through [Steam](https://store.steampowered.com/app/10/CounterStrike/).**
-> The viewer uses the maps, textures, player models and sounds from your installation. It does not include, download or share any of the game's files, and it is not meant to be used with copies of the game obtained any other way.
+![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
-Everything runs locally in the browser. The page reads the files it needs from your own Half-Life folder (maps, textures, overviews, player models, sounds, kill feed icons, demos). Nothing is uploaded. The only thing this project stores from the game is a short fingerprint of each stock model file, used to tell stock models from custom ones.
+**[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, 75 seconds:
+opening a demo, the cameras, a wallbang through a container and **See through walls**)
+
+## What you need
+
+- Counter-Strike 1.6 from [Steam](https://store.steampowered.com/app/10/CounterStrike/). The game needs Windows.
+  The viewer uses the maps, textures, player models and sounds in your own Half-Life folder. It doesn't include,
+  download or share any of the game's files, and it isn't meant for copies of the game obtained any other way.
+- Chrome or Edge.
+- A demo to watch. Old CS 1.6 match pages on [HLTV.org](https://www.hltv.org/) have demo downloads. Unzip the file if
+  it comes zipped, and put the `.dem` in the `cstrike` folder inside your Half-Life folder.
+
+The viewer itself also works on a Mac, using a Half-Life folder copied from your own Windows PC.
+
+Nothing is uploaded. The page reads your Half-Life folder inside the browser, and your demos and game files stay on
+your computer.
+
+## Open it
+
+**https://deswalsujan.github.io/cs16-demo-viewer/**
+
+## Start in 3 steps
+
+1. Open the link above in Chrome or Edge.
+2. Click **Choose folder** and pick your `Half-Life` folder, the one with `cstrike` in it. On Windows, the start
+   screen shows where Steam puts it. Your browser may say "upload": that's its word for letting the page read the
+   folder, and nothing leaves your computer.
+3. Pick a demo from the list, or type part of its name in the search box, for example "navi dust2".
+
+## How it was built
+
+_To come: Sujan is writing this part._
+
+## Your files and Valve's
+
+The only thing this project stores from the game is a short fingerprint of each stock model file, used to tell stock models from custom ones.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by Valve. Counter-Strike, Half-Life and Steam are trademarks of Valve Corporation.
 
-## How to use it
+## More on using it
 
-1. Open the viewer at **https://deswalsujan.github.io/cs16-demo-viewer/** in Chrome or Edge. It always has the latest version, so there's nothing to download.
-2. Click **Choose folder** and pick your `Half-Life` folder (the one that contains `cstrike` and `valve`); the start screen shows where Steam puts it on your computer. Your browser may ask whether to "upload" the files (Chrome and Edge do): that's its word for letting the page read a folder, and nothing leaves your computer. You choose the folder this way on each visit.
-3. Pick a demo from the list (type in the search box above it to narrow it down, for example "sk train"), or open any `.dem` file.
-4. Press `?` (or **Help ?** at the bottom right) for **Help**: the keys, what the colours and marks mean, and the version.
+The 3 steps above open a demo. You choose the folder on each visit, and the page always has the latest version, so there's nothing to download.
+
+Press `?` (or **Help ?** at the bottom right) for **Help**: the keys, what the colours and marks mean, and the version.
 
 To watch with nothing around the view, click **Full screen** in the header (or press `F`): the view fills the screen, the browser's tabs and address bar go, and the viewer's own controls come back when you move the mouse to the top, right or bottom edge. `T` does the same inside the browser window, without going full screen.
 
@@ -39,6 +74,9 @@ Custom maps work too, as long as the map's `.bsp` (and its `.wad` files if it us
 - Timeline with kill ticks, wallbangs, bomb plants and pauses; speeds from 0.25x to 8x
 - Round list, kill list, and player stats split by T side, CT side and overtime. Warmups, knife rounds and cancelled starts are left out, using the server's own "Live" and end-of-half announcements when the demo has them
 - Wallbang finder: kills where the bullet went through cover with the crosshair on the wall, with a copyable list of timestamps. A **Wallbang** when the victim was fully hidden from the shooter (pink), a **Partial wallbang** when part of the victim was in view (light purple): checked by drawing the shooter's view, and from the demo's damage, when one of the killer's bullets just before the kill did less than his gun does in the open, so it can only have come through a surface. Checked at the moment of the killing shot, and never for guns whose bullets stop at the first surface (pistols except the Deagle, SMGs, shotguns)
+
+  ![A wallbang from the side, SK vs eSTRO, Nuke, WCG 2008: RobbaN kills ari through a shipping container, the kill line going through it](docs/media/wallbang.gif)
+
 - Wallbang damage: hits through cover that didn't kill, from 35 HP in one burst, listed with the wallbang kills (one filter: **All**, **Wallbang**, **Partial**, **Wall damage**, each with its count) and as hollow diamonds on the timeline. Each row gives the health taken and the hits it took ("88 HP (1 HS, 4 hits)"). In 3D each hit's damage floats up beside the player hit, the killing bullet marked with a red skull (it shows the health he had left), and **Glow on hits** in **View settings** lights him up at each hit. **Damage numbers** in **View settings** shows hits through walls (the default, orange), direct hits (white), both, or none. HLTV demos don't say who hit whom, so it's worked out from the health readings, the hit sounds and who fired
 - Kill details: click a kill in the Kills or Wallbangs list to open one line per bullet that hit, with its damage, where it hit (head from the hit sound; chest, arm, stomach or leg estimated from the damage), through a wall or in the open, and how long before the kill; click a line to jump to that bullet. "Earlier:" says how much health the victim had lost before the fight, and opens the list of where it went, a crossfire's hits included
 - **Hide all overlays** in **View settings**: every overlay the game's own demo player doesn't have off with one click (damage numbers, kill markers, glow, **See through walls**, names, kill lines, grenade paths, the death cam's red wash and banner, the C4 countdown); each still works on its own after
@@ -56,55 +94,18 @@ Custom maps work too, as long as the map's `.bsp` (and its `.wad` files if it us
 - Cut-off and unfinished demos (an interrupted download, a recording that was never closed) play up to where the file stops, and the viewer says exactly what's wrong with the file, read from its own structure
 - Old demos too. CS 1.6 recorded demos as protocol 47 until the update of 23 October 2008 ([announced](https://www.hltv.org/news/1779/cs-16-update-coming-soon) and [released](https://www.hltv.org/news/1787/cs-16-update-live) on HLTV.org). The Steam version only plays protocol 48, so it refuses those older demos unless they're converted. The viewer plays both as they are
 - Search your demos: type part of a file name ("tu", "sk train", "dhwinter") and the list keeps only the demos whose names contain every word
+
+  ![Opening a demo: the search box narrows the list to Na`Vi vs FX, Dust2, a click opens it, then 3D](docs/media/open-a-demo.gif)
+
 - Breakable vents and windows disappear in 3D when they are shot out, and doors open and close as they did in the match (the wallbang finder uses where each door really was)
-
-## Project layout
-
-```
-src/demo.js         GoldSrc demo (.dem) parser. Runs in a Web Worker.
-src/bsp.js          Map (.bsp) and texture (.wad) reader, line-of-sight checks
-src/view3d.part.js  3D view (three.js)
-src/mdl.js          Studio model (.mdl) reader and skeletal animation
-src/players3d.js    Player models in the 3D view: gait, aiming, deaths, corpses, first-person weapons
-src/audio.js        Sound: .wav decoding, positional playback, radio lines
-src/template.html   The page's layout, with a /*INLINE name*/ line where each file below goes in
-src/app.css         The page's styles
-src/vendor/three.min.js  three.js r128 (MIT), built into the page, so the page loads nothing from another site
-src/ui/             The page's code, one file per part: 2D radar, timeline, sidebar, Join card, wallbangs, Theatre mode, load summary and the rest; one line per file in AGENTS.md, "Where the code is"
-build.py            Combines everything into one self-contained page
-CHANGELOG.md        What changed, newest first
-LIMITS.md           What the viewer can't do yet, or does only roughly
-LICENSE             MIT license
-docs/               Design images: scope styles, the approved side panel designs (0.13.0), Count them, split maps, demo search, the Zalando Sans screens, crosshair kill markers (0.17.0), the start screen once the folder is chosen (0.18.0), skips in the recording (0.19.0) and the skip tags in the Kills list (0.21.0); one line per file in docs/README.md
-tests/              Test and measurement scripts: browser checks, Theatre mode checks, demo data probes (see tests/README.md)
-IDEAS.md            Parked ideas and open decisions, with the discussion behind them
-IDEAS-ARCHIVE.md    Done items, and the full text of open ones, moved from IDEAS.md word for word
-AGENTS.md           How agent sessions work on this repo: workflow, checking facts, where the test files are
-STATE.md            What is open, one line each
-DECISIONS.md        What Sujan decided, newest first, and what each replaced decision said
-CLAUDE.md           Loads AGENTS.md, STATE.md and LIMITS.md into every Claude Code session (not DECISIONS.md)
-tests/DEMOS.md      Every test demo, its event and which machine has it
-tests/logs/         Each release's full test log, from 0.26.0 on (CHANGELOG.md keeps a few lines and a pointer)
-docs/review-answers.md  Sujan's answers on the claude.ai review pages
-docs/agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
-VERSION             Current version, shown in the viewer
-src/stock.js        Fingerprints of the stock CS 1.6 models, to spot custom ones
-index.html          The built page (what GitHub Pages serves at https://deswalsujan.github.io/cs16-demo-viewer/, updated on every push to main)
-```
 
 ## Reporting a bug
 
 In the viewer, press `?` and click **Copy debug info**, then open an issue on GitHub and paste it in. It lists your browser, the demo name, what loaded and any errors. It never includes file contents.
 
-## Building
+## Contributing
 
-To rebuild after editing anything in `src/`:
-
-```
-python3 build.py
-```
-
-Commit the rebuilt `index.html` with your change. Every pull request is checked on GitHub, on Linux, Windows and macOS (`.github/workflows/check.yml`): it fails if `index.html` doesn't match `src/` or if one of the three browser checks that need no Half-Life folder fails.
+How to build the page and what each file is: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
