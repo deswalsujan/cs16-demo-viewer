@@ -551,7 +551,9 @@ with sync_playwright() as p:
           try { await loadSummary(Promise.resolve()); } finally { files.demos = keep; }
           const b = { line: $('sumCard').classList.contains('line'), lineText: txt(), lineBtn: !!$('sumJoin') }; $('sumDetails').click();
           Object.assign(b, { text: txt(), btn: $('sumJoin') ? $('sumJoin').textContent : null, list: SUM.joinList });
-          $('sumJoin').click(); await new Promise((r) => setTimeout(r, 1500)); b.picking = JOIN.picking && !$('joinCard').hidden && !!$('joinCard').querySelector('.jpick'); closeJoinCard();
+          // the picker opens once the demo has been read again: wait for it, 30 s at most (a fixed 1.5 s up to 0.28.12)
+          const open = () => JOIN.picking && !$('joinCard').hidden && !!$('joinCard').querySelector('.jpick'), t0 = performance.now();
+          $('sumJoin').click(); while (!open() && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50)); b.picking = open(); closeJoinCard();
           return { a, b }; })()""")
         check('the load card of a part that ends before anyone won: Join parts… naming part 2 in the folder, the card open; with no part found, the one-line card, the neutral note under Details, Join parts… opening the picker',
               'This recording ends at 4:0, before anyone won' in lc['a']['text'] and W2 in lc['a']['text'] and lc['a']['btn'] == 'Join parts…' and lc['a']['list'] == [W1, W2]
@@ -615,10 +617,11 @@ with sync_playwright() as p:
         check('check B on the same order (check A left out): other sides after 26 rounds, partway through a half',
               B == 'The map is 26 rounds in when part 1 ends, partway through a half, but the teams are on other sides in part 2.', repr(B))
         JS5('useSuggested()')
-        JS5("$('jGo').click()")
+        JS5("window.__oldSum = SUM.r; $('jGo').click()")
         pg5.wait_for_function('__v("!!(D && D.parts && D.parts.length === 2 && M && M.liveR.length > 20)")', timeout=120000)
-        # the joined map's note under Details: each part on its own line (Sujan, 20 Nov 2026)
-        pg5.wait_for_function('__v("!!(SUM.r && SUM.r.state !== \'busy\')")', timeout=60000)
+        # the joined map's note under Details: each part on its own line (Sujan, 20 Nov 2026). Its own load card comes a few
+        # seconds after the map is joined, and the previous demo's stays until then (tests/logs/0.28.13.md), so wait for a new one
+        pg5.wait_for_function('__v("!!(SUM.r && SUM.r !== window.__oldSum && SUM.r.state !== \'busy\')")', timeout=60000)
         jn = JS5(r"""(() => { SUM.closedFor = null; renderSummary(Object.assign({}, SUM.r, { details: true })); const li = [...$('sumCard').querySelectorAll('.sum-list li')].find((x) => /One map, joined from 2 files/.test(x.innerText));
           return li ? li.querySelector('small').innerText.split('\n') : null; })()""")
         check('the joined map on the load card: each part on its own line, then Split them in the Rounds tab',

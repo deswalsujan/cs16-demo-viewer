@@ -118,10 +118,11 @@ Seen when `hud_check.py` first ran on Sujan's Windows PC; his go of 26 Dec 2026 
 
 ### Changed
 - `tests/hud_check.py` measures the top of the capital T in both lines, at exactly 20 and 35, and the clock's digits at 35. It took the first ink row of each line, which is the dot of the i in "Terrorists": level with the capitals on a Mac, a row above them on Windows, as in the game, so it failed on Windows.
+- `tests/demo_search_check.py` waits for the joined map's own load card, where it could read the previous demo's (failed in 0.28.3's and 0.28.12's runs too), and until the **Join parts…** picker is open, 30 s at most, where it gave it 1.5 s. What it wants to read is the same.
 
 ### How it was tested
 - `hud_check.py` on Windows: 34 of 34; on 0.28.12's build the new measure fails on exactly the T at 36 and the clock at 36. The same measure on a Mac picture of 0.28.0 reads as on Windows.
-- The eleven release checks on Windows: ten pass (`ground_truth_check.py`: 0 mismatches, 10 known gaps; `people_check.py`: 103 of 103). `demo_search_check.py` fails one item of 179, the joined map on the load card: it reads the previous demo's card, still up at that moment, and the joined map's own card is right on this build and on 0.28.12 (8 joins of 8). Full log: `tests/logs/0.28.13.md`.
+- The eleven release checks on Windows, all 97 test demos: all pass (`ground_truth_check.py`: 0 mismatches, 10 known gaps; `people_check.py`: 103 of 103; `demo_search_check.py`: 179 of 179 once its two waits were fixed). Full log: `tests/logs/0.28.13.md`.
 
 ### Discussed, not changed
 - The launch video isn't rendered again for this (Sujan, 26 Dec 2026).

@@ -138,6 +138,7 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
 **Seen while building 0.28.12** (22 Dec 2026)
+- Done, in the archive (0.28.13, 26 Dec 2026): **demo_search_check.py's joined map on the load card**.
 - Done, in the archive (0.28.12, 22 Dec 2026): **The kill marker at slow speeds** (under **The launch video and README GIFs**); its by-eye checks are in the **By-eye round**.
 - [ ] Claude, later (seen 22 Dec 2026 while building 0.28.12): **Sounds 0.1 s before the 3D view**: gunshots, hits and deaths play on the moment itself (`soundTick` in `src/audio.js`, from `src/ui/loop.js`), 0.1 s of the demo before the 3D view draws them (`LAG3`); since 0.28.12 a hit's sound also comes 0.1 s before its damage number in 3D. At **Speed** 0.25x that's 0.4 s. A fix to weigh: in 3D, play them on the 3D view's time; the game's own demo player plays them as they arrive.
 
@@ -180,7 +181,6 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - Done (28 Nov 2026): the Glock's burst sound, no change (Sujan; `DECISIONS.md`).
 - [ ] **Proven-scoped AWP shots read unscoped** (seen 28 Nov 2026 in the scope check; for later): 49 of 535 AWP shots whose spread proves them scoped read unscoped with any rule, with no click the viewer counts before them (the log, 1). Not looked into.
 - [ ] **Other players' reloads in POV demos** (seen 28 Nov 2026; for later): the server sends the recorder a ReloadSound message for each reload within 512 units of him (ReGameDLL's `ReloadSound`); the viewer doesn't read it.
-- [ ] **demo_search_check.py's joined map on the load card** (seen 28 Nov 2026 in 0.28.3's release run; for later): its item "the joined map on the load card: each part on its own line" read nothing in the full run and passed when the check ran again alone on the same commit; it waits for a load summary that isn't busy, which the previous demo's may satisfy. Not looked into (`tests/logs/0.28.3.md`, 6). Read on 26 Dec 2026, when it failed on Windows with other checks running: that's the cause. `onDemo` counts the joined map, waits for the overview, and only then puts up the new load card, so until then the check finds the old demo's card. The same day "the load card of a part that ends before anyone won" failed the same way: it gives **Join parts…** a fixed 1.5 s to open the picker, which opens once the demo has been read again. Both are the check's waits, for a fix in the check: wait for the joined map's own card, and for the picker. The viewer's card is right in 8 joins of 8, on 0.28.12 and 0.28.13 (`tests/logs/0.28.13.md`).
 
 **Sujan's refinements of 26 Nov 2026** (his brief and go of 26 Nov 2026; Claude's findings: `tests/logs/refinements-2026-11-26.md`; his checks in his game: `~/Downloads/cs16-review-2026-11-26.zip`, a to d)
 - Done, in the archive (0.27.6, 26 Nov 2026): **The Glock's sound** and **The legs backing up and strafing**; their by-eye checks are in the **By-eye round**.
