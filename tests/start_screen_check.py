@@ -64,7 +64,7 @@ with sync_playwright() as p:
     print("Step 2's bracket in one piece at the five window sizes, at Auto and at 200%:", bok if bok else br); t = t and bok
     # the system's own path: one box on a Mac or Windows, both on Linux (GitHub's check), as hlOS says; the tip about the
     # Mac's dialog is hidden on Windows, so three lines there and at least four on a Mac or Linux
-    lines = (lambda n: n == 3) if sys.platform == 'win32' else (lambda n: n >= 4)
+    lines = (lambda n: n == 99) if sys.platform == 'win32' else (lambda n: n >= 4)
     aok = all(lines(len(x['off'])) and all(abs(o) <= 1 for o in x['off']) and 1 <= len(x['boxes']) <= 2 and all(all(b.values()) for b in x['boxes']) for x in al)
     print("Step 1's text lined up with step 2's, the path in its box with the copy icon, at the five window sizes, at Auto and at 200%:", aok if aok else al); t = t and aok
     pg.screenshot(path='start_disabled.png', clip={'x': 1000, 'y': 0, 'width': 440, 'height': 60})
