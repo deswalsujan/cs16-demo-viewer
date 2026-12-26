@@ -1,8 +1,8 @@
 """The notes agree with the repo (agent brief of 30 Oct 2026, "Notes consistency check"). No game files needed.
 
 Checks, each failure printed as "file:line: what's wrong", exit code 1 on any:
-- every path in backticks in STATE.md, DECISIONS.md, AGENTS.md, IDEAS.md and README.md is a tracked file or folder,
-  or ends one
+- every path in backticks in STATE.md, DECISIONS.md, AGENTS.md, IDEAS.md, README.md and CONTRIBUTING.md is a tracked
+  file or folder, or ends one
   (`page/regress_summary.js`, `folder_row_test.py`), so a fresh clone gives the same result as a working copy. Left
   out: branch names, the player's game folder, build output in `dist/` (gitignored), placeholders and the few paths
   in IGNORE;
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import demo_dirs  # only its readers of tests/expected/ and the manifest: no game files
 
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-NOTES = ['STATE.md', 'DECISIONS.md', 'AGENTS.md', 'IDEAS.md', 'README.md']
+NOTES = ['STATE.md', 'DECISIONS.md', 'AGENTS.md', 'IDEAS.md', 'README.md', 'CONTRIBUTING.md']
 LOADED_MAX = 100_000  # characters in the files CLAUDE.md loads (Sujan, 12 Nov 2026)
 # a backtick token is taken as a path when it has no spaces and has a slash or a file extension
 EXT = re.compile(r'\.(md|js|mjs|py|html|json|yml|yaml|txt|sh|css|png|jpg|svg)$')
