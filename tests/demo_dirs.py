@@ -22,6 +22,11 @@ Exit code 1 when a demo is missing.
 """
 import atexit, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
+if os.name == 'nt':  # Windows pipes text in its own encoding (cp1252); the tests read each other's output as UTF-8
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, 'reconfigure'):
+            _s.reconfigure(encoding='utf-8', errors=_s.errors)
+
 here = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(here, 'demos-manifest.md')
 HOLDOUT_MANIFEST = os.path.join(here, 'holdout-manifest.md')
@@ -193,7 +198,7 @@ def expected():
     """[(sha256, demo name, match)] of every demo tests/expected/ needs, joined parts included"""
     out = []
     for f in sorted(glob.glob(os.path.join(here, 'expected', '*.json'))):
-        with open(f) as fh:
+        with open(f, encoding='utf-8') as fh:
             w = json.load(fh)
         out.append((w['sha256'], w['demo'], w['match']))
         if 'joined' in w:

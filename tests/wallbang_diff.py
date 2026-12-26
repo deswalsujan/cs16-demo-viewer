@@ -24,7 +24,7 @@ def run(job):
     copy = os.path.join(work, f'c_{n}.html'); shutil.copy(page, copy)
     env = dict(os.environ, DEMO=demo.lower(), MAP_NEEDED='0', HALF_LIFE_DIR=folder, DEMO_DIRS='')
     try:
-        p = subprocess.run([sys.executable, os.path.join(TESTS, 'harness.py'), copy, scripts], env=env, capture_output=True, text=True, timeout=600)
+        p = subprocess.run([sys.executable, os.path.join(TESTS, 'harness.py'), copy, scripts], env=env, capture_output=True, encoding='utf-8', timeout=600)
         o = p.stdout
     except subprocess.TimeoutExpired:
         o = ''
@@ -43,7 +43,7 @@ for b in ('old', 'new'):
     spec = os.environ.get(b.upper() + '_RAW')
     if spec:
         path, _, key = spec.partition(':')
-        saved[b] = {d: v.get(key or b) for d, v in json.load(open(path)).items()}
+        saved[b] = {d: v.get(key or b) for d, v in json.load(open(path, encoding='utf-8')).items()}
 jobs = [(b, p, d) for d in demos for b, p in (('old', old), ('new', new)) if b not in saved]
 print(f'{len(demos)} demos, {len(jobs)} runs', flush=True)
 try:
@@ -55,7 +55,7 @@ by = {}
 for b, d, r, e in results: by.setdefault(d, {})[b] = (r, e)
 for b, x in saved.items():
     for d in demos: by.setdefault(d, {})[b] = (x.get(d), False)
-json.dump({d: {b: v[0] for b, v in x.items()} for d, x in by.items()}, open(os.path.join(out, 'raw.json'), 'w'))
+json.dump({d: {b: v[0] for b, v in x.items()} for d, x in by.items()}, open(os.path.join(out, 'raw.json'), 'w', encoding='utf-8'))
 lines, rows, skipped, errs, timers, hitl = [], [], [], [], [], []
 for d in demos:
     o, n = (by[d].get('old') or (None, 0)), (by[d].get('new') or (None, 0))
@@ -93,5 +93,5 @@ for d in demos:
             if say(a) != say(b):
                 h = b or a
                 hitl.append(f"{d} | R{h['round']} {h['timer']} | -{h['dmg']} on {h['victim']} ({'/'.join(h['snd'] or [])}) | {say(a)} -> {say(b)}")
-open(os.path.join(out, 'diff.txt'), 'w').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'TIMERS (listed wallbangs, same tag, timer moved)'] + timers + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs + (['', 'HITS (health drops whose shooter or cover changes)'] + hitl if HITS else [])) + '\n')
+open(os.path.join(out, 'diff.txt'), 'w', encoding='utf-8').write('\n'.join(['KILLS'] + lines + ['', 'WALL DAMAGE ROWS'] + rows + ['', 'TIMERS (listed wallbangs, same tag, timer moved)'] + timers + ['', 'SKIPPED'] + skipped + ['', 'PAGE ERRORS'] + errs + (['', 'HITS (health drops whose shooter or cover changes)'] + hitl if HITS else [])) + '\n')
 print(f'{len(lines)} kills and {len(rows)} Wall damage rows differ, {len(timers)} listed wallbangs moved timer; {len(skipped)} demos skipped; {len(errs)} with page errors' + (f'; {len(hitl)} health drops change shooter or cover' if HITS else ''))

@@ -19,7 +19,7 @@ ok = True
 for demo, names in (('match-2_de_mirage_32[cts]', None), ('forgotten-de_mirage-2026', ('BAJRANG', 'Guardians'))):
     env = dict(os.environ, DEMO=demo, MAP_NEEDED='0', POV_MODE='1')
     p = subprocess.run([sys.executable, os.path.join(here, 'harness.py'), page, os.path.join(here, 'page', 'pov_teams.js')],
-                       env=env, capture_output=True, text=True, timeout=600)
+                       env=env, capture_output=True, encoding='utf-8', timeout=600)
     res = None
     for line in p.stdout.splitlines():
         if line.startswith('{'):

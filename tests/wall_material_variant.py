@@ -30,7 +30,7 @@ for line in open(mt, encoding='latin-1'):
     parts = rest.split()
     if not parts or len(rest.rstrip('\r\n')) == len(parts[0]) and not rest.endswith(('\n', ' ', '\t')): continue
     mats.append([parts[0][:16].lower(), c])
-page = open(src).read()
+page = open(src, encoding='utf-8').read()
 helper = r'''
 const __MATS = %s;
 const __MOD = { M: 0.2, G: 0.4, V: 0.45, T: 0.3, P: 0.45, W: 0.6 };
@@ -118,5 +118,5 @@ if variant == 'C':
     page = page.replace(a, "  let mod = 0.5, m = 1, own = 0; const seen = [];")
     page = page.replace(b, b + "\n    own = Math.max(own, c === '?' ? 0.6 : (__MOD[c] != null ? __MOD[c] : 0.5));")
     page = page.replace(c, "  return { m: own, seen }; // variant C: one surface, the best material on the line\n}")
-open(out, 'w').write(page)
+open(out, 'w', encoding='utf-8').write(page)
 print(out, variant, len(mats), 'materials')

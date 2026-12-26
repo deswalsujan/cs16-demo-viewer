@@ -15,7 +15,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 page = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'index.html')
 env = dict(os.environ, DEMO='noa.penta-0610211800', MAP_NEEDED='0')
 p = subprocess.run([sys.executable, os.path.join(here, 'harness.py'), page, os.path.join(here, 'page', 'late_kill_timing.js')],
-                   env=env, capture_output=True, text=True, timeout=600)
+                   env=env, capture_output=True, encoding='utf-8', timeout=600)
 res = None
 for line in p.stdout.splitlines():
     if line.startswith('{'):
