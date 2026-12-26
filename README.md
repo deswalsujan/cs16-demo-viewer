@@ -42,7 +42,7 @@ I'm a marketer and new to code, so Claude wrote the code. I decided what to buil
 
 The checking matters because Claude can be confidently wrong about CS. It once told me the USP can shoot through walls. It can't. So when the two disagree, the game wins. I've confirmed more than 200 kills myself as wallbangs or not, and new versions are tested against those answers before release.
 
-It still has gaps. The ones I know about are in LIMITS.md. If a call looks wrong to you, please open an issue.
+It still has gaps. The ones I know about are in [LIMITS.md](LIMITS.md). If a call looks wrong to you, please open an issue.
 
 ## Your files and Valve's
 
