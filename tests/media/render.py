@@ -407,7 +407,7 @@ def shot1a(rec, pg, HL):
     rec.cx, rec.cy = 1480.0, 880.0  # off the page, bottom right
     v(pg, f'__cursor.move({rec.cx}, {rec.cy}); 0')
     # the Windows path only, as on most players' computers (Sujan, 22 Dec 2026; overlay.js, item 4)
-    if v(pg, "[hlOS(), $('hlWin').hidden, $('hlMac').hidden]") != ['win', False, True]:
+    if v(pg, "[hlOS(), $('hlWin').hidden, $('hlNote').hidden]") != ['win', False, True]:
         raise SystemExit('render: the start screen does not show the Windows path alone')
     rec.caption('Pick your Half-Life folder. Nothing is uploaded.', 4.0, over=None)
     rec.hold(1.0)

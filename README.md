@@ -12,16 +12,14 @@ opening a demo, the cameras, a wallbang through a container and **See through wa
 
 ## What you need
 
-- Counter-Strike 1.6 from [Steam](https://store.steampowered.com/app/10/CounterStrike/). Install it on a Windows PC.
-  The viewer uses the maps, textures, player models and sounds in your own Half-Life folder. It doesn't include,
-  download or share any of the game's files, and it isn't meant for copies of the game obtained any other way.
+- The viewer is made for Windows, with Counter-Strike 1.6 installed from [Steam](https://store.steampowered.com/app/10/CounterStrike/).
+  It uses the maps, textures, player models and sounds in your own Half-Life folder. It doesn't include, download or
+  share any of the game's files, and it isn't meant for copies of the game obtained any other way.
 - Chrome or Edge.
 - A demo to watch. Old CS 1.6 match pages on [HLTV.org](https://www.hltv.org/) have demo downloads, for example
   [Frag eXecutors vs Natus Vincere, SEC 2011](https://www.hltv.org/matches/1890148/frag-executors-vs-natus-vincere-sec-2011),
   the match in the GIF above. Unzip the file if it comes zipped, and put the `.dem` in the `cstrike` folder inside
   your Half-Life folder.
-
-The viewer itself also works on a Mac, using a Half-Life folder copied from your own Windows PC.
 
 Nothing is uploaded. The page reads your Half-Life folder inside the browser, and your demos and game files stay on
 your computer.
@@ -29,9 +27,9 @@ your computer.
 ## Start in 3 steps
 
 1. Open the link above in Chrome or Edge.
-2. Click **Choose folder** and pick your `Half-Life` folder, the one with `cstrike` in it. On Windows, the start
-   screen shows where Steam puts it. Your browser may say "upload": that's its word for letting the page read the
-   folder, and nothing leaves your computer.
+2. Click **Choose folder** and pick your `Half-Life` folder, the one with `cstrike` in it. The start screen
+   shows where Steam puts it. Your browser may say "upload": that's its word for letting the page read the folder,
+   and nothing leaves your computer.
 3. Pick a demo from the list, or type part of its name in the search box, for example "navi dust2".
 
 ## How it was built

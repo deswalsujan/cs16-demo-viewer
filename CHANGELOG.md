@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.14](#02814-2026-12-26) 2026-12-26: Demo video, Windows only, icon
 - [0.28.13](#02813-2026-12-26) 2026-12-26: Top bar's second line, clock
 - [0.28.12](#02812-2026-12-22) 2026-12-22: Kill marks when 3D draws
 - [0.28.11](#02811-2026-12-02) 2026-12-02: Tags, doors, time-outs, orange icon
@@ -108,6 +109,26 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.14 (2026-12-26)
+
+The start screen for the launch (Sujan, 26 Dec 2026; `DECISIONS.md`; mockups `docs/launch-page-desktop-mock.jpg`, `docs/launch-page-phone-mock.jpg` and `docs/tab-icon-mock.png`). On `wip/launch-page` from main, with `notes/after-launch` folded in.
+
+### Added
+- A demo video for visitors without the game: a row above step 1, "Don't have CS 1.6?" and "See what it does · 1:15" beside a thumbnail, plays `docs/media/launch.mp4` over the page (`src/ui/video.js`). It comes from the viewer's own site and loads only on the click; Close, Escape or a click outside closes it. Once a Half-Life folder is chosen, a **Demo video** link in the footer takes the row's place.
+- A tab icon, a dark play sign on the viewer's sand colour, built into the page (`src/icon.svg`): the browser no longer asks the site for `/favicon.ico`, which gave a 404.
+
+### Changed
+- The viewer is made for Windows, and says so: on a Mac or Linux step 1 shows "Made for Windows, with CS 1.6 installed from Steam." where the folder's path was, with no Mac path or Cmd+Shift+G tip. No system is blocked: **Choose folder** works as before. The README says the same, with no Mac line.
+- On a phone the start screen reads from top to bottom, the headline, the video, the intro and the steps, and in any window up to 860 px wide it's as long as it needs; up to 0.28.13 it was cut off after the first lines, in a box to scroll inside.
+
+### How it was tested
+- `start_screen_check.py` (new items for step 1 on each system, the video, the icon and the phone layout), `folder_row_test.py` (29 of 29; the Mac path's copy item is gone with the path) and `prefs_check.py` pass on the Mac, `start_screen_check.py` also with a browser that says Windows. In Chrome the video plays, pauses and jumps from the row and the footer. Full log: `tests/logs/0.28.14.md`.
+
+### Discussed, not changed
+- The video playing in place, in the row (Sujan's pick is the overlay).
+- The launch video itself shows the start screen of 0.28.12, without the row.
+- `noindex` stays until just before the Show HN post (Sujan, 26 Dec 2026).
 
 ## 0.28.13 (2026-12-26)
 
