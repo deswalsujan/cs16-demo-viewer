@@ -6,7 +6,7 @@ Moved here from `tests/README.md` on 29 Oct 2026, word for word, so the test ins
 
 Every demo used in testing: the event it's from, which of Sujan's machines has it, and whether it's still in use. This table is the one place that tracks the demo set; AGENTS.md points here. Deleted demos keep their row so they can be found again. Notes in CHANGELOG.md and IDEAS.md name the event along with the demo (rule in CLAUDE.md). "Demo text" means the event's name is in the demo itself: the game server's name in admin messages, or the HLTV server's name (read 2 Oct 2026 with a probe over every demo on Sujan's Mac).
 
-**When demos are added or deleted:** add or change the rows here (file, event, how the event is known, which machines, status with the date), then add or change its row in `tests/demos-manifest.md` (size and SHA-256) and check the Mac folder with `python3 tests/demo_dirs.py check ~/code/cs16-data/test-demos`. Windows is checked by Sujan.
+**When demos are added or deleted:** add or change the rows here (file, event, how the event is known, which machines, status with the date), then add or change its row in `tests/demos-manifest.md` (size and SHA-256) and check the Mac folder with `python3 tests/demo_dirs.py check ~/code/cs16-data/test-demos`. Windows is checked by Sujan. Since 26 Dec 2026 the same 97 demos are also on the Windows PC, in `D:\cs16-data\test-demos`, every one matching the manifest.
 
 The hold-out demos in `~/code/cs16-data/holdout-demos` (Sujan, 2 Nov 2026) aren't test demos and aren't in this table: they're in [holdout-manifest.md](holdout-manifest.md), and no session opens them unless Sujan asks for a hold-out score (AGENTS.md, "Sujan's files"). One that moves to the test demos gets its row here then.
 

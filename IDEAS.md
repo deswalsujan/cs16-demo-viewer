@@ -114,8 +114,10 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 - [ ] Team names (0.28.11), on the Mac in Chrome: TyLoo vs TyLoo.raw, Nuke, Global Challenge Shanghai 2010 reads TyLoo / TyLoo.raw, and its Kills list VIRGO, RI7A, XIAOE with no bracket; TyLoo.raw vs wNv, Nuke reads wNv / TyLoo.raw; fnatic vs Moscow Five, Nuke, DreamHack Summer 2011's Kills list reads cArn, not cArn]; tyloo vs mTw, Nuke, e-Stars Seoul 2009 reads TyLoo.
 - [ ] The GP Tourney final's rounds (0.28.11), on the Mac in Chrome: the three Finals demos (GP Tourney 2026 Phase #2, SuS vs g'RpZ) read 15:6 in 21 (Inferno), 18:15 in 33 (Mirage, with the first half of overtime) and 16:12 in 28 (Cache); in Cache, the round with the time-out (first half, round 8, demo 17:06 to 20:05) counts once and the half goes on to 15 rounds.
 - [ ] The kill marker when the kill is drawn (0.28.12), on the Mac in Chrome: SK vs eSTRO, Nuke, WCG 2008 (`SK_vs_e-STRO_WCG2008-0811082043-de_nuke.dem`), R7 1:26, **Player's eyes** on RobbaN, **Speed** 0.25x: WALLBANG · HS, the kill feed's line and the damage number with the red skull come together as ari starts to fall, not before, and the marker stays about 2 s; at 1x the same three come as he falls.
+- [ ] The top bar's second line and clock (0.28.13), on the Mac in Chrome: SK vs Na`Vi, Train, DreamHack Winter 2011 (`sk-vs-navi-dhwinter2011-1111261019-de_train.dem`, with **Open .dem from elsewhere**), 3D, **Player's eyes** on Na`Vi Zeus /A/ at R9 0:31: in the top bar the clock level with the middle of its icon, and the **Terrorists** line level with the clock, in a small window and in **Full screen**.
 
 **Windows**
+- [ ] The top bar's second line and clock (0.28.13), in Chrome or Edge on Windows: as on the Mac above.
 - [x] The HUD's text at the screen's size and the spectator count (0.28.2), on Windows: as on the Mac above. Done: Sujan, Chrome on his Windows PC, 28 Nov 2026 ("the viewer works fine in Chrome on my PC").
 - [ ] Browser shortcuts (0.28.9), in Chrome or Edge on Windows: as on the Mac above, with Ctrl+1, Ctrl+F and Ctrl+Z.
 - [ ] A joined map's top bar (0.28.10), in Chrome or Edge on Windows: as on the Mac above; the first name's hover gives its folder with backslashes.
@@ -136,6 +138,7 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
 **Seen while building 0.28.12** (22 Dec 2026)
+- Done, in the archive (0.28.13, 26 Dec 2026): **demo_search_check.py's joined map on the load card**.
 - Done, in the archive (0.28.12, 22 Dec 2026): **The kill marker at slow speeds** (under **The launch video and README GIFs**); its by-eye checks are in the **By-eye round**.
 - [ ] Claude, later (seen 22 Dec 2026 while building 0.28.12): **Sounds 0.1 s before the 3D view**: gunshots, hits and deaths play on the moment itself (`soundTick` in `src/audio.js`, from `src/ui/loop.js`), 0.1 s of the demo before the 3D view draws them (`LAG3`); since 0.28.12 a hit's sound also comes 0.1 s before its damage number in 3D. At **Speed** 0.25x that's 0.4 s. A fix to weigh: in 3D, play them on the 3D view's time; the game's own demo player plays them as they arrive.
 
@@ -178,7 +181,6 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - Done (28 Nov 2026): the Glock's burst sound, no change (Sujan; `DECISIONS.md`).
 - [ ] **Proven-scoped AWP shots read unscoped** (seen 28 Nov 2026 in the scope check; for later): 49 of 535 AWP shots whose spread proves them scoped read unscoped with any rule, with no click the viewer counts before them (the log, 1). Not looked into.
 - [ ] **Other players' reloads in POV demos** (seen 28 Nov 2026; for later): the server sends the recorder a ReloadSound message for each reload within 512 units of him (ReGameDLL's `ReloadSound`); the viewer doesn't read it.
-- [ ] **demo_search_check.py's joined map on the load card** (seen 28 Nov 2026 in 0.28.3's release run; for later): its item "the joined map on the load card: each part on its own line" read nothing in the full run and passed when the check ran again alone on the same commit; it waits for a load summary that isn't busy, which the previous demo's may satisfy. Not looked into (`tests/logs/0.28.3.md`, 6).
 
 **Sujan's refinements of 26 Nov 2026** (his brief and go of 26 Nov 2026; Claude's findings: `tests/logs/refinements-2026-11-26.md`; his checks in his game: `~/Downloads/cs16-review-2026-11-26.zip`, a to d)
 - Done, in the archive (0.27.6, 26 Nov 2026): **The Glock's sound** and **The legs backing up and strafing**; their by-eye checks are in the **By-eye round**.
