@@ -1,7 +1,7 @@
-# Runs on every pull request and every push to main. index.html must be exactly what build.py makes
-# from src/, the notes must agree with the repo (notes_check.py), and the three browser checks that need
-# no Half-Life folder must pass. The other four checks need Sujan's demos and are run by hand
-# (tests/README.md). Nothing here may need Valve's files.
+# Runs on every pull request and every push to main, on Linux, Windows and macOS (Sujan, 26 Dec 2026; Linux
+# alone until then). index.html must be exactly what build.py makes from src/, the notes must agree with the
+# repo (notes_check.py), and the three browser checks that need no Half-Life folder must pass. The other
+# checks need Sujan's demos and are run by hand (tests/README.md). Nothing here may need Valve's files.
 name: Check
 
 on:
@@ -13,8 +13,20 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false # the other two still finish, so one run says which systems fail
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-2025 }
+          - { name: macOS, os: macos-26 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash # Git Bash on Windows, so the steps read the same everywhere
     steps:
       - uses: actions/checkout@v4
 
@@ -24,27 +36,42 @@ jobs:
 
       - name: index.html is the build of src/
         run: |
-          python3 build.py
+          python build.py
           git diff --exit-code -- index.html || { echo "::error file=index.html::index.html doesn't match src/. Run python3 build.py and commit index.html."; exit 1; }
 
       # paths in the notes exist, CHANGELOG.md's newest version is VERSION, every src/ file is in AGENTS.md's code map
       - name: notes_check.py
-        run: python3 tests/notes_check.py
+        run: python tests/notes_check.py
 
       # three.js is in the repo (src/vendor/three.min.js) since 0.26.2, and the tests use that file
       - name: Install Playwright
         run: |
           pip install -r tests/requirements.txt
-          python3 -m playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium
 
       - name: start_screen_check.py
         working-directory: tests
-        run: python3 start_screen_check.py
+        run: python start_screen_check.py
 
       - name: prefs_check.py
         working-directory: tests
-        run: python3 prefs_check.py
+        run: python prefs_check.py
 
       - name: folder_row_test.py
         working-directory: tests
-        run: python3 folder_row_test.py
+        run: python folder_row_test.py
+
+  # the one name main's branch rule asks for: green only when all three systems pass. It runs even when one
+  # fails, since GitHub counts a skipped job as passed
+  check:
+    needs: test
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Linux, Windows and macOS all passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "the three systems together: $RESULT"
+          test "$RESULT" = success
