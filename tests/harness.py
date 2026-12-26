@@ -63,7 +63,7 @@ with sync_playwright() as p:
     pg.evaluate('__v("closeSummary()")')
     t0 = time.time()
     for n, sc in enumerate(sys.argv[2].split(',')):
-        out = pg.evaluate('(c) => __v(c)', open(sc).read())
+        out = pg.evaluate('(c) => __v(c)', open(sc, encoding='utf-8').read())
         print(json.dumps(out))
         if shot:
             pg.wait_for_timeout(800)

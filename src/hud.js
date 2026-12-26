@@ -422,7 +422,9 @@ function drawGameChat(tg, t) {
 // over a flashbang's whiteout. Top right, in ClientScheme's Default and its BaseText colour (255 176 0): "Counter-
 // Terrorists : n" and "Terrorists : n" ending 122 units from the right edge, a divider (255 176 0 at a quarter),
 // "Spectators n" (the HLTV's viewers; in a POV demo while he's dead, his money, as the game, Sujan, 27 Nov 2026), and
-// the clock with the timer icon under it. Bottom, centred: the followed player's name and health in his team's colour.
+// the clock with the timer icon under it; the lines' capitals at 20 and 35 (all 12 of his 800x600 shots, and 12 of 480
+// lines apart in the game's Spectator.res; the second at 36 up to 0.28.12). Bottom, centred: the followed player's name
+// and health in his team's colour.
 // While following a player in an HLTV demo (Player's eyes and Behind player; not the free camera, Sujan, 28 Nov 2026)
 // and while he spectates in a POV demo (0.26.30). The score is the game's at that moment, each side's TeamScore (0.28.3;
 // Sujan, 28 Nov 2026), 0 : 0 again at halftime and each overtime half; the header keeps the match's.
@@ -474,11 +476,11 @@ function drawGameBars(tg, W, H) {
     HUDB.colRight = Math.max(inkEnd(upper, R - 99), inkEnd(clock, R - 81)); HUDB.shift = Wu - R; // for the checks
     const R1 = R - 122, l1 = `Counter-Terrorists : ${ctScore}`, l2 = `Terrorists : ${tScore}`;
     hudDrawText(tg, l1, HUD_DF, R1 - hudText(l1, HUD_DF, HUD_BASE).adv, 20, HUD_BASE);
-    hudDrawText(tg, l2, HUD_DF, R1 - hudText(l2, HUD_DF, HUD_BASE).adv, 36, HUD_BASE);
+    hudDrawText(tg, l2, HUD_DF, R1 - hudText(l2, HUD_DF, HUD_BASE).adv, 35, HUD_BASE);
     tg.globalAlpha = 0.25; tg.fillStyle = 'rgb(255,176,0)'; hudRect(tg, R - 109, 15, 1, 37); tg.globalAlpha = 1;
     if (upper) hudDrawText(tg, upper, HUD_DF, R - 99, 20, HUD_BASE);
     if (HUD_TIMER.cv) hudImg(tg, HUD_TIMER.cv, R - 100, 31);
-    if (clock) hudDrawText(tg, clock, HUD_DF, R - 81, 36, HUD_BASE);
+    if (clock) hudDrawText(tg, clock, HUD_DF, R - 81, 35, HUD_BASE);
     if (who && D.slots[who]) {
       const s = playerState(who, T), alive = !!(s && s.state > 0), hp = alive ? hpAt(who, tNow3) : null;
       const txt = nameAt(who, T) + (hp != null ? ` (${hp})` : ''), side = s ? Math.abs(s.state) : 0, rgb = side === 1 ? HUD_T : side === 2 ? HUD_CT : HUD_GREY;

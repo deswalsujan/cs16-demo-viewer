@@ -13,6 +13,7 @@ a frame from another site, like the claude.ai artifact.
 """
 import os, re, sys, shutil, tempfile, threading, functools, http.server
 from playwright.sync_api import sync_playwright
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'index.html'))

@@ -863,7 +863,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.12. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.13. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -976,7 +976,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.12 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.13 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -10685,7 +10685,9 @@ function drawGameChat(tg, t) {
 // over a flashbang's whiteout. Top right, in ClientScheme's Default and its BaseText colour (255 176 0): "Counter-
 // Terrorists : n" and "Terrorists : n" ending 122 units from the right edge, a divider (255 176 0 at a quarter),
 // "Spectators n" (the HLTV's viewers; in a POV demo while he's dead, his money, as the game, Sujan, 27 Nov 2026), and
-// the clock with the timer icon under it. Bottom, centred: the followed player's name and health in his team's colour.
+// the clock with the timer icon under it; the lines' capitals at 20 and 35 (all 12 of his 800x600 shots, and 12 of 480
+// lines apart in the game's Spectator.res; the second at 36 up to 0.28.12). Bottom, centred: the followed player's name
+// and health in his team's colour.
 // While following a player in an HLTV demo (Player's eyes and Behind player; not the free camera, Sujan, 28 Nov 2026)
 // and while he spectates in a POV demo (0.26.30). The score is the game's at that moment, each side's TeamScore (0.28.3;
 // Sujan, 28 Nov 2026), 0 : 0 again at halftime and each overtime half; the header keeps the match's.
@@ -10737,11 +10739,11 @@ function drawGameBars(tg, W, H) {
     HUDB.colRight = Math.max(inkEnd(upper, R - 99), inkEnd(clock, R - 81)); HUDB.shift = Wu - R; // for the checks
     const R1 = R - 122, l1 = `Counter-Terrorists : ${ctScore}`, l2 = `Terrorists : ${tScore}`;
     hudDrawText(tg, l1, HUD_DF, R1 - hudText(l1, HUD_DF, HUD_BASE).adv, 20, HUD_BASE);
-    hudDrawText(tg, l2, HUD_DF, R1 - hudText(l2, HUD_DF, HUD_BASE).adv, 36, HUD_BASE);
+    hudDrawText(tg, l2, HUD_DF, R1 - hudText(l2, HUD_DF, HUD_BASE).adv, 35, HUD_BASE);
     tg.globalAlpha = 0.25; tg.fillStyle = 'rgb(255,176,0)'; hudRect(tg, R - 109, 15, 1, 37); tg.globalAlpha = 1;
     if (upper) hudDrawText(tg, upper, HUD_DF, R - 99, 20, HUD_BASE);
     if (HUD_TIMER.cv) hudImg(tg, HUD_TIMER.cv, R - 100, 31);
-    if (clock) hudDrawText(tg, clock, HUD_DF, R - 81, 36, HUD_BASE);
+    if (clock) hudDrawText(tg, clock, HUD_DF, R - 81, 35, HUD_BASE);
     if (who && D.slots[who]) {
       const s = playerState(who, T), alive = !!(s && s.state > 0), hp = alive ? hpAt(who, tNow3) : null;
       const txt = nameAt(who, T) + (hp != null ? ` (${hp})` : ''), side = s ? Math.abs(s.state) : 0, rgb = side === 1 ? HUD_T : side === 2 ? HUD_CT : HUD_GREY;
@@ -12692,7 +12694,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.12`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.13`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

@@ -12,6 +12,7 @@ Usage:  HALF_LIFE_DIR=~/code/cs16-data/Half-Life DEMO_DIRS=~/code/cs16-data/test
 Needs both demos in the Half-Life folder or DEMO_DIRS (demo_dirs.py; no map). About half a minute. Exit code 0 = pass.
 """
 import json, os, subprocess, sys
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 
 here = os.path.dirname(os.path.abspath(__file__))
 page = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'index.html')
@@ -19,7 +20,7 @@ ok = True
 for demo, names in (('match-2_de_mirage_32[cts]', None), ('forgotten-de_mirage-2026', ('BAJRANG', 'Guardians'))):
     env = dict(os.environ, DEMO=demo, MAP_NEEDED='0', POV_MODE='1')
     p = subprocess.run([sys.executable, os.path.join(here, 'harness.py'), page, os.path.join(here, 'page', 'pov_teams.js')],
-                       env=env, capture_output=True, text=True, timeout=600)
+                       env=env, capture_output=True, encoding='utf-8', timeout=600)
     res = None
     for line in p.stdout.splitlines():
         if line.startswith('{'):

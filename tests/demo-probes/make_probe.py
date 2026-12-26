@@ -2,7 +2,7 @@
 changes to extra player fields (for finding out what a demo records, e.g. zoom). Run from tests/demo-probes/."""
 import os
 here = os.path.dirname(os.path.abspath(__file__))
-s = open(os.path.join(here, '..', '..', 'src', 'demo.js')).read()
+s = open(os.path.join(here, '..', '..', 'src', 'demo.js'), encoding='utf-8').read()
 s = s.replace("  function onUserMsg(name, d) {\n", "  function onUserMsg(name, d) {\n    (globalThis.UM[name] = globalThis.UM[name] || { n: 0 }).n++;\n", 1)
 s = s.replace("          deltas[name] = fields;", "          deltas[name] = fields; globalThis.DF[name] = fields.map((f) => f.name + ':' + f.bits);")
 old = "            readDelta(r, deltas[entType(num, custom)], st);\n            if (num > maxClients) trackNade(num);"
@@ -18,7 +18,7 @@ old = "              shots.push(time, e, pendingEv[k], ev && ev.bparam1 ? 1 : 0)
 assert old in s, 'demo.js changed: update make_probe.py'
 s = s.replace(old, old + "\n              (globalThis.EV = globalThis.EV || []).push({ t: time, e, ei: pendingEv[k], ev, ang: ents[e] ? [ents[e]['angles[0]'], ents[e]['angles[1]']] : null, pos: ents[e] ? [ents[e]['origin[0]'], ents[e]['origin[1]'], ents[e]['origin[2]']] : null });")
 s = s.replace("deltas[name] = fields; globalThis.DF[name] = fields.map((f) => f.name + ':' + f.bits);", "deltas[name] = fields; globalThis.DF[name] = fields.map((f) => f.name + ':' + f.bits + '/' + f.divisor + (f.flags & 0x80000000 ? 's' : ''));")
-open(os.path.join(here, 'demo_probe.mjs'), 'w').write(s)
+open(os.path.join(here, 'demo_probe.mjs'), 'w', encoding='utf-8').write(s)
 print('wrote demo_probe.mjs')
 
 # demo_probe_count.mjs: also records, for every delta packet, the object count the packet states and how many
@@ -38,9 +38,9 @@ old = """            if (num > maxClients) trackNade(num);
 assert old in c, 'demo.js changed: update make_probe.py'
 c = c.replace(old, old + """
           { let n = 0; for (let k = 1; k < ents.length; k++) if (ents[k]) n++; (globalThis.CMP = globalThis.CMP || []).push([globalThis.__pending, n]); }""")
-open(os.path.join(here, 'demo_probe_count.mjs'), 'w').write(c)
+open(os.path.join(here, 'demo_probe_count.mjs'), 'w', encoding='utf-8').write(c)
 
 # nades_fn.mjs: the page's addNadesFromEvents, for nadecheck.mjs
-t = open(os.path.join(here, '..', '..', 'src', 'ui', 'grenades.js')).read()
-open(os.path.join(here, 'nades_fn.mjs'), 'w').write('export ' + t[t.index('function addNadesFromEvents'):])
+t = open(os.path.join(here, '..', '..', 'src', 'ui', 'grenades.js'), encoding='utf-8').read()
+open(os.path.join(here, 'nades_fn.mjs'), 'w', encoding='utf-8').write('export ' + t[t.index('function addNadesFromEvents'):])
 print('wrote demo_probe_count.mjs and nades_fn.mjs')

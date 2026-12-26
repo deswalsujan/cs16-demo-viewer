@@ -12,8 +12,8 @@ Exit code 0 = pass. Fails on 0.27.7 (no bars while following, 5 rows in 3D, the 
    (docs/reference/zeus-r9/800x600/20261127163514_1.jpg, measured in the log, 5): the bars 0 to 79 and 520 to 599;
    4 kill feed rows, each name's first ink row where his shot has it; each victim's last letter at 783 within 1 px; the red names'
    ink against the shot's (the side held to the edge within 1 px, the other within 4% of the name: the browser's letters
-   aren't the game's, tests/logs/hud-text-variants-2026-11-28.md); the top bar's lines ending at 677, capitals at 20 and
-   36; the bottom name centred at his height; every printable character drawn with ink (at least half covered) at both
+   aren't the game's, tests/logs/hud-text-variants-2026-11-28.md); the top bar's lines ending at 677, the capital
+   T of each at 20 and 35 and the clock at 35 (the first ink row at 20 and 36 up to 0.28.12); the bottom name centred at his height; every printable character drawn with ink (at least half covered) at both
    sizes; i, j, ! ? : ; keep the empty row between dot and stem (no pixel half covered) where the browser's own smoothed
    drawing has one (Sujan, 28 Nov 2026: Na`Vi read Na`Vf in the hard-edged text he dropped the same day).
 2. The same at 1440x900 (1.5 device pixels a unit) and 2560x1440 (2.4): the bars and rows where the scale puts them, and
@@ -134,10 +134,17 @@ with sync_playwright() as p:
       // top bar: the lines' right ends and capitals (BaseText 255 176 0 over the bar)
       const isBase = (c) => c[0] > 150 && c[1] > 90 && c[1] < 200 && c[2] < 60;
       let l1 = { top: null, right: -1 }, l2 = { top: null, right: -1 };
-      for (let y = 10; y < 50; y++) for (let x = 400; x < 690; x++) { const c = __pm(S, x, y); if (!isBase(c)) continue; const L = y < 30 ? l1 : l2; if (L.top == null) L.top = y; L.right = Math.max(L.right, x); }
+      for (let y = 10; y < 50; y++) for (let x = 400; x < 690; x++) { const c = __pm(S, x, y); if (!isBase(c)) continue; const L = y < 30 ? l1 : l2; L.right = Math.max(L.right, x); }
+      // the capitals: the top of the T of "Terrorists", in its own columns. Both lines end in "Terrorists : 4" here, so both T's
+      // stand at line 2's first ink column. The line's first ink row isn't the capitals': the dot of an i is a row above them in
+      // the game and in the browser on Windows, and level with them on a Mac (26 Dec 2026)
+      let tx = null; for (let x = 400; x < 690 && tx == null; x++) for (let y = 30; y < 50; y++) if (isBase(__pm(S, x, y))) { tx = x; break; }
+      const inkTop = (x0, x1, y0, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isBase(__pm(S, x, y))) return y; return null; };
+      for (const [L, y0, y1] of [[l1, 10, 30], [l2, 30, 50]]) L.top = tx == null ? null : inkTop(tx, tx + 6, y0, y1);
+      const clockTop = inkTop(718, 760, 30, 50); // the clock's digits
       let bn = { top: null, left: W, right: -1 }; // the first ink row, ascenders and the ` included
       for (let y = 540; y < 590; y++) for (let x = 0; x < W; x++) { const c = __pm(S, x, y); if (!(__isRed(c) && c[3] > 128)) continue; if (bn.top == null) bn.top = y; bn.left = Math.min(bn.left, x); bn.right = Math.max(bn.right, x); }
-      return { bars, rows, l1, l2, bottom: bn, pill: $('rclock').innerText, scoreShown: getComputedStyle($('scA')).display !== 'none', povBox: !$('pov').hidden, legendBottom: getComputedStyle($('legend')).bottom };
+      return { bars, rows, l1, l2, clockTop, bottom: bn, pill: $('rclock').innerText, scoreShown: getComputedStyle($('scA')).display !== 'none', povBox: !$('pov').hidden, legendBottom: getComputedStyle($('legend')).bottom };
     })()""")
     print(json.dumps(L))
     if shots: os.makedirs(shots, exist_ok=True); pg.screenshot(path=os.path.join(shots, 'sk-800x600-eyes.png'))
@@ -196,7 +203,7 @@ with sync_playwright() as p:
     has = {k: v for k, v in (PARTS or {}).items() if v['drawn'] >= 2}
     check('800x600: i, j, ! ? : ; keep the empty row between dot and stem where the smoothed drawing has one (feed and bars)', bool(has) and all(v['text'] >= v['drawn'] for v in has.values()),
           {'kept': sorted(k for k, v in has.items() if v['text'] >= v['drawn']), 'lost': sorted(k for k, v in has.items() if v['text'] < v['drawn']), 'no gap in the drawing': sorted(k for k, v in (PARTS or {}).items() if v['drawn'] < 2)})
-    check('800x600: top bar lines end at 677 (within 1 px), capitals at 20 and 36', L['l1']['top'] is not None and L['l2']['top'] is not None and abs(L['l1']['right'] - 677) <= 1 and abs(L['l2']['right'] - 677) <= 1 and L['l1']['top'] == 20 and L['l2']['top'] == 36, (L['l1'], L['l2']))
+    check('800x600: top bar lines end at 677 (within 1 px), the capital T at 20 and 35, the clock at 35, as in his shots', L['l1']['top'] is not None and L['l2']['top'] is not None and abs(L['l1']['right'] - 677) <= 1 and abs(L['l2']['right'] - 677) <= 1 and L['l1']['top'] == 20 and L['l2']['top'] == 35 and L['clockTop'] == 35, (L['l1'], L['l2'], 'clock', L['clockTop']))
     bn = L['bottom']
     check('800x600: the bottom name centred and at his height (his ink 330 to 469)', bn['top'] is not None and abs(bn['top'] - hisb['top']) <= 1 and abs((bn['left'] + bn['right']) / 2 - (hisb['left'] + hisb['right']) / 2) <= 1.5, (bn, hisb))
     check('800x600: no name box, the round pill "Round 9" alone; in Theatre mode the header keeps its score (it slides in over the top bar)', not L['povBox'] and L['scoreShown'] and L['pill'].strip() == 'Round 9', (L['povBox'], L['scoreShown'], L['pill']))

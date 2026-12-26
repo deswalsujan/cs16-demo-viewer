@@ -18,6 +18,7 @@ whose answer changes to window.__hitLog (page/wall_material_dump.js prints both)
 fits the build of 2 Nov 2026 (0.26.6) and stops with an assertion when the code it patches has changed.
 """
 import json, os, sys
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 variant, src, out = sys.argv[1].upper(), sys.argv[2], sys.argv[3]
 assert variant in ('A', 'B', 'C'), 'variant A, B or C'
 
@@ -30,7 +31,7 @@ for line in open(mt, encoding='latin-1'):
     parts = rest.split()
     if not parts or len(rest.rstrip('\r\n')) == len(parts[0]) and not rest.endswith(('\n', ' ', '\t')): continue
     mats.append([parts[0][:16].lower(), c])
-page = open(src).read()
+page = open(src, encoding='utf-8').read()
 helper = r'''
 const __MATS = %s;
 const __MOD = { M: 0.2, G: 0.4, V: 0.45, T: 0.3, P: 0.45, W: 0.6 };
@@ -118,5 +119,5 @@ if variant == 'C':
     page = page.replace(a, "  let mod = 0.5, m = 1, own = 0; const seen = [];")
     page = page.replace(b, b + "\n    own = Math.max(own, c === '?' ? 0.6 : (__MOD[c] != null ? __MOD[c] : 0.5));")
     page = page.replace(c, "  return { m: own, seen }; // variant C: one surface, the best material on the line\n}")
-open(out, 'w').write(page)
+open(out, 'w', encoding='utf-8').write(page)
 print(out, variant, len(mats), 'materials')
