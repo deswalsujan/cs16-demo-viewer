@@ -41,7 +41,8 @@ BASE = {'cstrike/maps/de_dust2.bsp': [4000, 1000], 'cstrike/overviews/de_dust2.b
         'cstrike/old-2006.dem': [2000, 1000], 'cstrike/readme.txt': [10, 1000], 'valve/halflife.wad': [500, 1000],
         'cstrike/config.cfg': [300, 1000], 'cstrike/sprites/weapon_ak47.txt': [200, 1000]}
 WIN_PATH, MAC_PATH = 'Program Files (x86)', 'Library/Application Support/Steam'
-TIP, UPLOAD = 'Cmd+Shift+G', 'Your browser may call it an upload, but nothing leaves your computer.'
+NOTE = 'Made for Windows, with CS 1.6 installed from Steam.' # in the path's place on a Mac or Linux (0.28.14)
+UPLOAD = 'Your browser may call it an upload, but nothing leaves your computer.'
 HELP = 'The Half-Life folder from your Steam install, the one with cstrike and valve inside.'
 TOOLTIP = 'New demos show up when you choose the folder again.'
 
@@ -54,7 +55,7 @@ def row(pg):
       return { title: $('hlTitle').textContent, status: $('hlStatus').textContent, dot: !!$('hlStatus').querySelector('.hlst'),
         pick: $('btnFolder').textContent, tip: $('btnFolder').title, demos: document.querySelectorAll('#demoList button').length,
         done: $('stepFolder').classList.contains('done'), demo_off: $('btnDemo').disabled,
-        paths: $('hlPaths').hidden ? null : $('hlPaths').innerText, win: vis('hlWin'), mac: vis('hlMac'), mactip: vis('hlTip'),
+        paths: $('hlPaths').hidden ? null : $('hlPaths').innerText, win: vis('hlWin'), note: vis('hlNote') ? $('hlNote').textContent : null, video: vis('vidRow'), vlink: vis('bVideo'),
         old: ['hlAlt', 'btnHlInput', 'btnHlRefresh'].filter((id) => $(id)), msg: $('msg').textContent }; }""")
 
 def wait_status(pg, text, ms=10000):
@@ -71,18 +72,17 @@ with sync_playwright() as p:
     b = p.chromium.launch()
 
     # ---- A: before picking, on each system ----
-    for key, init, want in [('windows', WINDOWS, 'win'), ('mac', system('macOS', 'MacIntel'), 'mac'),
-                            ('linux', system('Linux', 'Linux x86_64'), 'both'), ('mac_no_ua_data', system('', 'MacIntel'), 'mac')]:
+    for key, init, want in [('windows', WINDOWS, 'win'), ('mac', system('macOS', 'MacIntel'), 'note'),
+                            ('linux', system('Linux', 'Linux x86_64'), 'note'), ('mac_no_ua_data', system('', 'MacIntel'), 'note')]:
         ctx = b.new_context(viewport={'width': 1280, 'height': 800}); ctx.add_init_script(init); ctx.add_init_script(NO_FOLDER_ACCESS)
         pg = ctx.new_page(); setup(pg); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(url); pg.wait_for_timeout(500)
         r = row(pg)
-        paths_ok = {'win': r['win'] and not r['mac'] and not r['mactip'] and WIN_PATH in r['paths'] and MAC_PATH not in r['paths'],
-                    'mac': r['mac'] and r['mactip'] and not r['win'] and MAC_PATH in r['paths'] and WIN_PATH not in r['paths'],
-                    'both': r['win'] and r['mac'] and r['mactip']}[want]
-        check(f'A1 {key}: first visit asks for the folder, the help in one sentence, {"both paths" if want == "both" else "only its own path"}, the upload line, Open .dem greyed out',
+        paths_ok = {'win': r['win'] and r['note'] is None and WIN_PATH in r['paths'],
+                    'note': not r['win'] and r['note'] == NOTE and WIN_PATH not in r['paths']}[want] and MAC_PATH not in r['paths'] and 'Cmd' not in r['paths']
+        check(f'A1 {key}: first visit asks for the folder, the help in one sentence, {"its path" if want == "win" else "the note that it is made for Windows, no path"}, the upload line, the demo video\'s row, Open .dem greyed out',
               r['title'] == 'Choose your Half-Life folder' and r['status'] == HELP and r['pick'] == 'Choose folder' and not r['tip'] and paths_ok
-              and UPLOAD in r['paths'] and r['demo_off'] and not r['done'] and not r['old'], r)
+              and UPLOAD in r['paths'] and r['demo_off'] and not r['done'] and not r['old'] and r['video'] and not r['vlink'], r)
         shot(pg, f'a1_{key}')
         # step 1's text as wide as step 2's description, lined up on the right; the path in a box like a code block in the
         # fixed-width font, its copy icon at the top right, broken only after a slash; at the five window sizes, at Auto and at
@@ -93,21 +93,22 @@ with sync_playwright() as p:
                 pg.set_viewport_size({'width': w0, 'height': h0})
                 for s0 in ('auto', '200'): al.append(pg.evaluate("""(s) => { localStorage.setItem('uiSize', JSON.stringify(s)); applyUiSize(); dispatchEvent(new Event('uisize'));
               const vis = (e) => e && e.getClientRects().length > 0, R = (e) => e.getBoundingClientRect(), r2 = R(document.querySelector('#stepDemo .tx')).right;
-              const off = [...document.querySelectorAll('#stepFolder .tx, #hlStatus, #stepFolder .pbox, #hlTip, #stepFolder .hlup')].filter(vis).map((e) => Math.round(R(e).right - r2));
+              const off = [...document.querySelectorAll('#stepFolder .tx, #hlStatus, #stepFolder .pbox, #hlNote, #stepFolder .hlup')].filter(vis).map((e) => Math.round(R(e).right - r2));
               const boxes = [...document.querySelectorAll('#stepFolder .pbox')].filter(vis).map((b) => { const c = b.querySelector('.cpy'), br = R(b), cr = R(c), code = b.querySelector('.p');
                 return { mono: /monospace/.test(getComputedStyle(code).fontFamily), icon: !!c.querySelector('svg') && cr.right <= br.right && cr.right > br.right - 12 * UI && cr.top >= br.top && cr.top < br.top + 12 * UI,
                   whole: [...code.querySelectorAll('.pseg')].every((x) => x.getClientRects().length === 1), fits: b.scrollWidth <= b.clientWidth + 1 }; });
               return { size: innerWidth + 'x' + innerHeight + ' ' + s, off, boxes }; }""", s0))
             pg.evaluate("() => { localStorage.removeItem('uiSize'); applyUiSize(); dispatchEvent(new Event('uisize')); }"); pg.set_viewport_size({'width': 1280, 'height': 800})
-            check(f'A4 {key}: step 1\'s text as wide as step 2\'s description, its path in a box in the fixed-width font with the copy icon at its top right, broken only after a slash, at the five window sizes, at Auto and at 200%',
-                  all(len(x['off']) >= 3 and all(abs(o) <= 1 for o in x['off']) and len(x['boxes']) == 1 and all(all(b.values()) for b in x['boxes']) for x in al), al)
+            check(f'A4 {key}: step 1\'s text as wide as step 2\'s description, {"its path in a box in the fixed-width font with the copy icon at its top right, broken only after a slash" if want == "win" else "no box"}, at the five window sizes, at Auto and at 200%',
+                  all(len(x['off']) == 3 and all(abs(o) <= 1 for o in x['off']) and len(x['boxes']) == (1 if want == 'win' else 0) and all(all(b.values()) for b in x['boxes']) for x in al), al)
+        if key == 'windows':
             ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
-            pid = 'hlPathWin' if key == 'windows' else 'hlPathMac'
+            pid = 'hlPathWin'
             pg.click(f'button[data-copy="{pid}"]'); pg.wait_for_timeout(200)
             cp = pg.evaluate("(id) => navigator.clipboard.readText().then((t) => { const c = document.querySelector(`button[data-copy='${id}'] .cpyt`); return { clip: t, shown: c.hidden ? null : c.textContent }; })", pid)
             pg.wait_for_timeout(1700); gone = pg.evaluate("(id) => document.querySelector(`button[data-copy='${id}'] .cpyt`).hidden", pid)
-            want = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life' if key == 'windows' else '~/Library/Application Support/Steam/steamapps/common/Half-Life'
-            check(f'A5 {key}: the copy icon copies the path, word for word, and shows "Copied" for a moment', cp == {'clip': want, 'shown': 'Copied'} and gone, f'{cp}, gone after 1.9 s: {gone}')
+            path = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life'
+            check(f'A5 {key}: the copy icon copies the path, word for word, and shows "Copied" for a moment', cp == {'clip': path, 'shown': 'Copied'} and gone, f'{cp}, gone after 1.9 s: {gone}')
         if key == 'windows':
             with pg.expect_file_chooser() as fc: pg.click('#btnFolder')
             check('A2 Choose folder opens the ordinary folder pick, never Chrome and Edge\'s folder access', fc.value.element.get_attribute('id') == 'fFolder' and not pg.evaluate('window.__picked || 0'))
@@ -131,9 +132,9 @@ with sync_playwright() as p:
     small = pg.evaluate(H1)
     check('B1 the headline shrinks to one line with the demo list (full size before the pick)', small.endswith(' nowrap') and float(small.split('px')[0]) < float(full.split('px')[0]), f'{full} -> {small}')
     r = row(pg)
-    check('B1 picked: "Folder selected: Half-Life", "2 demos found." with no dot, Choose again with its tooltip, no paths, Open .dem on',
+    check('B1 picked: "Folder selected: Half-Life", "2 demos found." with no dot, Choose again with its tooltip, no paths, the demo video in the footer and not in its row, Open .dem on',
           r['title'] == 'Folder selected: Half-Life' and r['status'] == '2 demos found.' and not r['dot'] and r['pick'] == 'Choose again'
-          and r['tip'] == TOOLTIP and r['paths'] is None and r['demos'] == 2 and r['done'] and not r['demo_off'], r); shot(pg, 'b1_picked')
+          and r['tip'] == TOOLTIP and r['paths'] is None and r['demos'] == 2 and r['done'] and not r['demo_off'] and r['vlink'] and not r['video'], r); shot(pg, 'b1_picked')
     # each demo row: its name and the file's date, the size on hover (UI review, item 12, 17 Nov 2026; the size in the row before)
     dr = pg.evaluate("[...document.querySelectorAll('#demoList button')].map((b) => [b.querySelector('span').textContent, b.title])")
     check("B1 the demo rows: the file's date beside each name, the size on hover", len(dr) == 2 and all(re.match(r'^\d{1,2} \w{3,4} \d{4}$', d) and t.endswith(' MB') for d, t in dr), dr)
@@ -144,7 +145,7 @@ with sync_playwright() as p:
     other = os.path.join(tmp, 'Downloads'); os.makedirs(os.path.join(other, 'misc')); open(os.path.join(other, 'misc', 'a.txt'), 'w').write('x')
     pg.set_input_files('#fFolder', other); wait_status(pg, 'Not the Half-Life folder')
     r = row(pg); check('B3 a folder without cstrike: "Not the Half-Life folder", its own path and the upload line again, nothing loaded',
-                       'Downloads' in r['title'] and 'no cstrike folder inside' in r['status'] and r['win'] and not r['mac'] and UPLOAD in (r['paths'] or '')
+                       'Downloads' in r['title'] and 'no cstrike folder inside' in r['status'] and r['win'] and r['note'] is None and UPLOAD in (r['paths'] or '') and r['video'] and not r['vlink']
                        and r['pick'] == 'Choose again' and not r['tip'] and r['demos'] == 0 and r['demo_off'] and not r['done'], r); shot(pg, 'b3_wrong_folder')
     pg.set_input_files('#fFolder', os.path.join(hl, 'cstrike')); wait_status(pg, 'one level up')
     r = row(pg); check('B4 the cstrike folder itself: asks for the folder one level up', 'one level up' in r['status'] and r['demo_off'], r)

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="description" content="Play Counter-Strike 1.6 HLTV demos in your browser: 2D radar, 3D replay, kill timeline and a wallbang finder.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23cbb47e%22/><path d=%22M11 7.5v17L25 16z%22 fill=%22%2315191d%22/></svg>">
 <style>body{margin:0}</style>
 </head>
 <body>
@@ -536,6 +537,25 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .load h1 { font-family: var(--f-display); font-size: clamp(calc(26px * var(--ui)), 5vw, calc(38px * var(--ui))); line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; margin: 0; }
 .load h1 span { color: var(--sand); }
 .load p { color: var(--muted); margin: 0; line-height: 1.55; max-width: 60ch; }
+/* the demo video's row above the steps, and the video over the page (0.28.14; Sujan, 26 Dec 2026,
+   docs/launch-page-desktop-mock.jpg and docs/launch-page-phone-mock.jpg) */
+.vidrow { display: grid; grid-template-columns: calc(240px * var(--ui)) minmax(0, 1fr); gap: calc(18px * var(--ui)); align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: calc(6px * var(--ui)); padding: calc(8px * var(--ui)); }
+.vidrow:hover { border-color: var(--sand); }
+.vidth { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: calc(4px * var(--ui)); overflow: hidden; background: var(--radar); }
+.vidth img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vidplay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; box-sizing: border-box; width: calc(44px * var(--ui)); height: calc(44px * var(--ui)); border-radius: 50%; border: calc(2px * var(--ui)) solid var(--sand); background: rgba(11, 14, 16, .72); }
+.vidplay svg { width: calc(18px * var(--ui)); height: calc(18px * var(--ui)); margin-left: calc(3px * var(--ui)); fill: var(--sand); }
+.vidrow:hover .vidplay { background: var(--sand); }
+.vidrow:hover .vidplay svg { fill: var(--bg); }
+.vidtx b { display: block; font-weight: 600; margin-bottom: calc(4px * var(--ui)); }
+.vidtx span { color: var(--sand); text-decoration: underline; text-underline-offset: calc(2px * var(--ui)); }
+.load.novid .vidrow, .load.novid #vidFoot { display: none; }
+.vidov { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 10, 12, .86); }
+.vidbox { display: grid; gap: calc(10px * var(--ui)); width: min(calc(1280px * var(--ui)), calc(100vw - 48px), calc((100vh - 120px) * 16 / 9)); }
+.vidbox .btn { justify-self: end; }
+.vidbox video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: calc(4px * var(--ui)); }
+.vidbox video:focus-visible { outline: none; } /* it takes the focus on opening; its controls show their own */
+.vidbox p { margin: 0; text-align: center; }
 /* the two steps share their columns (subgrid), so step 1's text is as wide as step 2's description and the two line up on the
    right, the buttons in one column at the right (Sujan, 20 Nov 2026) */
 .steps { display: grid; grid-template-columns: calc(28px * var(--ui)) minmax(0,1fr) auto; column-gap: calc(12px * var(--ui)); row-gap: calc(10px * var(--ui)); }
@@ -594,7 +614,6 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 #stepFolder .hlpaths { margin-top: calc(-4px * var(--ui)); }
 /* each path in a box like a code block, a copy icon at its top right (Sujan, 20 Nov 2026; a Copy link after the path since the
    UI review's item 12); it breaks only after a slash, each part between them kept whole */
-#stepFolder .hlpaths #hlWin:not([hidden]) + #hlMac { margin-top: calc(8px * var(--ui)); }
 #stepFolder .hlpaths .plab { margin-bottom: calc(3px * var(--ui)); }
 #stepFolder .pbox { position: relative; background: var(--radar); border: 1px solid var(--line); border-radius: calc(5px * var(--ui)); padding: calc(7px * var(--ui)) calc(36px * var(--ui)) calc(7px * var(--ui)) calc(10px * var(--ui)); }
 #stepFolder .pbox .p { display: block; font-family: var(--f-mono); font-size: calc(12px * var(--ui)); line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; user-select: all; }
@@ -605,7 +624,7 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 /* "Copied" for a moment just above the icon, on the label line's empty end, so it covers none of the path */
 #stepFolder .pbox .cpyt { position: absolute; right: 0; bottom: calc(100% + 6px * var(--ui)); white-space: nowrap; font-size: calc(11px * var(--ui)); line-height: 1.2; }
 #stepFolder .pbox .cpy.ok { color: var(--good); }
-#stepFolder .hlpaths .hltip { font-style: italic; margin-top: calc(4px * var(--ui)); }
+#stepFolder .hlpaths .hlnote { color: var(--fg); } /* on a Mac or Linux, in the path's place (0.28.14) */
 #stepFolder .hlpaths .hlup { margin-top: calc(6px * var(--ui)); }
 @media (max-width: 520px) { .steps:not(.ready) #stepFolder .hlbtns { grid-column: 2; grid-row: auto; } }
 .demos { display: grid; gap: calc(6px * var(--ui)); max-height: calc(220px * var(--ui)); overflow-y: auto; }
@@ -687,6 +706,19 @@ body:has(.app.theatre) { overflow: hidden; }
   .side { border-left: 0; border-top: 1px solid var(--line); max-height: 70vh; }
   .score { margin-left: 0; }
   .kbd { display: none; }
+  /* the start screen as long as it needs, where the view's 4:3 box cut it off after the first lines (0.28.14) */
+  .app.start .radar { aspect-ratio: auto; }
+  .app.start .load { position: relative; inset: auto; }
+}
+/* on a phone: the headline, the demo video's row with a full-width thumbnail, then the rest (Sujan, 26 Dec 2026, 0.28.14) */
+@media (max-width: 520px) {
+  .app.start .load { padding-top: calc(16px * var(--ui)); }
+  .load-card h1 { order: -2; }
+  .vidrow { order: -1; grid-template-columns: minmax(0, 1fr); gap: calc(10px * var(--ui)); padding-bottom: calc(12px * var(--ui)); }
+  .vidtx { padding: 0 calc(4px * var(--ui)); }
+  .vidbox { width: 100vw; }
+  .vidbox .btn { margin-right: calc(12px * var(--ui)); }
+  .vidbox video { border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .prog i { transition: none; } }
 /* The kill feed and the spectator bars in the game's look (0.28.0; Sujan, 27 and 28 Nov 2026): drawn on the 3D view
@@ -863,7 +895,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.13. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.14. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -953,12 +985,14 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <h1>Play <span>CS 1.6</span> demos in your browser</h1>
         <p>Everything stays on your computer. The demo and map files are read by this page and never uploaded.</p>
         <p>Needs your own copy of Counter-Strike 1.6, installed through Steam.</p>
+        <!-- the demo video's row (0.28.14; Sujan, 26 Dec 2026), for visitors without the game; video.js plays it -->
+        <button class="vidrow" id="vidRow" type="button"><span class="vidth"><img id="vidThumb" src="docs/media/launch-thumb.jpg" width="960" height="540" alt=""><span class="vidplay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg></span></span><span class="vidtx"><b>Don't have CS 1.6?</b><span>See what it does · 1:15</span></span></button>
         <div class="steps">
           <div class="step" id="stepFolder">
             <div class="k">1</div>
             <div class="tx"><b id="hlTitle">Choose your Half-Life folder</b><small id="hlStatus">The Half-Life folder from your Steam install, the one with cstrike and valve inside.</small></div>
             <div class="hlbtns"><button class="btn" id="btnFolder" type="button">Choose folder</button></div>
-            <div class="hlx hlpaths" id="hlPaths" hidden><div id="hlWin"><div class="plab">Windows:</div><div class="pbox"><code class="p" id="hlPathWin"></code><button class="cpy" type="button" data-copy="hlPathWin" title="Copy the path" aria-label="Copy the Windows path"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><span class="cpyt" hidden>Copied</span></button></div></div><div id="hlMac"><div class="plab">Mac:</div><div class="pbox"><code class="p" id="hlPathMac"></code><button class="cpy" type="button" data-copy="hlPathMac" title="Copy the path" aria-label="Copy the Mac path"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><span class="cpyt" hidden>Copied</span></button></div></div><div class="hltip" id="hlTip">In the Mac's dialog, press Cmd+Shift+G and paste it.</div><div class="hlup">Your browser may call it an upload, but nothing leaves your computer.</div></div>
+            <div class="hlx hlpaths" id="hlPaths" hidden><div id="hlWin"><div class="plab">Windows:</div><div class="pbox"><code class="p" id="hlPathWin"></code><button class="cpy" type="button" data-copy="hlPathWin" title="Copy the path" aria-label="Copy the Windows path"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><span class="cpyt" hidden>Copied</span></button></div></div><div class="hlnote" id="hlNote" hidden>Made for Windows, with CS 1.6 installed from Steam.</div><div class="hlup">Your browser may call it an upload, but nothing leaves your computer.</div></div>
           </div>
           <div class="step" id="stepDemo">
             <div class="k">2</div>
@@ -976,7 +1010,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.13 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.14 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <span id="vidFoot" hidden><button class="lnk" id="bVideo" type="button">Demo video</button> · </span><button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -1013,6 +1047,8 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
   </footer>
 </div>
 <input type="file" id="fDemo" accept=".dem" multiple hidden>
+<!-- the demo video over the page; the <video> itself is made on the click (video.js) -->
+<div class="vidov" id="vidOv" role="dialog" aria-modal="true" aria-label="Demo video" hidden><div class="vidbox" id="vidBox"><button class="btn" id="bVideoX" type="button" title="Close (Esc)">Close</button></div></div>
 <input type="file" id="fFolder" webkitdirectory multiple hidden>
 <input type="file" id="fAny" multiple hidden>
 
@@ -3118,10 +3154,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 // models, sounds and overviews saved from it (map.js, players3d.js, audio.js) stay until Clear saved files.
 const HL = { snap: null, ok: false };
 const HL_EXAMPLE = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life';
-const HL_EXAMPLE_MAC = '~/Library/Application Support/Steam/steamapps/common/Half-Life';
 const HL_HELP = 'The Half-Life folder from your Steam install, the one with cstrike and valve inside.';
 // the player's system, from what the browser says about it (read in the page, sent nowhere): 'win', 'mac', or ''
-// when it says neither (Linux, or nothing), and the row then gives both paths
+// when it says neither (Linux, or nothing). The viewer is made for Windows (Sujan, 26 Dec 2026, 0.28.14), so only Windows
+// gets the folder's path; the others get the short note (hlNote), and Choose folder works everywhere
 function hlOS() {
   let p = '';
   try { p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''; } catch (e) { }
@@ -3129,15 +3165,15 @@ function hlOS() {
 }
 // each path in a box like a code block, broken only after a slash (each part between them kept whole), with a copy icon at its
 // top right that shows "Copied" for a moment (Sujan, 20 Nov 2026; a Copy link after the path since the UI review's item 12);
-// both paths stay word for word (2 Nov 2026), and the text copied is the path itself
+// the path stays word for word (2 Nov 2026), and the text copied is the path itself
 const pathHtml = (p) => p.replace(/[\\/]/g, '$&\u0000').split('\u0000').filter(Boolean).map((x) => `<span class="pseg">${esc(x)}</span>`).join('<wbr>');
-$('hlPathWin').innerHTML = pathHtml(HL_EXAMPLE); $('hlPathMac').innerHTML = pathHtml(HL_EXAMPLE_MAC);
+$('hlPathWin').innerHTML = pathHtml(HL_EXAMPLE);
 document.querySelectorAll('.cpy').forEach((b) => b.onclick = () => {
   const t = b.querySelector('.cpyt');
   const done = (txt, ok) => { t.textContent = txt; t.hidden = false; b.classList.add('on'); b.classList.toggle('ok', ok); clearTimeout(b._t); b._t = setTimeout(() => { t.hidden = true; b.classList.remove('on', 'ok'); }, 1500); };
   try { navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => done('Copied', true), () => done('Select and copy it', false)); } catch (e) { done('Select and copy it', false); }
 });
-{ const os = hlOS(); $('hlWin').hidden = os === 'mac'; $('hlMac').hidden = $('hlTip').hidden = os === 'win'; }
+{ const win = hlOS() === 'win'; $('hlWin').hidden = !win; $('hlNote').hidden = win; }
 // the files the viewer reads, for telling what changed between two picks in one visit (hlApply)
 const HL_WANT = /(?:^|\/)(?:cstrike|cstrike_downloads|valve)\/(?:maps\/[^/]+\.bsp|overviews\/[^/]+\.(?:bmp|txt)|models\/.+\.mdl|sound\/.+\.wav|sound\/(?:sentences|materials)\.txt|resource\/cstrike_english\.txt|sprites\/hud\.txt|sprites\/640hud\d+\.spr|sprites\/radaropaque640\.spr|sprites\/(?:muzzleflash[1-3]|blood|bloodspray|640_pain|ledglow|dot)\.spr|gfx\/palette\.lmp|gfx\/env\/[^/]+\.(?:tga|bmp)|gfx\/vgui\/800_timer\.tga|[^/]+\.wad)$|(?:^|\/)cstrike\/(?:config\.cfg|sprites\/weapon_\w+\.txt)$|\.dem$/;
 // path inside the chosen folder, lower case, without the folder's own name
@@ -3173,6 +3209,8 @@ function hlRender(state, o = {}) {
   $('stepFolder').querySelector('.k').textContent = HL.ok ? '✓' : '1';
   // where Steam puts the folder and the "upload" line, before a folder is chosen and after a wrong one
   $('hlPaths').hidden = HL.ok;
+  // the demo video is for visitors without the game: once the folder is fine its row gives way to a link in the footer
+  $('vidRow').hidden = HL.ok; $('vidFoot').hidden = !HL.ok;
   pick.textContent = state === 'none' ? 'Choose folder' : 'Choose again';
   pick.title = HL.ok ? 'New demos show up when you choose the folder again.' : '';
   if (state === 'none') st.textContent = HL_HELP;
@@ -3259,6 +3297,41 @@ document.addEventListener('drop', (e) => {
   else if (ovs.length && D) tryLoadOverview(D.mapName).then(afterOverview);
 });
 
+// The demo video (0.28.14; Sujan, 26 Dec 2026), for visitors without CS 1.6: the start screen's row, or the footer's Demo video
+// link once a folder is chosen (hlRender in folder.js), plays docs/media/launch.mp4 over the page, from the viewer's own
+// site. The <video> is made on the click and taken out on closing, so nothing of it loads before the click or after.
+const VIDEO = 'docs/media/launch.mp4';
+let vidFrom = null; // the row or the link that opened it
+function openVideo(from) {
+  if (!$('vidOv').hidden) return;
+  vidFrom = from;
+  const v = document.createElement('video');
+  v.controls = v.autoplay = v.playsInline = true;
+  v.onerror = () => { const p = document.createElement('p'); p.textContent = "The video couldn't be played."; v.replaceWith(p); };
+  v.src = VIDEO;
+  $('vidBox').append(v);
+  $('vidOv').hidden = false;
+  $('app').inert = true; // Tab stays in the overlay
+  v.focus(); // Space and the arrow keys are the video's own
+}
+function closeVideo(refocus) {
+  if ($('vidOv').hidden) return;
+  const v = $('vidBox').querySelector('video');
+  if (v) { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); } // stops the download too
+  $('bVideoX').nextElementSibling.remove();
+  $('vidOv').hidden = true; $('app').inert = false;
+  if (refocus && vidFrom) vidFrom.focus();
+}
+$('vidRow').onclick = () => openVideo($('vidRow'));
+$('bVideo').onclick = () => openVideo($('bVideo'));
+$('bVideoX').onclick = (e) => closeVideo(!e.detail); // from the keyboard, back to where it was opened
+popup({ open: () => !$('vidOv').hidden, inside: (el) => !!el.closest('.vidbox'), close: (how) => closeVideo(how === 'esc') });
+// a copy of the page without the site's files (dist/artifact.html, index.html saved alone) has no thumbnail and no video,
+// so it shows neither the row nor the link
+{
+  const t = $('vidThumb'), none = () => $('load').classList.add('novid');
+  if (t.complete && !t.naturalWidth) none(); else t.onerror = none;
+}
 // ---------------- demo parsing (web worker) ----------------
 let worker = null;
 function makeWorker() {
@@ -6641,6 +6714,7 @@ function showLoad(v) {
   // key of the viewer's went)
   if (!v && $('load').contains(document.activeElement)) document.activeElement.blur();
   $('load').hidden = !v;
+  if (!v) closeVideo(); // a demo dropped on the page while the video plays
   // only the start steps while it's up (UI review, item 1); the side panel and the bottom bar come back with a demo, so
   // the canvases take their new sizes at once, before onDemo draws the timeline into them
   $('app').classList.toggle('start', !!v);
@@ -7160,7 +7234,7 @@ function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classLi
 // the shortcuts list works everywhere, including the start screen
 document.addEventListener('keydown', (e) => {
   if (typingIn(e.target) || browserKey(e)) return;
-  if (e.key === '?' && (!D || !$('load').hidden)) toggleKeys();
+  if (e.key === '?' && (!D || !$('load').hidden) && $('vidOv').hidden) toggleKeys();
   if (e.key === 'Escape' && !$('keys').hidden) toggleKeys(false);
 });
 document.addEventListener('keydown', (e) => {
@@ -12694,7 +12768,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.13`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.14`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

@@ -5,6 +5,7 @@ Writes: index.html          (full page, for GitHub Pages or any static host)
         dist/artifact.html  (same page without the <html>/<head> wrapper, for claude.ai artifacts)
 """
 import os
+import urllib.parse
 
 here = os.path.dirname(os.path.abspath(__file__))
 src = lambda name: open(os.path.join(here, 'src', name), encoding='utf-8').read()
@@ -29,6 +30,7 @@ inlined = [
     'ui/common.js',
     'ui/popups.js',
     'ui/folder.js',
+    'ui/video.js',
     'ui/open.js',
     'ui/join.js',
     'ui/map.js',
@@ -65,6 +67,10 @@ page = (template
         # after the version, so nothing is replaced inside three.js
         .replace('/*THREE*/', three))
 
+# the tab icon (0.28.14), built into the page, so the browser asks for no /favicon.ico
+icon = 'data:image/svg+xml,' + urllib.parse.quote(src('icon.svg').strip(), safe=" /:=<>")
+assert '"' not in icon
+
 os.makedirs(os.path.join(here, 'dist'), exist_ok=True)
 open(os.path.join(here, 'dist', 'artifact.html'), 'w', encoding='utf-8').write(page)
 
@@ -77,6 +83,7 @@ full = ('<!doctype html>\n'
         # moves to sujandeswal.com, where it is fine for it to be indexed.
         '<meta name="robots" content="noindex">\n'
         '<meta name="description" content="Play Counter-Strike 1.6 HLTV demos in your browser: 2D radar, 3D replay, kill timeline and a wallbang finder.">\n'
+        '<link rel="icon" type="image/svg+xml" href="' + icon + '">\n'
         '<style>body{margin:0}</style>\n</head>\n<body>\n' + page + '\n</body>\n</html>\n')
 open(os.path.join(here, 'index.html'), 'w', encoding='utf-8').write(full)
 print('built index.html and dist/artifact.html')

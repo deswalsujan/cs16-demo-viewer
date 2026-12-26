@@ -306,10 +306,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 // models, sounds and overviews saved from it (map.js, players3d.js, audio.js) stay until Clear saved files.
 const HL = { snap: null, ok: false };
 const HL_EXAMPLE = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Half-Life';
-const HL_EXAMPLE_MAC = '~/Library/Application Support/Steam/steamapps/common/Half-Life';
 const HL_HELP = 'The Half-Life folder from your Steam install, the one with cstrike and valve inside.';
 // the player's system, from what the browser says about it (read in the page, sent nowhere): 'win', 'mac', or ''
-// when it says neither (Linux, or nothing), and the row then gives both paths
+// when it says neither (Linux, or nothing). The viewer is made for Windows (Sujan, 26 Dec 2026, 0.28.14), so only Windows
+// gets the folder's path; the others get the short note (hlNote), and Choose folder works everywhere
 function hlOS() {
   let p = '';
   try { p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''; } catch (e) { }
@@ -317,15 +317,15 @@ function hlOS() {
 }
 // each path in a box like a code block, broken only after a slash (each part between them kept whole), with a copy icon at its
 // top right that shows "Copied" for a moment (Sujan, 20 Nov 2026; a Copy link after the path since the UI review's item 12);
-// both paths stay word for word (2 Nov 2026), and the text copied is the path itself
+// the path stays word for word (2 Nov 2026), and the text copied is the path itself
 const pathHtml = (p) => p.replace(/[\\/]/g, '$&\u0000').split('\u0000').filter(Boolean).map((x) => `<span class="pseg">${esc(x)}</span>`).join('<wbr>');
-$('hlPathWin').innerHTML = pathHtml(HL_EXAMPLE); $('hlPathMac').innerHTML = pathHtml(HL_EXAMPLE_MAC);
+$('hlPathWin').innerHTML = pathHtml(HL_EXAMPLE);
 document.querySelectorAll('.cpy').forEach((b) => b.onclick = () => {
   const t = b.querySelector('.cpyt');
   const done = (txt, ok) => { t.textContent = txt; t.hidden = false; b.classList.add('on'); b.classList.toggle('ok', ok); clearTimeout(b._t); b._t = setTimeout(() => { t.hidden = true; b.classList.remove('on', 'ok'); }, 1500); };
   try { navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => done('Copied', true), () => done('Select and copy it', false)); } catch (e) { done('Select and copy it', false); }
 });
-{ const os = hlOS(); $('hlWin').hidden = os === 'mac'; $('hlMac').hidden = $('hlTip').hidden = os === 'win'; }
+{ const win = hlOS() === 'win'; $('hlWin').hidden = !win; $('hlNote').hidden = win; }
 // the files the viewer reads, for telling what changed between two picks in one visit (hlApply)
 const HL_WANT = /(?:^|\/)(?:cstrike|cstrike_downloads|valve)\/(?:maps\/[^/]+\.bsp|overviews\/[^/]+\.(?:bmp|txt)|models\/.+\.mdl|sound\/.+\.wav|sound\/(?:sentences|materials)\.txt|resource\/cstrike_english\.txt|sprites\/hud\.txt|sprites\/640hud\d+\.spr|sprites\/radaropaque640\.spr|sprites\/(?:muzzleflash[1-3]|blood|bloodspray|640_pain|ledglow|dot)\.spr|gfx\/palette\.lmp|gfx\/env\/[^/]+\.(?:tga|bmp)|gfx\/vgui\/800_timer\.tga|[^/]+\.wad)$|(?:^|\/)cstrike\/(?:config\.cfg|sprites\/weapon_\w+\.txt)$|\.dem$/;
 // path inside the chosen folder, lower case, without the folder's own name
@@ -361,6 +361,8 @@ function hlRender(state, o = {}) {
   $('stepFolder').querySelector('.k').textContent = HL.ok ? '✓' : '1';
   // where Steam puts the folder and the "upload" line, before a folder is chosen and after a wrong one
   $('hlPaths').hidden = HL.ok;
+  // the demo video is for visitors without the game: once the folder is fine its row gives way to a link in the footer
+  $('vidRow').hidden = HL.ok; $('vidFoot').hidden = !HL.ok;
   pick.textContent = state === 'none' ? 'Choose folder' : 'Choose again';
   pick.title = HL.ok ? 'New demos show up when you choose the folder again.' : '';
   if (state === 'none') st.textContent = HL_HELP;

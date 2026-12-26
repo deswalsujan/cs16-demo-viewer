@@ -167,6 +167,7 @@ function showLoad(v) {
   // key of the viewer's went)
   if (!v && $('load').contains(document.activeElement)) document.activeElement.blur();
   $('load').hidden = !v;
+  if (!v) closeVideo(); // a demo dropped on the page while the video plays
   // only the start steps while it's up (UI review, item 1); the side panel and the bottom bar come back with a demo, so
   // the canvases take their new sizes at once, before onDemo draws the timeline into them
   $('app').classList.toggle('start', !!v);

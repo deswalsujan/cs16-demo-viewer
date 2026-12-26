@@ -30,6 +30,7 @@ cs16-demo-viewer/
 ├── src/                    The source, combined by build.py
 │   ├── template.html       The page's layout; an /*INLINE name*/ line places each file
 │   ├── app.css             The page's styles
+│   ├── icon.svg            The browser tab's icon, built into the page
 │   ├── demo.js             GoldSrc demo (.dem) parser. Runs in a Web Worker.
 │   ├── bsp.js              Map (.bsp) and texture (.wad) reader, line-of-sight checks
 │   ├── view3d.part.js      3D view (three.js)
@@ -48,7 +49,7 @@ cs16-demo-viewer/
 │   │   ├── wallbangs.js    The wallbang finder
 │   │   ├── theatre.js      Theatre mode
 │   │   ├── summary.js      The load summary
-│   │   └── ...             and the rest, 16 files
+│   │   └── ...             and the rest, 17 files
 │   └── vendor/             Code from others, built into the page
 │       └── three.min.js    three.js r128 (MIT): nothing loads from another site
 ├── docs/                   Design images, a line each in docs/README.md: scope styles,
@@ -61,7 +62,7 @@ cs16-demo-viewer/
 │   ├── review-answers.md   Sujan's answers on the claude.ai review pages
 │   ├── agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
 │   ├── proposed/           Mockups waiting for approval
-│   └── media/              The launch video and the README's GIFs
+│   └── media/              The launch video, its thumbnail and the README's GIFs
 ├── tests/                  Browser checks, Theatre mode checks, demo data probes
 │   ├── README.md           How to run the tests, and which run on every release
 │   ├── DEMOS.md            Every test demo, its event and which machine has it

@@ -50,7 +50,7 @@ function setSpeed(s) { speed = s; [...spEl.children].forEach((b, i) => b.classLi
 // the shortcuts list works everywhere, including the start screen
 document.addEventListener('keydown', (e) => {
   if (typingIn(e.target) || browserKey(e)) return;
-  if (e.key === '?' && (!D || !$('load').hidden)) toggleKeys();
+  if (e.key === '?' && (!D || !$('load').hidden) && $('vidOv').hidden) toggleKeys();
   if (e.key === 'Escape' && !$('keys').hidden) toggleKeys(false);
 });
 document.addEventListener('keydown', (e) => {
