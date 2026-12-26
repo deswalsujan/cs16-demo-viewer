@@ -18,6 +18,7 @@ whose answer changes to window.__hitLog (page/wall_material_dump.js prints both)
 fits the build of 2 Nov 2026 (0.26.6) and stops with an assertion when the code it patches has changed.
 """
 import json, os, sys
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 variant, src, out = sys.argv[1].upper(), sys.argv[2], sys.argv[3]
 assert variant in ('A', 'B', 'C'), 'variant A, B or C'
 

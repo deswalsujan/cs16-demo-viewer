@@ -1,6 +1,7 @@
 import os, sys
 from playwright.sync_api import sync_playwright
 import threading, http.server, functools
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); h.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:

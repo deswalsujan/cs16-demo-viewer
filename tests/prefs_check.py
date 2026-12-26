@@ -4,6 +4,7 @@ off), and Vanilla and Damage numbers are kept (0.26.16). No Half-Life folder nee
     python3 prefs_check.py"""
 import os, sys, threading, functools, http.server
 from playwright.sync_api import sync_playwright
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 HERE = os.path.dirname(os.path.abspath(__file__))
 h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(HERE, '..')); h.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=srv.serve_forever, daemon=True).start()

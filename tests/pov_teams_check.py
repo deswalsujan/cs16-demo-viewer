@@ -12,6 +12,7 @@ Usage:  HALF_LIFE_DIR=~/code/cs16-data/Half-Life DEMO_DIRS=~/code/cs16-data/test
 Needs both demos in the Half-Life folder or DEMO_DIRS (demo_dirs.py; no map). About half a minute. Exit code 0 = pass.
 """
 import json, os, subprocess, sys
+import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 
 here = os.path.dirname(os.path.abspath(__file__))
 page = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'index.html')
