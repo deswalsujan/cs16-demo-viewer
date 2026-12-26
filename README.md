@@ -36,7 +36,13 @@ your computer.
 
 ## How it was built
 
-_To come: Sujan is writing this part._
+I've played CS 1.6 for over 20 years. I wanted to watch old demos in the browser, with easier controls and more information than the game's own player gives. I also make wallbang videos and wanted a quicker way to find the clips.
+
+I'm a marketer and new to code, so Claude wrote the code. I decided what to build and checked the results against the game.
+
+The checking matters because Claude can be confidently wrong about CS. It once told me the USP can shoot through walls. It can't. So when the two disagree, the game wins. I've confirmed more than 200 kills myself as wallbangs or not, and new versions are tested against those answers before release.
+
+It still has gaps. The ones I know about are in LIMITS.md. If a call looks wrong to you, please open an issue.
 
 ## Your files and Valve's
 
