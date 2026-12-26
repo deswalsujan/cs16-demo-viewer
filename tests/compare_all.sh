@@ -20,28 +20,31 @@ mkdir -p "$1"; OUT=$(realpath "$1"); A=$(realpath "$2"); B=${3:+$(realpath "$3")
 [ -n "${4:-}" ] && [ -f "$4" ] && SCRIPT=$(realpath "$4")
 cd "$(dirname "$0")"
 [ -n "${HALF_LIFE_DIR:-}" ] || { echo "Set HALF_LIFE_DIR to the Half-Life folder"; exit 1; }
+# python3, as on the Mac and on GitHub; on Windows python3 is only the Microsoft Store's shortcut, which runs nothing
+PY=python3; "$PY" -c '' >/dev/null 2>&1 || PY=python
 # the list first, so a bad setting (a DEMO_DIRS folder that isn't there, two demos with one name) stops here
-DEMOS=$(python3 demo_dirs.py list) || exit 1
+DEMOS=$("$PY" demo_dirs.py list) || exit 1
+DEMOS=${DEMOS//$'\r'/}  # Windows' line ends
 [ -n "$DEMOS" ] || { echo "No demos in HALF_LIFE_DIR or DEMO_DIRS"; exit 1; }
 mkdir -p "$OUT/a"; [ -n "$B" ] && mkdir -p "$OUT/b"
 one() {
   n="$1"; side="$2"; src="$3"; i="$4"; page="_p_${side}_$i.html"
   cp "$src" "$page"
   key=$(echo "$n" | tr 'A-Z' 'a-z')
-  MAP_NEEDED=0 DEMO="$key" timeout "${TIMEOUT:-500}" python3 harness.py "$page" "$SCRIPT" > "$OUT/$side/$n.out" 2>&1
+  MAP_NEEDED=0 DEMO="$key" timeout "${TIMEOUT:-500}" "$PY" harness.py "$page" "$SCRIPT" > "$OUT/$side/$n.out" 2>&1
   rm -f "$page" "_test_$page"
 }
-export -f one; export OUT SCRIPT
+export -f one; export OUT SCRIPT PY
 i=0
 printf '%s\n' "$DEMOS" | while read -r n; do
   i=$((i + 1)); echo "\"$n\" a $A $i"; [ -n "$B" ] && echo "\"$n\" b $B $i"
 done | xargs -P "${JOBS:-6}" -L 1 bash -c 'one "$0" "$1" "$2" "$3"'
-python3 - "$OUT" "$B" <<'EOF'
+"$PY" - "$OUT" "$B" <<'EOF'
 import json, os, sys
 out, two = sys.argv[1], bool(sys.argv[2])
 def res(p):
     try:
-        for l in open(p):
+        for l in open(p, encoding='utf-8'):
             try: d = json.loads(l)
             except Exception: continue
             if isinstance(d, dict): return d
