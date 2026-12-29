@@ -1,6 +1,6 @@
 # What the viewer needs, 29 Dec 2026
 
-For the README's requirements before the Show HN post (Sujan, 29 Dec 2026: check it, don't guess; IDEAS.md, **Requirements section in the README**). Measured on 0.28.14 (`index.html` of main) in Playwright's Chromium 148 on the Mac (Apple M5, 32 GB), with test pages outside the repo.
+For the README's requirements (Sujan, 29 Dec 2026: check it, don't guess; IDEAS.md, **Requirements section in the README**). Measured on 0.28.14 (`index.html` of main) in Playwright's Chromium 148 on the Mac (Apple M5, 32 GB), with test pages outside the repo.
 
 ## Memory
 The whole browser (all its processes, the footprint Activity Monitor shows), 3D at 1920x1000 on the Mac's own graphics, sampled about once a second while the demo opened and for 12 s of playback from the middle. One run each, the four at the same time. The empty start screen: 310 to 327 MB.

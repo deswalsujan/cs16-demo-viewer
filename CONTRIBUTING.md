@@ -62,12 +62,12 @@ cs16-demo-viewer/
 │   ├── review-answers.md   Sujan's answers on the claude.ai review pages
 │   ├── agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
 │   ├── proposed/           Mockups waiting for approval
-│   └── media/              The launch video, its thumbnail and the README's GIFs
+│   └── media/              The demo video, its thumbnail and the README's GIFs
 ├── tests/                  Browser checks, Theatre mode checks, demo data probes
 │   ├── README.md           How to run the tests, and which run on every release
 │   ├── DEMOS.md            Every test demo, its event and which machine has it
 │   ├── logs/               Full test logs since 0.26.0; CHANGELOG.md: a summary, a link
-│   └── media/              Scripts that render the launch video and the README's GIFs
+│   └── media/              Scripts that render the demo video and the README's GIFs
 ├── CHANGELOG.md            What changed, newest first
 ├── LIMITS.md               What the viewer can't do yet, or does only roughly
 ├── IDEAS.md                Parked ideas, open decisions and the discussion behind them
