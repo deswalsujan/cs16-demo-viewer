@@ -1,4 +1,4 @@
-# Launch video and README GIFs: storyboard
+# Demo video and README GIFs: storyboard
 
 Proposed 21 Dec 2026; approved by Sujan the same day with nine changes, then his fixes to the first trial and the
 change of wallbang (`DECISIONS.md`), folded in below. Marked "waiting for Sujan" where he hasn't chosen yet. Rendered by `tests/media/render.py` and `tests/media/compose.py`.

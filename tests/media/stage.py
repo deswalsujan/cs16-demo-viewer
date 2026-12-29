@@ -1,4 +1,4 @@
-"""Set-up shared by the launch video and README GIF scripts (docs/launch-video-storyboard.md), as tests/harness.py does
+"""Set-up shared by the demo video and README GIF scripts (docs/demo-video-storyboard.md), as tests/harness.py does
 it: the same settings (HALF_LIFE_DIR, DEMO_DIRS, CHROME), the same Chromium flags and the same hook (window.__v) in a
 test copy of the page, plus tests/media/overlay.js (virtual clock, cursor, hidden help hint). The shipped page is
 never changed.

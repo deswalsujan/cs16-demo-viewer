@@ -1,4 +1,4 @@
-"""Renders the launch video's frames, one segment at a time (docs/launch-video-storyboard.md).
+"""Renders the demo video's frames, one segment at a time (docs/demo-video-storyboard.md).
 
 Usage: python3 render.py SEGMENT OUTDIR [--snaps]
   SEGMENT: main (shots 1a to 3), wallbang (shots 4 and 5), end (shots 6a and 6b), top (the README's first GIF, not

@@ -3,8 +3,8 @@
 Built into `README.md` and `CONTRIBUTING.md` on 26 Dec 2026, with Sujan's later choices (`DECISIONS.md`, the README
 entry of that day). Where the two differ, those files count, and this draft stays as it was proposed.
 
-Proposed 21 Dec 2026, for Sujan's brief of the same day (the launch video and README GIFs;
-`docs/launch-video-storyboard.md`). Kept out of the pull request until he approves it (Sujan, 21 Dec 2026). The part
+Proposed 21 Dec 2026, for Sujan's brief of the same day (the demo video and README GIFs;
+`docs/demo-video-storyboard.md`). Kept out of the pull request until he approves it (Sujan, 21 Dec 2026). The part
 between the two lines replaces the README from its title down to "## How to use it"; what happens to the rest is
 listed after it.
 
@@ -19,7 +19,7 @@ suspected cheater with **See through walls**.
 
 ![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
-**[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, about 80 seconds:
+**[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/demo.mp4)** (MP4, about 80 seconds:
 opening a demo, the cameras, a wallbang through a container and **See through walls**)
 
 ## What you need
@@ -123,12 +123,12 @@ cs16-demo-viewer/
 │   ├── review-answers.md   Sujan's answers on the claude.ai review pages
 │   ├── agent-brief-2026-10-29.md  The agent brief that numbered work items 6.1 to 6.7
 │   ├── proposed/           Mockups waiting for approval
-│   └── media/              The launch video and the README's GIFs
+│   └── media/              The demo video and the README's GIFs
 ├── tests/                  Browser checks, Theatre mode checks, demo data probes
 │   ├── README.md           How to run the tests, and which run on every release
 │   ├── DEMOS.md            Every test demo, its event and which machine has it
 │   ├── logs/               Full test logs since 0.26.0; CHANGELOG.md: a summary, a link
-│   └── media/              Scripts that render the launch video and the README's GIFs
+│   └── media/              Scripts that render the demo video and the README's GIFs
 ├── CHANGELOG.md            What changed, newest first
 ├── LIMITS.md               What the viewer can't do yet, or does only roughly
 ├── IDEAS.md                Parked ideas, open decisions and the discussion behind them

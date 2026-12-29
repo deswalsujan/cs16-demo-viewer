@@ -525,7 +525,7 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .load h1 span { color: var(--sand); }
 .load p { color: var(--muted); margin: 0; line-height: 1.55; max-width: 60ch; }
 /* the demo video's row above the steps, and the video over the page (0.28.14; Sujan, 26 Dec 2026,
-   docs/launch-page-desktop-mock.jpg and docs/launch-page-phone-mock.jpg) */
+   docs/start-screen-desktop-mock.jpg and docs/start-screen-phone-mock.jpg) */
 .vidrow { display: grid; grid-template-columns: calc(240px * var(--ui)) minmax(0, 1fr); gap: calc(18px * var(--ui)); align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: calc(6px * var(--ui)); padding: calc(8px * var(--ui)); }
 .vidrow:hover { border-color: var(--sand); }
 .vidth { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: calc(4px * var(--ui)); overflow: hidden; background: var(--radar); }

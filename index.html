@@ -539,7 +539,7 @@ kbd { font-family: var(--f-body); font-size: calc(11px * var(--ui)); background:
 .load h1 span { color: var(--sand); }
 .load p { color: var(--muted); margin: 0; line-height: 1.55; max-width: 60ch; }
 /* the demo video's row above the steps, and the video over the page (0.28.14; Sujan, 26 Dec 2026,
-   docs/launch-page-desktop-mock.jpg and docs/launch-page-phone-mock.jpg) */
+   docs/start-screen-desktop-mock.jpg and docs/start-screen-phone-mock.jpg) */
 .vidrow { display: grid; grid-template-columns: calc(240px * var(--ui)) minmax(0, 1fr); gap: calc(18px * var(--ui)); align-items: center; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: calc(6px * var(--ui)); padding: calc(8px * var(--ui)); }
 .vidrow:hover { border-color: var(--sand); }
 .vidth { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: calc(4px * var(--ui)); overflow: hidden; background: var(--radar); }
@@ -896,7 +896,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.15. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.16. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -987,7 +987,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <p>Everything stays on your computer. The demo and map files are read by this page and never uploaded.</p>
         <p>Needs your own copy of Counter-Strike 1.6, installed through Steam.</p>
         <!-- the demo video's row (0.28.14; Sujan, 26 Dec 2026), for visitors without the game; video.js plays it -->
-        <button class="vidrow" id="vidRow" type="button"><span class="vidth"><img id="vidThumb" src="docs/media/launch-thumb.jpg" width="960" height="540" alt=""><span class="vidplay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg></span></span><span class="vidtx"><b>Don't have CS 1.6?</b><span>See what it does · 1:15</span></span></button>
+        <button class="vidrow" id="vidRow" type="button"><span class="vidth"><img id="vidThumb" src="docs/media/demo-thumb.jpg" width="960" height="540" alt=""><span class="vidplay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13L14 8z"/></svg></span></span><span class="vidtx"><b>Don't have CS 1.6?</b><span>See what it does · 1:15</span></span></button>
         <div class="steps">
           <div class="step" id="stepFolder">
             <div class="k">1</div>
@@ -1011,7 +1011,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.15 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <span id="vidFoot" hidden><button class="lnk" id="bVideo" type="button">Demo video</button> · </span><button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.16 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <span id="vidFoot" hidden><button class="lnk" id="bVideo" type="button">Demo video</button> · </span><button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -3299,9 +3299,9 @@ document.addEventListener('drop', (e) => {
 });
 
 // The demo video (0.28.14; Sujan, 26 Dec 2026), for visitors without CS 1.6: the start screen's row, or the footer's Demo video
-// link once a folder is chosen (hlRender in folder.js), plays docs/media/launch.mp4 over the page, from the viewer's own
+// link once a folder is chosen (hlRender in folder.js), plays docs/media/demo.mp4 over the page, from the viewer's own
 // site. The <video> is made on the click and taken out on closing, so nothing of it loads before the click or after.
-const VIDEO = 'docs/media/launch.mp4';
+const VIDEO = 'docs/media/demo.mp4';
 let vidFrom = null; // the row or the link that opened it
 function openVideo(from) {
   if (!$('vidOv').hidden) return;
@@ -12795,7 +12795,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.15`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.16`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);

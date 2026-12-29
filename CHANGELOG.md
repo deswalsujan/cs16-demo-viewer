@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.16](#02816-2026-12-30) 2026-12-30: Demo video's new address
 - [0.28.15](#02815-2026-12-29) 2026-12-29: Cut-off demos, 2D without WebGL
 - [0.28.14](#02814-2026-12-26) 2026-12-26: Demo video, Windows only, icon
 - [0.28.13](#02813-2026-12-26) 2026-12-26: Top bar's second line, clock
@@ -111,9 +112,24 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
 
+## 0.28.16 (2026-12-30)
+
+The demo video has a plainer file name, and the notes describe the work only (Sujan, 30 Dec 2026; `DECISIONS.md`). On `wip/notes-tidy` from main.
+
+### Changed
+- The demo video is `docs/media/demo.mp4` and its thumbnail `docs/media/demo-thumb.jpg`, on the start screen and in the README (`src/ui/video.js`, `src/template.html`). The video itself is the same file. A link saved to its old address no longer works.
+- Its storyboard, its thumbnail options and the start screen's two mockups are renamed to match (`docs/README.md`).
+- GitHub checks each pull request on Linux and Windows, without macOS, whose jobs were cancelled before they started (`.github/workflows/check.yml`; `tests/logs/0.28.15.md`).
+
+### How it was tested
+- The eleven release checks pass on `2821652`, on the Mac with all 97 test demos: 0 mismatches and 10 known gaps, people 103 of 103, HUD 34 of 34, search 179 of 179 on its own; `start_screen_check.py` reads the thumbnail and the video from their new addresses. Full log: `tests/logs/0.28.16.md`.
+
+### Discussed, not changed
+- The `noindex` tag is in place until Sujan asks for its removal.
+
 ## 0.28.15 (2026-12-29)
 
-Two bugs before the Show HN post, and the README's requirements (Sujan, 29 Dec 2026; `DECISIONS.md`). On `wip/launch-fixes` from `notes/after-0.28.14`, which it carries.
+Two bugs and the README's requirements (Sujan, 29 Dec 2026; `DECISIONS.md`). On its own branch from `notes/after-0.28.14`, which it carries.
 
 ### Fixed
 - A demo cut off before any player moved froze the page in 2D: with no positions the map's scale came out below zero, and the grid drawn without an overview never ended. The card "This demo can't be played" now shows and the page goes on (`derive`, `src/ui/match.js`; `draw`, `src/ui/radar.js`).
@@ -129,14 +145,14 @@ Two bugs before the Show HN post, and the README's requirements (Sujan, 29 Dec 2
 
 ### Discussed, not changed
 - A cut-off HLTV demo's header says "POV demo" (IDEAS.md, **Seen while building 0.28.15**).
-- `noindex` stays until just before the Show HN post.
+- The `noindex` tag is in place until Sujan asks for its removal.
 
 ## 0.28.14 (2026-12-26)
 
-The start screen for the launch (Sujan, 26 Dec 2026; `DECISIONS.md`; mockups `docs/launch-page-desktop-mock.jpg`, `docs/launch-page-phone-mock.jpg` and `docs/tab-icon-mock.png`). On `wip/launch-page` from main, with `notes/after-launch` folded in.
+The start screen for visitors (Sujan, 26 Dec 2026; `DECISIONS.md`; mockups `docs/start-screen-desktop-mock.jpg`, `docs/start-screen-phone-mock.jpg` and `docs/tab-icon-mock.png`). On its own branch from main, with a notes branch folded in.
 
 ### Added
-- A demo video for visitors without the game: a row above step 1, "Don't have CS 1.6?" and "See what it does · 1:15" beside a thumbnail, plays `docs/media/launch.mp4` over the page (`src/ui/video.js`). It comes from the viewer's own site and loads only on the click; Close, Escape or a click outside closes it. Once a Half-Life folder is chosen, a **Demo video** link in the footer takes the row's place.
+- A demo video for visitors without the game: a row above step 1, "Don't have CS 1.6?" and "See what it does · 1:15" beside a thumbnail, plays `docs/media/demo.mp4` over the page (`src/ui/video.js`). It comes from the viewer's own site and loads only on the click; Close, Escape or a click outside closes it. Once a Half-Life folder is chosen, a **Demo video** link in the footer takes the row's place.
 - A tab icon, a dark play sign on the viewer's sand colour, built into the page (`src/icon.svg`): the browser no longer asks the site for `/favicon.ico`, which gave a 404.
 
 ### Changed
@@ -149,8 +165,8 @@ The start screen for the launch (Sujan, 26 Dec 2026; `DECISIONS.md`; mockups `do
 
 ### Discussed, not changed
 - The video playing in place, in the row (Sujan's pick is the overlay).
-- The launch video itself shows the start screen of 0.28.12, without the row.
-- `noindex` stays until just before the Show HN post (Sujan, 26 Dec 2026).
+- The demo video itself shows the start screen of 0.28.12, without the row.
+- The `noindex` tag is in place until Sujan asks for its removal.
 
 ## 0.28.13 (2026-12-26)
 
@@ -168,12 +184,12 @@ Seen when `hud_check.py` first ran on Sujan's Windows PC; his go of 26 Dec 2026 
 - The eleven release checks on Windows, all 97 test demos: all pass (`ground_truth_check.py`: 0 mismatches, 10 known gaps; `people_check.py`: 103 of 103; `demo_search_check.py`: 179 of 179 once its two waits were fixed). Full log: `tests/logs/0.28.13.md`.
 
 ### Discussed, not changed
-- The launch video isn't rendered again for this (Sujan, 26 Dec 2026).
+- The demo video isn't rendered again for this (Sujan, 26 Dec 2026).
 - The clock icon starts a row higher than in the game (31 against 32; both end at 45).
 
 ## 0.28.12 (2026-12-22)
 
-Seen in the launch video's shot 4 (RobbaN on ari, SK vs eSTRO, Nuke, WCG 2008, R7 1:26, at **Speed** 0.25x); Sujan's go of 22 Dec 2026 in `DECISIONS.md`: a pull request and release of its own, before the video's render, display timing only. On `wip/kill-marker-timing` from main.
+Seen in the demo video's shot 4 (RobbaN on ari, SK vs eSTRO, Nuke, WCG 2008, R7 1:26, at **Speed** 0.25x); Sujan's go of 22 Dec 2026 in `DECISIONS.md`: a pull request and release of its own, before the video's render, display timing only. On `wip/kill-marker-timing` from main.
 
 ### Fixed
 - In 3D, the crosshair's kill marker, the kill feed's line, the damage numbers with the killing bullet's red skull, **Glow on hits** and the kill rings came on the moment itself, 0.1 s of the demo before the 3D view drew the kill (it draws `LAG3` behind). They now start in the frame the 3D view draws it, in every camera and in **POV mode**. The 2D view's own kill feed and kill rings, the timers, the sounds, the radar and the health in the 3D labels stay on the moment itself (`flashes3`, `killFlashes3`, `drawHitNumbers`, the `drawGameFeed` call; `src/view3d.part.js`).
@@ -2171,7 +2187,7 @@ With "Smooth aim" off, 0.8.0 still has 487 aim jolts and a biggest jolt of 6.4°
 
 ### Changed
 - Volume slider follows loudness in decibels, the far left is mute, finer steps, and a limiter stops bursts from clipping.
-- The GitHub Pages copy is hidden from search engines for now (a "noindex" tag, set in `build.py`). Remove it when the viewer moves to sujandeswal.com.
+- The page has a "noindex" tag, set in `build.py`, in place until Sujan asks for its removal.
 
 ### Fixed
 - Practice rounds before a "live on 3" were counted as part of the match (Moscow 5 vs Na`Vi on Mirage showed 1:3 at the real round 1). It now reads 16-9 to Na`Vi, matching the result posted on [HLTV's match page](https://www.hltv.org/matches/1901911/natus-vincere-vs-moscow-five-eswc-2011) (ESWC 2011).

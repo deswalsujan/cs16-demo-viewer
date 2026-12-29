@@ -1,7 +1,7 @@
 // The demo video (0.28.14; Sujan, 26 Dec 2026), for visitors without CS 1.6: the start screen's row, or the footer's Demo video
-// link once a folder is chosen (hlRender in folder.js), plays docs/media/launch.mp4 over the page, from the viewer's own
+// link once a folder is chosen (hlRender in folder.js), plays docs/media/demo.mp4 over the page, from the viewer's own
 // site. The <video> is made on the click and taken out on closing, so nothing of it loads before the click or after.
-const VIDEO = 'docs/media/launch.mp4';
+const VIDEO = 'docs/media/demo.mp4';
 let vidFrom = null; // the row or the link that opened it
 function openVideo(from) {
   if (!$('vidOv').hidden) return;
