@@ -125,7 +125,7 @@ Two bugs before the Show HN post, and the README's requirements (Sujan, 29 Dec 2
 
 ### How it was tested
 - `folder_row_test.py` (31 of 31; new: a 544-byte demo cut off before anyone moved) and `pov_reopen_check.py` (new: a POV demo and two HLTV demos with WebGL off) pass, and both fail on 0.28.14.
-- Full log: `tests/logs/0.28.15.md`.
+- The eleven release checks pass on `ae34047`, on the Mac with all 97 test demos: 0 mismatches and 10 known gaps, people 103 of 103, HUD 34 of 34, search 179 of 179 on its own. Full log: `tests/logs/0.28.15.md`.
 
 ### Discussed, not changed
 - A cut-off HLTV demo's header says "POV demo" (IDEAS.md, **Seen while building 0.28.15**).
