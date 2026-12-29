@@ -766,6 +766,9 @@ function derive() {
   // bounds for the no-overview fallback
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const e in D.slots) { const a = D.slots[e]; for (let i = 0; i < a.length; i += S * 10) { if (isNaN(a[i])) continue; x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); } }
+  // no position in the whole demo (cut off before anyone moved): a whole map's square, so the scale stays above 0. Up to 0.28.14
+  // it came out negative, and draw()'s grid went backwards for ever: the page froze before the can't-play card
+  if (x1 < x0) { x0 = y0 = -4096; x1 = y1 = 4096; }
   const k = Math.min(960 / (x1 - x0 || 1), 700 / (y1 - y0 || 1));
   const bounds = { x0, y1, k, px: (1024 - (x1 - x0) * k) / 2, py: (768 - (y1 - y0) * k) / 2 };
 

@@ -7,11 +7,13 @@ before picking on each system, from what a stand-in browser says about it (Windo
 without navigator.userAgentData, like Firefox and Safari). Part B picks a real temporary folder through the ordinary
 pick: the row after picking, wrong folders, no demos, demos deleted or changed after the pick (found when one is
 clicked and when the player comes back to the page), Clear saved files, the next visit. Part C loads the page inside
-a frame from another site, like the claude.ai artifact.
+a frame from another site, like the claude.ai artifact. Part D clicks a demo cut off before any player moved, a file of
+544 bytes made here (only a demo's header), in the list: up to 0.28.14 the page froze drawing the 2D grid; it must say
+that the demo can't be played, go on drawing, and go back to the start screen (0.28.15; Sujan, 29 Dec 2026).
 
     python3 folder_row_test.py [page]      (default ../index.html; screenshots go to tests/folder_*.png)
 """
-import os, re, sys, shutil, tempfile, threading, functools, http.server
+import os, re, sys, shutil, struct, tempfile, threading, functools, http.server
 from playwright.sync_api import sync_playwright
 import demo_dirs  # on Windows its import makes what's printed here UTF-8, as on a Mac and on GitHub
 
@@ -45,6 +47,7 @@ NOTE = 'Made for Windows, with CS 1.6 installed from Steam.' # in the path's pla
 UPLOAD = 'Your browser may call it an upload, but nothing leaves your computer.'
 HELP = 'The Half-Life folder from your Steam install, the one with cstrike and valve inside.'
 TOOLTIP = 'New demos show up when you choose the folder again.'
+CUT_OFF = 'The file stops before any player moved, so there is nothing to show. It was probably cut off by an interrupted recording, download or copy. Try another copy of the demo.'
 
 results = []
 def check(name, ok, detail=''):
@@ -209,6 +212,27 @@ with sync_playwright() as p:
     fr = pg.frames[1]; st = fr.evaluate("[document.getElementById('hlStatus').textContent, document.getElementById('hlPaths').hidden ? '' : document.getElementById('hlPaths').innerText]")
     check('C1 in a frame from another site: the same row, with the upload line', st[0] == HELP and UPLOAD in st[1], st)
     ctx.close(); shutil.rmtree(outer)
+
+    # ---- D: a demo cut off before any player moved ----
+    # A frozen page answers nothing, not even a wait's own timeout, so the page reports the card itself, once it has been up
+    # for 30 frames, and the wait for that report ends by itself.
+    tmp = tempfile.mkdtemp(); hl = os.path.join(tmp, 'Half-Life'); write_tree(BASE)
+    open(os.path.join(hl, 'cstrike', 'cut-off.dem'), 'wb').write(b'HLDEMO\0\0' + struct.pack('<ii', 5, 48) + b'de_none'.ljust(260, b'\0') + b'cstrike'.ljust(260, b'\0') + struct.pack('<ii', 0, 0))
+    ctx = b.new_context(viewport={'width': 1280, 'height': 800}); pg = ctx.new_page(); setup(pg); errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.goto(url); pg.set_input_files('#fFolder', hl); wait_status(pg, '3 demos found.')
+    pg.evaluate("""() => { let n = 0; const f = () => { requestAnimationFrame(f); const c = document.getElementById('sumCard');
+      if (c && !c.hidden && c.querySelector('.sum-top.fail') && ++n === 30) console.log('CARD ' + c.querySelector('h2').textContent + ' | ' + c.querySelector('p').textContent); }; f(); }""")
+    try:
+        with pg.expect_console_message(lambda m: m.text.startswith('CARD '), timeout=8000) as c: pg.click('#demoList button:has-text("cut-off")', no_wait_after=True)
+        card = c.value.text
+    except Exception: card = None
+    check('D1 a demo with no player positions: the card says why it can\'t be played, and the page goes on drawing', card == "CARD This demo can't be played | " + CUT_OFF, card or 'no card in 8 s: the page froze')
+    if card:
+        pg.click('#sumAnother'); pg.wait_for_timeout(300)
+        r = pg.evaluate("() => [!document.getElementById('load').hidden, document.getElementById('sumCard').hidden, document.getElementById('meta').textContent]")
+        check('D2 Open another demo goes back to the start screen, no page errors', r == [True, True, 'CS 1.6 HLTV and POV demos, played in your browser'] and not errors, (r, errors))
+        ctx.close()
+    shutil.rmtree(tmp)
     b.close()
 
 print(f'\n{sum(results)} of {len(results)} passed')

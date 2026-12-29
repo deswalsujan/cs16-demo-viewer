@@ -34,9 +34,11 @@ function povApply() {
 function demoOffers() {
   const pov = !!(D && D.povOn);
   return {
-    views: pov ? ['3d'] : ['2d', '3d'], // 3D + radar is 3D with the Radar row on since the UI review, item 5
+    // 3D + radar is 3D with the Radar row on since the UI review, item 5. Where 3D can't run (view3.none), 2D for every demo,
+    // the one exception to a POV demo's 3D only (Sujan, 29 Dec 2026)
+    views: view3.none ? ['2d'] : pov ? ['3d'] : ['2d', '3d'],
     cameras: pov ? ['eyes'] : ['free', 'eyes', 'behind'],
-    resetView: !pov,
+    resetView: !pov || view3.none,
     crosshairSize: !pov, povCrosshair: pov, flashbangs: pov, glowOnHits: !pov, damageNumbers: !pov,
     killsTab: pov ? 'his' : 'round',
     wallbangsTab: pov ? (typeof povHidesEnemies === 'function' && POV.on && povHidesEnemies().on ? null : 'his') : 'all',
@@ -45,7 +47,9 @@ function demoOffers() {
 }
 function applyOffers() {
   const of = demoOffers();
-  $('viewSeg').hidden = of.views.length < 2;
+  $('viewSeg').hidden = of.views.length < 2 && !view3.none;
+  // without 3D the button stays, dimmed, and a click on it says why (setView)
+  { const b = document.querySelector('#viewSeg button[data-v="3d"]'); b.classList.toggle('na', view3.none); b.title = view3.none ? NO3D : ''; if (view3.none) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
   $('tgFit').hidden = !of.resetView;
   const wb = document.querySelector('.tabs button[data-tab="wb"]');
   wb.hidden = !of.wallbangsTab;
@@ -101,6 +105,7 @@ async function onDemo() {
   if (MAP && MAP.name === D.mapName.toLowerCase()) computeWallbangs();
   else { MAP = null; clear3d(); loadMap(D.mapName); }
   resetCam3();
+  init3(); // whether 3D can run here, before the views are offered
   povInit();
   applyOffers();
   { const of = demoOffers(); setView(of.views.includes(viewPref) ? viewPref : of.views[0], false); }

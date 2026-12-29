@@ -78,7 +78,8 @@ async function loadSummary(sndDone) {
   // the anti-wallhack note, which no longer shows over the HUD (the POV mockup round, Sujan, 11 Nov 2026; the ! on See
   // through walls brings it back), as a line of its own that keeps the card open (Sujan, 19 Nov 2026; up to then one short
   // line with "His view only, in 3D", the UI review's item 2)
-  if (D.povOn && POV.on && povHidesEnemies().on) rows.push({ s: 'info', keep: true, t: 'It seems the server used an anti-wallhack plugin. Click ! on the **See through walls** button below to know more.' });
+  // (not without 3D: See through walls is 3D's)
+  if (D.povOn && POV.on && !view3.none && povHidesEnemies().on) rows.push({ s: 'info', keep: true, t: 'It seems the server used an anti-wallhack plugin. Click ! on the **See through walls** button below to know more.' });
   // A map recorded in two or more files: a part on its own says so whenever it starts late or ends before anyone won, with
   // Join parts… (Sujan, 19 Nov 2026). With other parts in the folder (same map, at least 8 of the same Steam IDs) the note
   // names them and keeps the card open; with none, the note and its Join parts…, which opens the Join card's picker, are only
@@ -142,7 +143,7 @@ async function loadSummary(sndDone) {
     rows.push({ s: 'info', keep: other >= 60, notail: true, t: `The recording switched maps. Showing ${D.mapName}, where it spent longest.`, n: D.maps.map((m) => `${m.map} ${fmt(m.dur)}`).join(', then ') });
   }
   if (!map) rows.push({ s: 'fail', t: `Map ${D.mapName} not found`, n: 'No 3D view and no wallbang finder. Add the .bsp from cstrike\\maps or cstrike_downloads\\maps.' });
-  else if (map.missingTex) rows.push({ s: 'warn', t: `Map loaded, ${map.missingTex} textures missing`, n: 'Those surfaces show a grey checkerboard in 3D.' });
+  else if (map.missingTex && !view3.none) rows.push({ s: 'warn', t: `Map loaded, ${map.missingTex} textures missing`, n: 'Those surfaces show a grey checkerboard in 3D.' });
   else rows.push({ s: 'ok', t: 'Map and textures', n: '' });
   rows.push(OV ? { s: 'ok', t: 'Radar overview', n: '' } : { s: 'warn', t: 'Radar overview not found', n: `The 2D radar uses a plain grid instead of the map picture. It needs ${D.mapName}.bmp and ${D.mapName}.txt in cstrike\\overviews or cstrike_downloads\\overviews.` });
   const modelRow = (label, o, effect) => {
@@ -151,11 +152,12 @@ async function loadSummary(sndDone) {
     if (!bad.length) return { s: 'ok', t: `${label}: ${o.found} of ${o.total}`, n: '' };
     return { s: o.found ? 'warn' : 'fail', t: `${label}: ${o.found} of ${o.total}`, n: `${o.broken.length ? "Couldn't read " + few(o.broken) + '. ' : ''}${o.missing.length ? 'Missing ' + few(o.missing) + '. ' : ''}${effect}` };
   };
-  for (const r of [modelRow('Player models', players, 'Those players show as simple figures in team colours.'),
+  // the models are 3D's alone
+  if (!view3.none) for (const r of [modelRow('Player models', players, 'Those players show as simple figures in team colours.'),
     modelRow('Weapons in hand', weapons, 'Those players are drawn without a gun.'),
     modelRow("First-person weapons", views, "Player's eyes shows no gun for those weapons.")]) if (r) rows.push(r);
   const custom = [...players.custom, ...weapons.custom, ...views.custom];
-  if (custom.length) rows.push({ s: 'info', tail: 'custom models', t: `Custom models: ${few(custom)}`, n: 'Different from the stock game files. Used as they are; they may look or move slightly differently.' });
+  if (custom.length && !view3.none) rows.push({ s: 'info', tail: 'custom models', t: `Custom models: ${few(custom)}`, n: 'Different from the stock game files. Used as they are; they may look or move slightly differently.' });
   if (!sounds.total) { /* nothing to play */ }
   else if (sounds.found === sounds.total) rows.push({ s: 'ok', t: `Sounds: ${sounds.found} of ${sounds.total}`, n: '' });
   else {
@@ -179,16 +181,20 @@ async function loadSummary(sndDone) {
   else if (healthRows.some((r) => r.s === 'warn') && !rows.some((r) => (r.s === 'warn' || r.s === 'fail') && !healthRows.includes(r))) res = { state: 'warn', title: 'The demo will play up to where the file stops', text: 'Everything it needs loaded. The file itself is incomplete; what follows says exactly how.' };
   // the one-line card says the demo type too ("Ready: HLTV demo, 27 rounds (2D and 3D)"; Sujan, 19 Nov 2026); the full card
   // has it in its first line, so its title stays "Ready: 27 rounds"
-  else if (!anyBad) res = { state: 'ok', title: `Ready: ${plural(live, 'round')}`, lineTitle: `Ready: ${D.pov ? 'POV' : 'HLTV'} demo, ${plural(live, 'round')}${D.povOn ? '' : ' (2D and 3D)'}`, text: '' };
+  else if (!anyBad) res = { state: 'ok', title: `Ready: ${plural(live, 'round')}`, lineTitle: `Ready: ${D.pov ? 'POV' : 'HLTV'} demo, ${plural(live, 'round')}${D.povOn || view3.none ? '' : ' (2D and 3D)'}`, text: '' };
   else res = { state: 'warn', title: 'The demo will play, with a few gaps', text: 'Some files are missing or damaged. Playback works; the parts marked below will look or sound different.', folder: !map || STALE.size > 0 };
+  // no WebGL (0.28.15): on the one-line card "Ready: HLTV demo, 27 rounds · 2D only, 3D isn't available in this browser", the
+  // reason under Details
+  if (view3.none) rows.splice(1, 0, { s: 'info', tail: `2D only, ${NO3D}`, t: NO3D, n: no3dWhy() });
   renderSummary(Object.assign(res, { rows, kind: demoKindLine(!!map) }));
 }
 // The card's first line whenever it's open (Sujan, 19 Nov 2026): which kind of demo it is and which views it has. map: the
 // map loaded, so there's a 3D view (without it an HLTV demo plays in 2D only)
 function demoKindLine(map) {
-  if (D.povOn) return 'You are viewing a POV demo (3D only)';
   // a POV file without the record of the player's view plays like an HLTV demo (Sujan, 19 Nov 2026)
-  const a = D.pov ? "a POV demo without the player's view" : 'an HLTV demo';
+  const a = D.povOn ? 'a POV demo' : D.pov ? "a POV demo without the player's view" : 'an HLTV demo';
+  if (view3.none) return `You are viewing ${a} in 2D. ${NO3D}.`;
+  if (D.povOn) return 'You are viewing a POV demo (3D only)';
   return `You are viewing ${a} (${map ? '2D and 3D available' : '2D only, without the map file'})`;
 }
 

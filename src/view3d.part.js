@@ -4,7 +4,8 @@ let viewMode = '2d';
 // (demoOffers), without changing it, so the next HLTV demo opens as he left it
 let viewPref = '2d';
 let wbFocus = null;
-const view3 = { ready: false, map: null, failed: null }; // failed: the MAP whose 3D build threw (see build3d)
+// failed: the MAP whose 3D build threw (see build3d). none: this browser can't run 3D at all (no WebGL; init3)
+const view3 = { ready: false, map: null, failed: null, none: false };
 const cam3 = { mode: 'free', pos: [0, 0, 1500], yaw: 0, pitch: 60, keys: {} };
 const g3 = (x, y, z) => new THREE.Vector3(x, z, -y); // GoldSrc (z up) -> three (y up)
 function status3(t, withButton) {
@@ -20,7 +21,14 @@ $('radar3').onchange = () => { radar3 = $('radar3').checked; savePrefs(); if (D 
 // saved with the view's settings; it took the place of the header's third view, 3D + radar. viewMode stays 'split' for
 // 3D with the radar, as before; the switch shows 2D and 3D, and a saved 3D + radar opens as 3D with Radar on.
 let radar3 = false;
+// 3D can't run here (0.28.15; Sujan, 29 Dec 2026): WebGL is turned off, or this browser or computer has none. Every demo
+// plays in 2D then, POV demos too (demoOffers), and every way into 3D ends in setView, which stays in 2D: the dimmed 3D
+// button shows why, and a 3D or 3D + radar saved before is kept for a browser that can. One text for that notice and the load
+// card's Details; a POV demo's 2D has only the players his game received
+const NO3D = "3D isn't available in this browser";
+const no3dWhy = () => `It needs WebGL, which is turned off or not supported here, so this demo plays in 2D.${D && D.povOn ? ' It shows only the players the recording has, so some may be missing.' : ''} Turning on graphics acceleration in the browser's settings and restarting the browser may bring 3D back.`;
 function setView(v, save = true) {
+  if (v !== '2d' && view3.none) { if (save) toast(`${NO3D}. ${no3dWhy()}`, 15000); v = '2d'; save = false; }
   if (v === 'split') { radar3 = true; v = '3d'; }
   if (save) { viewPref = v; savePrefs(); }
   if (v === '3d' && radar3 && !POV.on) v = 'split';
@@ -40,9 +48,11 @@ function setView(v, save = true) {
 
 let R3 = null; // three.js objects
 function init3() {
-  if (R3 || !window.THREE) return;
+  if (R3 || view3.none || !window.THREE) return;
   const canvas = $('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) { view3.none = true; return; } // three.js throws when the browser gives it no WebGL
   renderer.setPixelRatio(qualityRatio());
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7d93a6);

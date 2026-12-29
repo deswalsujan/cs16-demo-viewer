@@ -207,8 +207,10 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
     const step = 256 * M.bounds.k * S;
     const [ox, oy] = tx(0, 0);
-    for (let x = ox % step; x < cw; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
-    for (let y = oy % step; y < ch; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+    if (step > 0) { // a step of 0 or less would never reach the edge
+      for (let x = ox % step; x < cw; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+      for (let y = oy % step; y < ch; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+    }
   }
   if (heatOn()) drawHeat();
   const upx = 1 / (unitsPerPx()) * S; // screen px per world unit
