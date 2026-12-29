@@ -5,7 +5,7 @@ What is open, right now. Loaded into every session through `CLAUDE.md`. What Suj
 ## Open now
 - **Before the Show HN post: remove the `noindex` tag in `build.py`** (Sujan, 26 Dec 2026): just before the launch, planned for the week after 26 Dec 2026, so search engines can list the page. Not now.
 - **0.28.14 merged and live** (Sujan, 26 Dec 2026, #92; `tests/logs/0.28.14.md`; `DECISIONS.md`): the launch start screen; the video and the tab icon checked on the live site the same day.
-- **Before the Show HN post: the README's requirements** (Sujan, 29 Dec 2026; IDEAS.md, **Requirements section in the README**): what the viewer needs is measured (`tests/logs/viewer-needs-2026-12-29.md`). **Sujan:** the proposed lines, then they go into **What you need** in `README.md`.
+- **Before the Show HN post: the README's requirements** (Sujan, 29 Dec 2026; IDEAS.md, **Requirements section in the README**): what the viewer needs is measured (`tests/logs/viewer-needs-2026-12-29.md`). **Sujan:** gives the wording in a fresh session, with two bug fixes (29 Dec 2026); then it goes into **What you need** in `README.md`.
 - **The Show HN post** (IDEAS.md, **The launch video and README GIFs**; `DECISIONS.md`): the README, `launch.mp4` and the three GIFs are live (#91; Sujan, 26 Dec 2026). **Sujan:** the post, which he writes himself.
 - **Sujan works on the Mac again** (Sujan, 26 Dec 2026): the project left the Windows PC that day.
 - **Still open from Sujan's feedback batch of 1 Dec 2026** (`tests/logs/feedback-2026-12-01.md`; `DECISIONS.md`): REAL on alleN and Edward on Gux, waiting on IDEAS.md, **Anchoring every kill on the death animation**; 4b, parked (seven kills would get a weaker label).
