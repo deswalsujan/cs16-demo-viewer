@@ -1,9 +1,9 @@
 # CS 1.6 Demo Viewer
 
-Watch Counter-Strike 1.6 demos in your browser, without opening the game. HLTV and POV demos play in 2D or in 3D with
-the maps, player models and sounds of your own game, with easier controls and more on screen than the game's own demo
-player: a kill timeline, round and player stats, the Tab scoreboard, and a wallbang finder. Admins can check a
-suspected cheater with **See through walls**.
+Watch Counter-Strike 1.6 demos in your browser, without opening the game. HLTV demos play in 2D or in 3D, and POV
+demos in 3D through the player's own eyes, with the maps, player models and sounds of your own game, with easier
+controls and more on screen than the game's own demo player: a kill timeline, round and player stats, the Tab
+scoreboard, and a wallbang finder. Admins can check a suspected cheater with **See through walls**.
 
 ![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
@@ -15,7 +15,10 @@ opening a demo, the cameras, a wallbang through a container and **See through wa
 - The viewer is made for Windows, with Counter-Strike 1.6 installed from [Steam](https://store.steampowered.com/app/10/CounterStrike/).
   It uses the maps, textures, player models and sounds in your own Half-Life folder. It doesn't include, download or
   share any of the game's files, and it isn't meant for copies of the game obtained any other way.
-- Chrome or Edge.
+- A Windows PC with an up-to-date Chrome or Edge. Other browsers may work but aren't supported.
+- WebGL for the 3D view, which Chrome and Edge normally have. Without it, demos play in 2D.
+- About 1 GB of free memory for a match demo, and about 2 GB for the largest ones.
+- Phones won't work, because the viewer needs your Half-Life folder.
 - A demo to watch. Old CS 1.6 match pages on [HLTV.org](https://www.hltv.org/) have demo downloads, for example
   [Frag eXecutors vs Natus Vincere, SEC 2011](https://www.hltv.org/matches/1890148/frag-executors-vs-natus-vincere-sec-2011),
   the match in the GIF above. Unzip the file if it comes zipped, and put the `.dem` in the `cstrike` folder inside

@@ -4,6 +4,7 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 
 ## Versions
 
+- [0.28.15](#02815-2026-12-29) 2026-12-29: Cut-off demos, 2D without WebGL
 - [0.28.14](#02814-2026-12-26) 2026-12-26: Demo video, Windows only, icon
 - [0.28.13](#02813-2026-12-26) 2026-12-26: Top bar's second line, clock
 - [0.28.12](#02812-2026-12-22) 2026-12-22: Kill marks when 3D draws
@@ -109,6 +110,26 @@ What changed in the viewer, newest first. The version shows in the viewer's **He
 - [0.3.0](#030-2026-09-30) 2026-09-30: First-person weapons
 - [0.2.0](#020-2026-09-30) 2026-09-30: Real models and sound
 - [0.1.0](#010-before-2026-09-30) before 2026-09-30: First version: radar, 3D, kills
+
+## 0.28.15 (2026-12-29)
+
+Two bugs before the Show HN post, and the README's requirements (Sujan, 29 Dec 2026; `DECISIONS.md`). On `wip/launch-fixes` from `notes/after-0.28.14`, which it carries.
+
+### Fixed
+- A demo cut off before any player moved froze the page in 2D: with no positions the map's scale came out below zero, and the grid drawn without an overview never ended. The card "This demo can't be played" now shows and the page goes on (`derive`, `src/ui/match.js`; `draw`, `src/ui/radar.js`).
+- In a browser without WebGL the load card offered 3D, and **3D** opened an empty view; a POV demo opened in that empty view with no way to 2D. Now every demo opens in 2D, POV demos too, the load card says "2D only, 3D isn't available in this browser" with the reason under **Details**, and **3D** is dimmed, its click saying why. Nothing else opens 3D either, and a 3D view saved before is kept (`view3.none`, `init3` and `setView`, `src/view3d.part.js`).
+
+### Changed
+- Without WebGL the load card leaves out what only 3D uses (missing textures, the models, the anti-wallhack line), and a POV demo's **View settings** its **Crosshair** and flashbang rows.
+- The README says what the viewer needs (**What you need**), and that POV demos play in 3D through the player's own eyes.
+
+### How it was tested
+- `folder_row_test.py` (31 of 31; new: a 544-byte demo cut off before anyone moved) and `pov_reopen_check.py` (new: a POV demo and two HLTV demos with WebGL off) pass, and both fail on 0.28.14.
+- The eleven release checks pass on `ae34047`, on the Mac with all 97 test demos: 0 mismatches and 10 known gaps, people 103 of 103, HUD 34 of 34, search 179 of 179 on its own. Full log: `tests/logs/0.28.15.md`.
+
+### Discussed, not changed
+- A cut-off HLTV demo's header says "POV demo" (IDEAS.md, **Seen while building 0.28.15**).
+- `noindex` stays until just before the Show HN post.
 
 ## 0.28.14 (2026-12-26)
 

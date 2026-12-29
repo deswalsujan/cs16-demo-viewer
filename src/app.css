@@ -245,6 +245,7 @@ button { cursor: pointer; }
 .seg button { background: var(--panel-2); border: 0; padding: calc(6px * var(--ui)) calc(12px * var(--ui)); font-size: calc(13px * var(--ui)); color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--sand); color: #1b1a16; font-weight: 600; }
+.seg button.na { opacity: .4; } /* 3D where it can't run: dimmed, a click says why (setView) */
 .wbrow .main { white-space: normal; }
 /* a kill on three lines: killer, the gun (kill feed icon from the player's own game files, and its name), victim */
 .kill3 .main { white-space: normal; }

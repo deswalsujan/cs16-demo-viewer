@@ -259,6 +259,7 @@ button { cursor: pointer; }
 .seg button { background: var(--panel-2); border: 0; padding: calc(6px * var(--ui)) calc(12px * var(--ui)); font-size: calc(13px * var(--ui)); color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--sand); color: #1b1a16; font-weight: 600; }
+.seg button.na { opacity: .4; } /* 3D where it can't run: dimmed, a click says why (setView) */
 .wbrow .main { white-space: normal; }
 /* a kill on three lines: killer, the gun (kill feed icon from the player's own game files, and its name), victim */
 .kill3 .main { white-space: normal; }
@@ -895,7 +896,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         </div>
         <h2 class="hpart">About</h2>
         <div class="habout">
-          <p>CS 1.6 Demo Viewer, version 0.28.14. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
+          <p>CS 1.6 Demo Viewer, version 0.28.15. It plays HLTV and POV demos in the browser, from your own Half-Life folder; nothing leaves your computer.</p>
           <p>A map with no radar picture: drop its overview, the .bmp and .txt pair from cstrike\overviews, anywhere on the page.</p>
           <p class="hlinks"><a href="https://github.com/deswalsujan/cs16-demo-viewer/blob/main/CHANGELOG.md" target="_blank" rel="noopener">What's new</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/deswalsujan/cs16-demo-viewer/issues/new/choose" target="_blank" rel="noopener">Report a bug</a></p>
           <p class="hdbg"><button class="btn" id="bDebug" type="button" title="Copies details for a bug report: browser, demo name, what loaded, errors. No file contents.">Copy debug info</button><span>Paste it into your bug report: it says which browser, demo and files, and any errors, with no file contents.</span></p>
@@ -935,7 +936,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
             <option value="medium">Medium</option>
             <option value="large">Large</option>
           </select></label>
-          <label class="vrow" hidden><span>Crosshair<small>size only</small></span><select id="xhp3" title="The size of the player's crosshair. From config.cfg uses the size set in the game's config.cfg in your Half-Life folder, as the game's demo player uses the watcher's own settings. The colour always comes from config.cfg">
+          <label class="vrow v3" hidden><span>Crosshair<small>size only</small></span><select id="xhp3" title="The size of the player's crosshair. From config.cfg uses the size set in the game's config.cfg in your Half-Life folder, as the game's demo player uses the watcher's own settings. The colour always comes from config.cfg">
             <option value="cfg">From config.cfg</option>
             <option value="small">Small</option>
             <option value="medium">Medium</option>
@@ -956,9 +957,9 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
             <option value="175">175%</option>
             <option value="200">200%</option>
           </select></label>
-          <div class="vhead" hidden>Demos recorded by a player</div>
-          <label class="vrow" hidden><span>Flashbang dot<small>how blinded the player was</small></span><input type="checkbox" id="fbDot3" title="A white dot under the crosshair that fades as the player's screen did when a flashbang blinded them, or a teammate they were watching"></label>
-          <label class="vrow" hidden><span>Flashbang whiteout<small>the white the player's screen showed, full screen</small></span><input type="checkbox" id="fbWhite3" title="The view goes white as the player's screen did when a flashbang blinded them, or a teammate they were watching. As in the game, the player's HUD and radar fade into the white"></label>
+          <div class="vhead v3" hidden>Demos recorded by a player</div>
+          <label class="vrow v3" hidden><span>Flashbang dot<small>how blinded the player was</small></span><input type="checkbox" id="fbDot3" title="A white dot under the crosshair that fades as the player's screen did when a flashbang blinded them, or a teammate they were watching"></label>
+          <label class="vrow v3" hidden><span>Flashbang whiteout<small>the white the player's screen showed, full screen</small></span><input type="checkbox" id="fbWhite3" title="The view goes white as the player's screen did when a flashbang blinded them, or a teammate they were watching. As in the game, the player's HUD and radar fade into the white"></label>
         </div>
       </div>
     </div>
@@ -1010,7 +1011,7 @@ addEventListener('resize', () => { if (applyUiSize()) dispatchEvent(new Event('u
         <div class="drophint">Or drop a .dem file anywhere on this page</div>
         <div class="prog" id="prog" hidden><i id="progBar"></i></div>
         <div class="msg" id="msg"></div>
-        <div class="loadfoot"><span>Version 0.28.14 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <span id="vidFoot" hidden><button class="lnk" id="bVideo" type="button">Demo video</button> · </span><button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
+        <div class="loadfoot"><span>Version 0.28.15 · <a href="https://github.com/deswalsujan/cs16-demo-viewer" target="_blank" rel="noopener">Source on GitHub</a> · <span id="vidFoot" hidden><button class="lnk" id="bVideo" type="button">Demo video</button> · </span><button class="lnk" id="bHelpStart" type="button" title="The keys, the colours and marks, and about the viewer (?)">Help</button></span><button class="btn" id="bClear" type="button" title="Deletes the copies of maps, models, sounds and radar overviews this browser saved from your Half-Life folder. The folder closes until you pick it again, as on a first visit">Delete saved files</button></div>
       </div>
     </div>
   </section>
@@ -5800,6 +5801,9 @@ function derive() {
   // bounds for the no-overview fallback
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const e in D.slots) { const a = D.slots[e]; for (let i = 0; i < a.length; i += S * 10) { if (isNaN(a[i])) continue; x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); } }
+  // no position in the whole demo (cut off before anyone moved): a whole map's square, so the scale stays above 0. Up to 0.28.14
+  // it came out negative, and draw()'s grid went backwards for ever: the page froze before the can't-play card
+  if (x1 < x0) { x0 = y0 = -4096; x1 = y1 = 4096; }
   const k = Math.min(960 / (x1 - x0 || 1), 700 / (y1 - y0 || 1));
   const bounds = { x0, y1, k, px: (1024 - (x1 - x0) * k) / 2, py: (768 - (y1 - y0) * k) / 2 };
 
@@ -6581,9 +6585,11 @@ function povApply() {
 function demoOffers() {
   const pov = !!(D && D.povOn);
   return {
-    views: pov ? ['3d'] : ['2d', '3d'], // 3D + radar is 3D with the Radar row on since the UI review, item 5
+    // 3D + radar is 3D with the Radar row on since the UI review, item 5. Where 3D can't run (view3.none), 2D for every demo,
+    // the one exception to a POV demo's 3D only (Sujan, 29 Dec 2026)
+    views: view3.none ? ['2d'] : pov ? ['3d'] : ['2d', '3d'],
     cameras: pov ? ['eyes'] : ['free', 'eyes', 'behind'],
-    resetView: !pov,
+    resetView: !pov || view3.none,
     crosshairSize: !pov, povCrosshair: pov, flashbangs: pov, glowOnHits: !pov, damageNumbers: !pov,
     killsTab: pov ? 'his' : 'round',
     wallbangsTab: pov ? (typeof povHidesEnemies === 'function' && POV.on && povHidesEnemies().on ? null : 'his') : 'all',
@@ -6592,7 +6598,9 @@ function demoOffers() {
 }
 function applyOffers() {
   const of = demoOffers();
-  $('viewSeg').hidden = of.views.length < 2;
+  $('viewSeg').hidden = of.views.length < 2 && !view3.none;
+  // without 3D the button stays, dimmed, and a click on it says why (setView)
+  { const b = document.querySelector('#viewSeg button[data-v="3d"]'); b.classList.toggle('na', view3.none); b.title = view3.none ? NO3D : ''; if (view3.none) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
   $('tgFit').hidden = !of.resetView;
   const wb = document.querySelector('.tabs button[data-tab="wb"]');
   wb.hidden = !of.wallbangsTab;
@@ -6648,6 +6656,7 @@ async function onDemo() {
   if (MAP && MAP.name === D.mapName.toLowerCase()) computeWallbangs();
   else { MAP = null; clear3d(); loadMap(D.mapName); }
   resetCam3();
+  init3(); // whether 3D can run here, before the views are offered
   povInit();
   applyOffers();
   { const of = demoOffers(); setView(of.views.includes(viewPref) ? viewPref : of.views[0], false); }
@@ -7676,8 +7685,10 @@ function draw() {
     ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1;
     const step = 256 * M.bounds.k * S;
     const [ox, oy] = tx(0, 0);
-    for (let x = ox % step; x < cw; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
-    for (let y = oy % step; y < ch; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+    if (step > 0) { // a step of 0 or less would never reach the edge
+      for (let x = ox % step; x < cw; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+      for (let y = oy % step; y < ch; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+    }
   }
   if (heatOn()) drawHeat();
   const upx = 1 / (unitsPerPx()) * S; // screen px per world unit
@@ -8061,7 +8072,8 @@ let viewMode = '2d';
 // (demoOffers), without changing it, so the next HLTV demo opens as he left it
 let viewPref = '2d';
 let wbFocus = null;
-const view3 = { ready: false, map: null, failed: null }; // failed: the MAP whose 3D build threw (see build3d)
+// failed: the MAP whose 3D build threw (see build3d). none: this browser can't run 3D at all (no WebGL; init3)
+const view3 = { ready: false, map: null, failed: null, none: false };
 const cam3 = { mode: 'free', pos: [0, 0, 1500], yaw: 0, pitch: 60, keys: {} };
 const g3 = (x, y, z) => new THREE.Vector3(x, z, -y); // GoldSrc (z up) -> three (y up)
 function status3(t, withButton) {
@@ -8077,7 +8089,14 @@ $('radar3').onchange = () => { radar3 = $('radar3').checked; savePrefs(); if (D 
 // saved with the view's settings; it took the place of the header's third view, 3D + radar. viewMode stays 'split' for
 // 3D with the radar, as before; the switch shows 2D and 3D, and a saved 3D + radar opens as 3D with Radar on.
 let radar3 = false;
+// 3D can't run here (0.28.15; Sujan, 29 Dec 2026): WebGL is turned off, or this browser or computer has none. Every demo
+// plays in 2D then, POV demos too (demoOffers), and every way into 3D ends in setView, which stays in 2D: the dimmed 3D
+// button shows why, and a 3D or 3D + radar saved before is kept for a browser that can. One text for that notice and the load
+// card's Details; a POV demo's 2D has only the players his game received
+const NO3D = "3D isn't available in this browser";
+const no3dWhy = () => `It needs WebGL, which is turned off or not supported here, so this demo plays in 2D.${D && D.povOn ? ' It shows only the players the recording has, so some may be missing.' : ''} Turning on graphics acceleration in the browser's settings and restarting the browser may bring 3D back.`;
 function setView(v, save = true) {
+  if (v !== '2d' && view3.none) { if (save) toast(`${NO3D}. ${no3dWhy()}`, 15000); v = '2d'; save = false; }
   if (v === 'split') { radar3 = true; v = '3d'; }
   if (save) { viewPref = v; savePrefs(); }
   if (v === '3d' && radar3 && !POV.on) v = 'split';
@@ -8097,9 +8116,11 @@ function setView(v, save = true) {
 
 let R3 = null; // three.js objects
 function init3() {
-  if (R3 || !window.THREE) return;
+  if (R3 || view3.none || !window.THREE) return;
   const canvas = $('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+  catch (e) { view3.none = true; return; } // three.js throws when the browser gives it no WebGL
   renderer.setPixelRatio(qualityRatio());
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7d93a6);
@@ -12514,7 +12535,8 @@ async function loadSummary(sndDone) {
   // the anti-wallhack note, which no longer shows over the HUD (the POV mockup round, Sujan, 11 Nov 2026; the ! on See
   // through walls brings it back), as a line of its own that keeps the card open (Sujan, 19 Nov 2026; up to then one short
   // line with "His view only, in 3D", the UI review's item 2)
-  if (D.povOn && POV.on && povHidesEnemies().on) rows.push({ s: 'info', keep: true, t: 'It seems the server used an anti-wallhack plugin. Click ! on the **See through walls** button below to know more.' });
+  // (not without 3D: See through walls is 3D's)
+  if (D.povOn && POV.on && !view3.none && povHidesEnemies().on) rows.push({ s: 'info', keep: true, t: 'It seems the server used an anti-wallhack plugin. Click ! on the **See through walls** button below to know more.' });
   // A map recorded in two or more files: a part on its own says so whenever it starts late or ends before anyone won, with
   // Join parts… (Sujan, 19 Nov 2026). With other parts in the folder (same map, at least 8 of the same Steam IDs) the note
   // names them and keeps the card open; with none, the note and its Join parts…, which opens the Join card's picker, are only
@@ -12578,7 +12600,7 @@ async function loadSummary(sndDone) {
     rows.push({ s: 'info', keep: other >= 60, notail: true, t: `The recording switched maps. Showing ${D.mapName}, where it spent longest.`, n: D.maps.map((m) => `${m.map} ${fmt(m.dur)}`).join(', then ') });
   }
   if (!map) rows.push({ s: 'fail', t: `Map ${D.mapName} not found`, n: 'No 3D view and no wallbang finder. Add the .bsp from cstrike\\maps or cstrike_downloads\\maps.' });
-  else if (map.missingTex) rows.push({ s: 'warn', t: `Map loaded, ${map.missingTex} textures missing`, n: 'Those surfaces show a grey checkerboard in 3D.' });
+  else if (map.missingTex && !view3.none) rows.push({ s: 'warn', t: `Map loaded, ${map.missingTex} textures missing`, n: 'Those surfaces show a grey checkerboard in 3D.' });
   else rows.push({ s: 'ok', t: 'Map and textures', n: '' });
   rows.push(OV ? { s: 'ok', t: 'Radar overview', n: '' } : { s: 'warn', t: 'Radar overview not found', n: `The 2D radar uses a plain grid instead of the map picture. It needs ${D.mapName}.bmp and ${D.mapName}.txt in cstrike\\overviews or cstrike_downloads\\overviews.` });
   const modelRow = (label, o, effect) => {
@@ -12587,11 +12609,12 @@ async function loadSummary(sndDone) {
     if (!bad.length) return { s: 'ok', t: `${label}: ${o.found} of ${o.total}`, n: '' };
     return { s: o.found ? 'warn' : 'fail', t: `${label}: ${o.found} of ${o.total}`, n: `${o.broken.length ? "Couldn't read " + few(o.broken) + '. ' : ''}${o.missing.length ? 'Missing ' + few(o.missing) + '. ' : ''}${effect}` };
   };
-  for (const r of [modelRow('Player models', players, 'Those players show as simple figures in team colours.'),
+  // the models are 3D's alone
+  if (!view3.none) for (const r of [modelRow('Player models', players, 'Those players show as simple figures in team colours.'),
     modelRow('Weapons in hand', weapons, 'Those players are drawn without a gun.'),
     modelRow("First-person weapons", views, "Player's eyes shows no gun for those weapons.")]) if (r) rows.push(r);
   const custom = [...players.custom, ...weapons.custom, ...views.custom];
-  if (custom.length) rows.push({ s: 'info', tail: 'custom models', t: `Custom models: ${few(custom)}`, n: 'Different from the stock game files. Used as they are; they may look or move slightly differently.' });
+  if (custom.length && !view3.none) rows.push({ s: 'info', tail: 'custom models', t: `Custom models: ${few(custom)}`, n: 'Different from the stock game files. Used as they are; they may look or move slightly differently.' });
   if (!sounds.total) { /* nothing to play */ }
   else if (sounds.found === sounds.total) rows.push({ s: 'ok', t: `Sounds: ${sounds.found} of ${sounds.total}`, n: '' });
   else {
@@ -12615,16 +12638,20 @@ async function loadSummary(sndDone) {
   else if (healthRows.some((r) => r.s === 'warn') && !rows.some((r) => (r.s === 'warn' || r.s === 'fail') && !healthRows.includes(r))) res = { state: 'warn', title: 'The demo will play up to where the file stops', text: 'Everything it needs loaded. The file itself is incomplete; what follows says exactly how.' };
   // the one-line card says the demo type too ("Ready: HLTV demo, 27 rounds (2D and 3D)"; Sujan, 19 Nov 2026); the full card
   // has it in its first line, so its title stays "Ready: 27 rounds"
-  else if (!anyBad) res = { state: 'ok', title: `Ready: ${plural(live, 'round')}`, lineTitle: `Ready: ${D.pov ? 'POV' : 'HLTV'} demo, ${plural(live, 'round')}${D.povOn ? '' : ' (2D and 3D)'}`, text: '' };
+  else if (!anyBad) res = { state: 'ok', title: `Ready: ${plural(live, 'round')}`, lineTitle: `Ready: ${D.pov ? 'POV' : 'HLTV'} demo, ${plural(live, 'round')}${D.povOn || view3.none ? '' : ' (2D and 3D)'}`, text: '' };
   else res = { state: 'warn', title: 'The demo will play, with a few gaps', text: 'Some files are missing or damaged. Playback works; the parts marked below will look or sound different.', folder: !map || STALE.size > 0 };
+  // no WebGL (0.28.15): on the one-line card "Ready: HLTV demo, 27 rounds · 2D only, 3D isn't available in this browser", the
+  // reason under Details
+  if (view3.none) rows.splice(1, 0, { s: 'info', tail: `2D only, ${NO3D}`, t: NO3D, n: no3dWhy() });
   renderSummary(Object.assign(res, { rows, kind: demoKindLine(!!map) }));
 }
 // The card's first line whenever it's open (Sujan, 19 Nov 2026): which kind of demo it is and which views it has. map: the
 // map loaded, so there's a 3D view (without it an HLTV demo plays in 2D only)
 function demoKindLine(map) {
-  if (D.povOn) return 'You are viewing a POV demo (3D only)';
   // a POV file without the record of the player's view plays like an HLTV demo (Sujan, 19 Nov 2026)
-  const a = D.pov ? "a POV demo without the player's view" : 'an HLTV demo';
+  const a = D.povOn ? 'a POV demo' : D.pov ? "a POV demo without the player's view" : 'an HLTV demo';
+  if (view3.none) return `You are viewing ${a} in 2D. ${NO3D}.`;
+  if (D.povOn) return 'You are viewing a POV demo (3D only)';
   return `You are viewing ${a} (${map ? '2D and 3D available' : '2D only, without the map file'})`;
 }
 
@@ -12768,7 +12795,7 @@ function frameError(e) {
 function debugInfo() {
   let gpu = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = gl ? (x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'WebGL available') : 'no WebGL'; } catch (e) { gpu = 'unknown'; }
-  const L = [`CS 1.6 Demo Viewer 0.28.14`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
+  const L = [`CS 1.6 Demo Viewer 0.28.15`, `Browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height} at ${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`, `Graphics: ${gpu}`];
   L.push(`Folder: ${Object.keys(files.maps).length} maps, ${Object.keys(files.overviews).length} overviews, ${Object.keys(files.mdl).length} models, ${Object.keys(files.snd).length} sounds, ${files.demos.length} demos`);
   if (D) {
     L.push(`Demo: ${D.fileName}, protocol ${(D.header && D.header.netProtocol) || '?'}, ${D.pov ? 'POV (recorded by a player)' : 'HLTV'}, map ${D.mapName}, length ${fmt(D.end - D.start)}, ${M.liveR.length} live rounds, final ${M.liveR.length ? M.liveR[M.liveR.length - 1].scoreAfter.join(':') : '-'}`);
