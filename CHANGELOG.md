@@ -122,7 +122,7 @@ The demo video has a plainer file name, and the notes describe the work only (Su
 - GitHub checks each pull request on Linux and Windows, without macOS, whose jobs were cancelled before they started (`.github/workflows/check.yml`; `tests/logs/0.28.15.md`).
 
 ### How it was tested
-- `start_screen_check.py` (the row, the thumbnail and the video from its new address), `folder_row_test.py`, `prefs_check.py` and `notes_check.py` pass on the Mac.
+- The eleven release checks pass on `2821652`, on the Mac with all 97 test demos: 0 mismatches and 10 known gaps, people 103 of 103, HUD 34 of 34, search 179 of 179 on its own; `start_screen_check.py` reads the thumbnail and the video from their new addresses. Full log: `tests/logs/0.28.16.md`.
 
 ### Discussed, not changed
 - The `noindex` tag is in place until Sujan asks for its removal.
