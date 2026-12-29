@@ -1,6 +1,6 @@
 # Tests and measurements
 
-Scripts used while building 0.8.0 (1 Oct 2026) to 0.25.0 (29 Oct 2026). They're the starting point for the test suite in [IDEAS.md](../IDEAS.md). They're run by hand, except three that need no Half-Life folder (`start_screen_check.py`, `prefs_check.py`, `folder_row_test.py`): since 29 Oct 2026 those run on GitHub on every pull request and every push to main (on Linux, Windows and macOS since 26 Dec 2026), after a check that `index.html` matches a fresh build of `src/` (`.github/workflows/check.yml`).
+Scripts used while building 0.8.0 (1 Oct 2026) to 0.25.0 (29 Oct 2026). They're the starting point for the test suite in [IDEAS.md](../IDEAS.md). They're run by hand, except three that need no Half-Life folder (`start_screen_check.py`, `prefs_check.py`, `folder_row_test.py`): since 29 Oct 2026 those run on GitHub on every pull request and every push to main (on Linux and Windows; on macOS too from 26 to 29 Dec 2026), after a check that `index.html` matches a fresh build of `src/` (`.github/workflows/check.yml`).
 
 Each release's full test log, from 0.26.0 on, is in `logs/<version>.md`; its CHANGELOG entry keeps a few lines and a pointer (30 Oct 2026).
 
