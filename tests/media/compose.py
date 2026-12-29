@@ -1,4 +1,4 @@
-"""Builds the launch video and the README GIFs from render.py's frames (docs/launch-video-storyboard.md), with ffmpeg.
+"""Builds the demo video and the README GIFs from render.py's frames (docs/demo-video-storyboard.md), with ffmpeg.
 
 Usage:
   python3 compose.py segment DIR            DIR/segment.mp4: DIR's frames with their zooms, captions, key badges and

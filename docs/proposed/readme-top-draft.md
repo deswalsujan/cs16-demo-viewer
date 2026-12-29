@@ -4,7 +4,7 @@ Built into `README.md` and `CONTRIBUTING.md` on 26 Dec 2026, with Sujan's later 
 entry of that day). Where the two differ, those files count, and this draft stays as it was proposed.
 
 Proposed 21 Dec 2026, for Sujan's brief of the same day (the launch video and README GIFs;
-`docs/launch-video-storyboard.md`). Kept out of the pull request until he approves it (Sujan, 21 Dec 2026). The part
+`docs/demo-video-storyboard.md`). Kept out of the pull request until he approves it (Sujan, 21 Dec 2026). The part
 between the two lines replaces the README from its title down to "## How to use it"; what happens to the rest is
 listed after it.
 
@@ -19,7 +19,7 @@ suspected cheater with **See through walls**.
 
 ![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
-**[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, about 80 seconds:
+**[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/demo.mp4)** (MP4, about 80 seconds:
 opening a demo, the cameras, a wallbang through a container and **See through walls**)
 
 ## What you need

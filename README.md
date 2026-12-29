@@ -7,7 +7,7 @@ scoreboard, and a wallbang finder. Admins can check a suspected cheater with **S
 
 ![Na`Vi vs FX, Dust2, SEC 2011 final, in 3D: round 21's last kill, Zeus on Loord near the A site, then Counter-Terrorists Win!](docs/media/main.gif)
 
-**[Open the viewer](https://deswalsujan.github.io/cs16-demo-viewer/)** · **[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/launch.mp4)** (MP4, 75 seconds:
+**[Open the viewer](https://deswalsujan.github.io/cs16-demo-viewer/)** · **[Watch the video](https://deswalsujan.github.io/cs16-demo-viewer/docs/media/demo.mp4)** (MP4, 75 seconds:
 opening a demo, the cameras, a wallbang through a container and **See through walls**)
 
 ## What you need

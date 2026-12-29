@@ -89,7 +89,7 @@ with sync_playwright() as p:
     for how, act in shut.items():
         own.clear(); pg.click('#vidRow'); pg.wait_for_timeout(400); o = pg.evaluate(V); got = [u for u in own if '.mp4' in u]
         act(); pg.wait_for_timeout(200); c = pg.evaluate(V)
-        vok = o == {'open': True, 'in': True, 'inert': True} and got and set(got) == {'docs/media/launch.mp4'} and c == {'open': False, 'in': False, 'inert': False} and not outside
+        vok = o == {'open': True, 'in': True, 'inert': True} and got and set(got) == {'docs/media/demo.mp4'} and c == {'open': False, 'in': False, 'inert': False} and not outside
         print(f'The demo video over the page on a click, loaded then, closed by {how}:', vok if vok else (o, got, c, outside)); t = t and bool(vok)
     # at phone size (0.28.14; the start screen alone, phones still aren't a target): the headline, the row with a full-width
     # thumbnail, the intro and the steps, nothing cut off or wider than the screen

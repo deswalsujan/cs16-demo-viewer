@@ -1,5 +1,5 @@
 // Added to the test copy of the page only (tests/media/stage.py), never to src/ or the shipped index.html: for the
-// launch video and the README GIFs (docs/launch-video-storyboard.md).
+// demo video and the README GIFs (docs/demo-video-storyboard.md).
 // 1. A virtual clock: once __vclock.start() runs, performance.now, Date.now, requestAnimationFrame and the timers move
 //    only when __vclock.step(ms) is called, so each rendered frame is exactly 1/30 s of the demo, of the kill marker
 //    and of the page's own fades, however long the software 3D takes to draw it.

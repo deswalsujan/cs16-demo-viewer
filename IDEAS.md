@@ -139,7 +139,7 @@ Sujan's checks by eye of merged builds, kept for one sitting that he runs when h
 
 Everything raised in conversation that isn't finished, in one place. Each item says who does it. Ideas for new features are further down; this list is for loose ends.
 
-**The launch video and README GIFs** (Sujan's brief, 21 Dec 2026: a Show HN video, README GIFs and a new top of the README, on `wip/launch-video`; the storyboard approved with nine changes, Sujan, 21 Dec 2026, `DECISIONS.md`; `docs/launch-video-storyboard.md`; the scripts in `tests/media/`)
+**The demo video and README GIFs** (Sujan's brief, 21 Dec 2026: a demo video, README GIFs and a new top of the README; the storyboard approved with nine changes, Sujan, 21 Dec 2026, `DECISIONS.md`; `docs/demo-video-storyboard.md`; the scripts in `tests/media/`)
 - Done, in the archive (#91, merged 26 Dec 2026): **The launch video**.
 - Done, in the archive (0.28.14, 26 Dec 2026): **The start screen for the launch**, **No tab icon** and **The start screen on a Mac points to Steam's folder**; the by-eye checks are in the **By-eye round**.
 - [x] **Sujan: an old match page on HLTV.org still offers its demo** (26 Dec 2026; the README says so): open one CS 1.6 match page there and download its demo. Claude couldn't confirm it: the one page tried refused an automated visit, and an uploader's note of April 2024 elsewhere says HLTV.org's old match pages no longer list their demos. Confirmed by Sujan, 26 Dec 2026.
