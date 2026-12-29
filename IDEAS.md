@@ -153,6 +153,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 
 **Seen while building 0.28.15** (29 Dec 2026)
 - [ ] Claude, later: **A cut-off HLTV demo's header says "POV demo"**: a copy of the first 60,000 bytes of SK vs Na`Vi, Train, DreamHack Winter 2011 shows "POV demo · de_train · 0:04" in the header, behind **This demo can't be played**. The reader takes a file with round timers but no round marker for a POV demo (`povRounds` in `src/demo.js`), and this one stops before HLTV's first marker. Not fixed in 0.28.15 (Sujan, 29 Dec 2026).
+- [ ] Claude, later (Sujan, 29 Dec 2026, on 0.28.15's screenshots): **Where the "3D isn't available" message shows**: a click on the dimmed **3D** without WebGL shows it bottom left in an HLTV demo and top centre in a POV demo, and at bottom left it can cover players (742 in Na`Vi vs FX, Dust2, SEC 2011 final, R1 1:34). Every notice of the viewer's shows in those two places (`toast` in `src/ui/after-load.js`, `.povm #toast` in `src/app.css`). Not fixed in 0.28.15.
 
 **Seen while checking what the viewer needs** (29 Dec 2026, `tests/logs/viewer-needs-2026-12-29.md`)
 - Done, in the archive (0.28.15, 29 Dec 2026): **Without WebGL the load card still offers 3D**; its by-eye check is in the **By-eye round**.
