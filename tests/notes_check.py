@@ -13,7 +13,10 @@ Checks, each failure printed as "file:line: what's wrong", exit code 1 on any:
 - every demo of `tests/expected/` (joined parts too) has a row in `tests/demos-manifest.md` with the same name and
   SHA-256, so the backup check knows every demo the ground truth needs (Sujan, 1 Nov 2026);
 - the files CLAUDE.md loads (its @ lines) total no more than LOADED_MAX characters, so every Claude Code session
-  loads them whole (Claude Code warns at 150k; Sujan, 12 Nov 2026), each file's size named when they don't.
+  loads them whole (Claude Code warns at 150k; Sujan, 12 Nov 2026), each file's size named when they don't;
+- every entry in STATE.md's "Open now", and every entry in DECISIONS.md's "Decisions" dated after 12 Nov 2026, when the
+  rule was made, is at most ENTRY_LINES lines (AGENTS.md, "Recording what Sujan confirms"; checked since 29 Dec 2026,
+  Sujan). An entry is one long line in the file, so LINE_CHARS characters count as a line.
 
 Usage: python3 notes_check.py   (from anywhere; it reads the repo it's in)
 """
@@ -25,6 +28,9 @@ import demo_dirs  # only its readers of tests/expected/ and the manifest: no gam
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 NOTES = ['STATE.md', 'DECISIONS.md', 'AGENTS.md', 'IDEAS.md', 'README.md', 'CONTRIBUTING.md']
 LOADED_MAX = 100_000  # characters in the files CLAUDE.md loads (Sujan, 12 Nov 2026)
+ENTRY_LINES, LINE_CHARS = 5, 200  # an entry's length in STATE.md and DECISIONS.md (Sujan, 12 Nov and 29 Dec 2026)
+ENTRY_RULE = (2026, 11, 12)  # entries written up to this day stay word for word
+MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 # a backtick token is taken as a path when it has no spaces and has a slash or a file extension
 EXT = re.compile(r'\.(md|js|mjs|py|html|json|yml|yaml|txt|sh|css|png|jpg|svg)$')
 # paths that aren't the repo's: branches, the player's Half-Life folder and its files, build.py's output in dist/
@@ -114,8 +120,40 @@ if total > LOADED_MAX:
     fails.append(f'CLAUDE.md:{loaded[0][0]}: the files it loads total {total:,} characters, over {LOADED_MAX:,} ('
                  + ', '.join(f'{f} {s:,}' for f, s in sizes) + '); move what is done or decided out of them')
 
+# 7. entries of at most five lines in STATE.md's Open now and DECISIONS.md's Decisions
+def entries(f, section):
+    """(line number, text) of each "- " entry in one section, its indented lines included"""
+    out, on = [], False
+    for n, line in enumerate(open(os.path.join(root, f), encoding='utf-8').read().split('\n'), 1):
+        if line.startswith('## '):
+            on = line.strip() == '## ' + section
+        elif on and line.startswith('- '):
+            out.append((n, [line]))
+        elif on and line.strip() and out:
+            out[-1][1].append(line)
+    if not out:
+        fails.append(f'{f}:1: no entries under "## {section}"')
+    return out
+
+
+def first_date(text):
+    """the first date an entry names, its own (later ones are often of what came after it), as (year, month, day)"""
+    m = re.search(rf'\b(\d{{1,2}}) ({"|".join(MONTHS)}) (\d{{4}})\b', text)
+    return m and (int(m.group(3)), MONTHS.index(m.group(2)) + 1, int(m.group(1)))
+
+
+for f, section, dated in (('STATE.md', 'Open now', False), ('DECISIONS.md', 'Decisions', True)):
+    for n, lines in entries(f, section):
+        day = first_date(' '.join(lines))
+        if dated and day and day <= ENTRY_RULE:
+            continue
+        long = sum(-(-len(l) // LINE_CHARS) for l in lines)
+        if long > ENTRY_LINES:
+            fails.append(f'{f}:{n}: an entry of {long} lines ({sum(map(len, lines)):,} characters, {LINE_CHARS} to a line), over {ENTRY_LINES}: '
+                         f'"{lines[0][2:60]}…"; keep what, who, when and a pointer, and move the rest to tests/logs/ or docs/')
+
 for f in fails:
     print('FAIL', f)
 print(f'FAIL: {len(fails)} found' if fails else 'PASS: paths in the notes, CHANGELOG against VERSION, the code map, the demo manifest, '
-      f'what CLAUDE.md loads ({total:,} characters: ' + ', '.join(f'{f} {s:,}' for f, s in sizes) + ')')
+      f'the length of the entries in STATE.md and DECISIONS.md, what CLAUDE.md loads ({total:,} characters: ' + ', '.join(f'{f} {s:,}' for f, s in sizes) + ')')
 sys.exit(1 if fails else 0)

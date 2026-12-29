@@ -150,6 +150,9 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - [ ] Claude, later (seen 22 Dec 2026 while framing the launch video's top GIF; not part of its branch): **A wall with no light in Dust2's map file, black from above**: from the **Free** camera above Dust2's walls, face 1022 (texture `-0cssandwall`, about 576 1184, from 30 to 258 high) is drawn pure black, since its light in the map file is zero (light style 0). Not checked in the game; it may be a face players never see from inside the map. The message of commit d275816 says the game draws it black too and calls the dark area at the bottom left the lower tunnels' stairwell: neither was checked. That area is a floor (`sandccrete`) and a wall about 100 units below the street, the wall lit 13 of 255 in the map file (face 2211). The top GIF's frame keeps both out.
 - [ ] Claude, later (seen 22 Dec 2026 in the launch video's render; not part of its branch): **A thrown grenade's ball fills the view in Player's eyes**: the 3D view draws a grenade in flight as a 3-unit ball in its colour (orange for HE) at the head of its trail (`src/view3d.part.js`, the grenades' loop), so just after a throw in **Player's eyes** the ball is at the eye and covers a fifth of the view for about 0.1 s, then shrinks as it flies: RobbaN's HE, SK vs eSTRO, Nuke, WCG 2008, R7 about 1:20. The game shows the grenade's model; hiding the ball for its first few units in **Player's eyes** would do.
 
+**Seen while checking what the viewer needs** (29 Dec 2026, `tests/logs/viewer-needs-2026-12-29.md`)
+- [ ] Claude, later: **Without WebGL the load card still offers 3D**: in a browser with WebGL off, Na`Vi vs FX, Dust2, SEC 2011 final opens in 2D and plays, but the card says "Ready: HLTV demo, 27 rounds (2D and 3D)", and a click on **3D** leaves an empty view with "Something went wrong drawing this moment, so part of the view may be missing." It should say that 3D needs WebGL.
+
 **Seen while building 0.28.12** (22 Dec 2026)
 - Done, in the archive (0.28.13, 26 Dec 2026): **demo_search_check.py's joined map on the load card**.
 - Done, in the archive (0.28.12, 22 Dec 2026): **The kill marker at slow speeds** (under **The launch video and README GIFs**); its by-eye checks are in the **By-eye round**.
@@ -349,10 +352,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 
 **Sujan's feedback of 23 Oct 2026** (HLTV viewer; built in 0.22.0 unless said; demos and events in `tests/DEMOS.md`)
 - Done, in the archive: **Bug: POV mode's crosshair settings and ammo icons aren't read in Chrome and Edge** (fixed in 0.26.8, 2 Nov 2026); **Republish the claude.ai viewer**, closed 29 Oct 2026 without republishing (the claude.ai copy stays at 0.23.0, GitHub Pages is the only live viewer, Sujan 29 Oct 2026); Sujan's answers on the 23 Oct review page (24 Oct 2026, on the 0.22.0 fixes), the three levels of wallbang (0.23.0 and 0.24.0), wallbang hits that didn't kill and the damage per wallbang (0.24.0); **Strict and LOOSE wallbangs, by eye (0.23.0)** and **Light purple for loose wallbangs, by eye (0.24.0)** (checked by Sujan, 31 Oct 2026; THREAT on LoordB moved to **The moment the finder judges a kill at**).
-- [ ] **Bug: short names leave a bracket**
-  - Status: found 27 Oct 2026, not fixed. "[fnaticMSI.cArn]" reads "cArn]" in the lists and over the players (fnatic vs Moscow Five, Nuke, DreamHack Summer 2011).
-  - Next step: Claude fixes `shortNames` in `src/ui/names.js`, which cuts the shared "[fnaticMSI." but not the closing "]".
-  - Decided so far: names over the players and in the Kills and Wallbangs lists go without the tag or sponsor; the kill feed, the name bar, the Tab scoreboard and Copy list keep full names (Sujan, 14 Oct 2026, 0.18.0).
+- Done, in the archive (0.28.11, 2 Dec 2026): **Bug: short names leave a bracket**.
 - [ ] **Later (Sujan, 26 Oct 2026): a simpler UI, tooltips, feature names in bold in the viewer's own text.** One piece of work with the two items under "User experience" below, and tracked there.
 
 **Sujan's feedback of 14 Oct 2026**: done, every item confirmed by Sujan by eye (0.18.0 to 0.21.1, 14 and 15 Oct 2026); the block is in the archive.
@@ -415,7 +415,7 @@ Everything raised in conversation that isn't finished, in one place. Each item s
 - [ ] Remove the `noindex` tag that `build.py` adds to `index.html` (kept out of search results until then; indexing is fine on sujandeswal.com). Not tied to the move any more: it goes just before the Show HN post, planned for the week after 26 Dec 2026 (Sujan, 26 Dec 2026; `STATE.md`).
 - [ ] Privacy hardening (see "Other parked ideas").
 
-**Next on the roadmap:** item 2, the README Requirements list (below), then item 4, the next features, starting with opening duels and trades. The accuracy check on a fresh batch is done (0.15.1).
+**Next on the roadmap:** item 2, the README Requirements list (below; before the Show HN post), then item 4, the next features, starting with opening duels and trades. The accuracy check on a fresh batch is done (0.15.1).
 
 ## Roadmap (agreed 1 Oct 2026, in this order)
 
@@ -423,7 +423,7 @@ Who the viewer is for, in Sujan's words (30 Oct 2026): "The viewer is for CS 1.6
 
 Item 1, smoother playback, is done (0.8.0; Smooth aim later removed in 0.10.0). Theatre mode (0.9.0 to 0.9.3), the sniper scope (0.10.0 and 0.10.1), See through walls and Team colours (0.11.0) were added along the way.
 
-2. **Requirements section in the README.** What's left: a short "Requirements" list (desktop computer, recent Chrome or Edge, a browser with WebGL for 3D, 8 GB RAM recommended for long demos, phones not supported, Firefox and Safari work without remembering the folder). Already done, nothing to add: the README's "You need your own legitimate copy of Counter-Strike 1.6, installed through Steam" box at the top, and on the start screen the folder row's "The Half-Life folder from your Steam install" text (0.12.1). The start screen also says plainly "Needs your own copy of Counter-Strike 1.6, installed through Steam" since 0.12.4.
+2. **Requirements section in the README.** Before the Show HN post (Sujan, 29 Dec 2026); what the viewer needs is measured in `tests/logs/viewer-needs-2026-12-29.md`, and it replaces the guesses in the list that follows (8 GB of RAM was never measured); the proposed lines are with Sujan. What's left: a short "Requirements" list (desktop computer, recent Chrome or Edge, a browser with WebGL for 3D, 8 GB RAM recommended for long demos, phones not supported, Firefox and Safari work without remembering the folder). Already done, nothing to add: the README's "You need your own legitimate copy of Counter-Strike 1.6, installed through Steam" box at the top, and on the start screen the folder row's "The Half-Life folder from your Steam install" text (0.12.1). The start screen also says plainly "Needs your own copy of Counter-Strike 1.6, installed through Steam" since 0.12.4.
 3. **Keep folder access between visits.** Done in 0.12.0.
 4. **Next features, in order:**
    - **Opening duels and trades.** The first kill of each round (who, where, which side) and whether a death was traded, meaning a teammate got the killer back within a few seconds. Per player: opening kills, opening deaths, and how often their deaths were traded. One of the most-used stats in CS analysis, and the demo has everything needed.
